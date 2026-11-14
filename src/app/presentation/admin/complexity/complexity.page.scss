@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.intro {
+  margin: 0 0 12px;
+  max-width: 720px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.impact,
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.impact {
+  margin: 0 0 12px;
+  max-width: 720px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.source {
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty-note,
+.field-error,
+.problem-text {
+  color: var(--mat-sys-error);
+}
+
+.empty-note,
+.field-error {
+  margin: 0 0 12px;
+}
+
+.rules {
+  width: 100%;
+  max-width: 720px;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+}
+
+.rules th,
+.rules td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.rules thead th {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.rules tr.problem {
+  background: color-mix(in srgb, var(--mat-sys-error-container) 35%, transparent);
+}
+
+.cell {
+  width: 140px;
+}
+
+.level {
+  width: 110px;
+}
+
+.row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 0;
+}
+
+.none {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.saved {
+  margin: 16px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

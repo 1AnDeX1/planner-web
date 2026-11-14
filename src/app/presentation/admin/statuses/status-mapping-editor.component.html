@@ -1,0 +1,164 @@
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="reload()" />
+  }
+  @case ('ready') {
+    <p class="intro">{{ 'statuses.intro' | transloco }}</p>
+
+    @if (store.hints().length > 0) {
+      <!-- The live region is a wrapper: `role="status"` on the list itself would take its list semantics away. -->
+      <div role="status">
+        <ul class="hints">
+          @for (hint of store.hints(); track hint) {
+            <li>
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+              <span>{{ 'statuses.hint.' + hint | transloco }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="toolbar">
+      <mat-button-toggle-group
+        [value]="view()"
+        [aria-label]="'statuses.view.label' | transloco"
+        (change)="setView($event.value)"
+      >
+        <mat-button-toggle value="table">{{ 'statuses.view.table' | transloco }}</mat-button-toggle>
+        <mat-button-toggle value="columns">{{
+          'statuses.view.columns' | transloco
+        }}</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (store.unconfirmedCount() > 0) {
+        <button mat-stroked-button type="button" (click)="store.confirmAll()">
+          {{ 'statuses.confirmAll' | transloco }}
+        </button>
+      }
+    </div>
+
+    @if (view() === 'table') {
+      <table class="statuses">
+        <caption class="visually-hidden">
+          {{
+            'statuses.tableCaption' | transloco
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'statuses.column.name' | transloco }}</th>
+            <th scope="col">{{ 'statuses.column.category' | transloco }}</th>
+            <th scope="col">{{ 'statuses.column.role' | transloco }}</th>
+            <th scope="col">{{ 'statuses.column.source' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (status of store.draft(); track status.id) {
+            <tr [class.unconfirmed]="status.roleSource === 'auto'">
+              <th scope="row">{{ status.name }}</th>
+              <td>{{ 'statuses.category.' + status.trackerCategory | transloco }}</td>
+              <td>
+                <mat-select
+                  class="role-select"
+                  [value]="status.role"
+                  [aria-label]="'statuses.roleOf' | transloco: { name: status.name }"
+                  (selectionChange)="chooseRole(status.id, $event.value)"
+                >
+                  @for (role of roles; track role) {
+                    <mat-option [value]="role">{{ 'statusRole.' + role | transloco }}</mat-option>
+                  }
+                </mat-select>
+              </td>
+              <td>
+                @if (status.roleSource === 'auto') {
+                  <span class="source warn">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">help</mat-icon>
+                    {{ 'statuses.source.auto' | transloco }}
+                  </span>
+                } @else {
+                  <span class="source">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                      >check_circle</mat-icon
+                    >
+                    {{ 'statuses.source.confirmed' | transloco }}
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="columns-note">{{ 'statuses.columnsNote' | transloco }}</p>
+      <div class="columns" cdkDropListGroup>
+        @for (column of columns(); track column.role) {
+          <section class="column" [attr.aria-label]="'statusRole.' + column.role | transloco">
+            <h3>{{ 'statusRole.' + column.role | transloco }}</h3>
+            <div
+              class="cards"
+              cdkDropList
+              [cdkDropListData]="column.role"
+              (cdkDropListDropped)="drop($event)"
+            >
+              @for (status of column.statuses; track status.id) {
+                <div
+                  class="card"
+                  cdkDrag
+                  [cdkDragData]="status"
+                  [class.unconfirmed]="status.roleSource === 'auto'"
+                >
+                  <span>{{ status.name }}</span>
+                  @if (status.roleSource === 'auto') {
+                    <mat-icon
+                      fontSet="material-symbols-outlined"
+                      [attr.aria-label]="'statuses.source.auto' | transloco"
+                      >help</mat-icon
+                    >
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    @if (saveMessage(); as message) {
+      <p class="save-error" role="alert">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+        {{ message }}
+      </p>
+    }
+
+    @if (store.changedByLastSave() && !store.dirty()) {
+      <p class="note" role="status">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">sync</mat-icon>
+        {{ 'statuses.recomputeNote' | transloco }}
+      </p>
+    }
+
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!store.dirty() || store.saving()"
+        (click)="save()"
+      >
+        {{ 'statuses.save' | transloco }}
+      </button>
+      <button
+        mat-button
+        type="button"
+        [disabled]="!store.dirty() || store.saving()"
+        (click)="store.reset()"
+      >
+        {{ 'statuses.cancel' | transloco }}
+      </button>
+    </div>
+  }
+}

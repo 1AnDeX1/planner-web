@@ -1,0 +1,164 @@
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="reload()" />
+  }
+  @case ('ready') {
+    @if (store.draft(); as draft) {
+      <p class="intro">{{ 'calendar.intro' | transloco }}</p>
+
+      <section class="block" aria-labelledby="calendar-days">
+        <h2 id="calendar-days">{{ 'calendar.workDays' | transloco }}</h2>
+        <div class="days">
+          @for (day of weekDays; track day) {
+            <mat-checkbox [checked]="draft.workDays.includes(day)" (change)="toggleDay(day)">
+              {{ 'calendar.day.' + day | transloco }}
+            </mat-checkbox>
+          }
+        </div>
+        @for (message of messages('workDays'); track message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+        }
+      </section>
+
+      <section class="block" aria-labelledby="calendar-hours">
+        <h2 id="calendar-hours">{{ 'calendar.workHours' | transloco }}</h2>
+        @for (interval of draft.workHours; track $index) {
+          <div class="interval">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'calendar.from' | transloco }}</mat-label>
+              <input
+                matInput
+                type="time"
+                #from
+                [value]="interval.from"
+                (input)="setFrom($index, from.value)"
+              />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'calendar.to' | transloco }}</mat-label>
+              <input
+                matInput
+                type="time"
+                #to
+                [value]="interval.to"
+                (input)="setTo($index, to.value)"
+              />
+            </mat-form-field>
+            <button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="'calendar.removeInterval' | transloco"
+              (click)="removeInterval($index)"
+            >
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
+        }
+        @for (message of messages('workHours'); track message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+        }
+        <button mat-stroked-button type="button" (click)="addInterval()">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+          {{ 'calendar.addInterval' | transloco }}
+        </button>
+        <p class="caption">{{ 'calendar.dayLength' | transloco: { duration: dayLength() } }}</p>
+      </section>
+
+      <section class="block" aria-labelledby="calendar-zone">
+        <h2 id="calendar-zone">{{ 'calendar.timeZone' | transloco }}</h2>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="zone">
+          <mat-label>{{ 'calendar.timeZone' | transloco }}</mat-label>
+          <mat-select [value]="draft.timeZone" (selectionChange)="setTimeZone($event.value)">
+            @for (zone of timeZones(); track zone) {
+              <mat-option [value]="zone">{{ zone }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @for (message of messages('timeZone'); track message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+        }
+      </section>
+
+      <section class="block" aria-labelledby="calendar-holidays">
+        <h2 id="calendar-holidays">{{ 'calendar.holidays' | transloco }}</h2>
+        <div class="holiday-add">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'calendar.holidayDate' | transloco }}</mat-label>
+            <input
+              matInput
+              type="date"
+              #holiday
+              [value]="newHoliday()"
+              (input)="newHoliday.set(holiday.value)"
+            />
+          </mat-form-field>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="newHoliday() === ''"
+            (click)="addHoliday()"
+          >
+            {{ 'calendar.addHoliday' | transloco }}
+          </button>
+        </div>
+        @if (holidays().length === 0) {
+          <p class="caption">{{ 'calendar.noHolidays' | transloco }}</p>
+        } @else {
+          <ul class="holidays">
+            @for (holiday of holidays(); track holiday.value) {
+              <li>
+                <span>{{ holiday.text }}</span>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="'calendar.removeHoliday' | transloco: { date: holiday.text }"
+                  (click)="removeHoliday(holiday.value)"
+                >
+                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @for (message of messages('holidays'); track message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+        }
+      </section>
+
+      @if (saveMessage(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+      }
+
+      @if (store.savedOnce() && !store.dirty()) {
+        <p class="caption" role="status">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>
+          {{ 'calendar.saved' | transloco }}
+        </p>
+      }
+
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="!store.dirty() || !store.valid() || store.saving()"
+          (click)="save()"
+        >
+          {{ 'calendar.save' | transloco }}
+        </button>
+        <button
+          mat-button
+          type="button"
+          [disabled]="!store.dirty() || store.saving()"
+          (click)="store.reset()"
+        >
+          {{ 'calendar.cancel' | transloco }}
+        </button>
+      </div>
+    }
+  }
+}

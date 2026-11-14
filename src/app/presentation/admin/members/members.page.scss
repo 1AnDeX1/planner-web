@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.intro {
+  margin: 0 0 16px;
+  max-width: 720px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.toolbar {
+  margin-bottom: 16px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.members {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.members th,
+.members td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.members thead th {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 400;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.you,
+.email {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.last-lead {
+  color: var(--mat-sys-on-tertiary-container);
+  font: var(--mat-sys-body-small);
+}
+
+.role-select {
+  min-width: 140px;
+}
+
+.tracker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tracker.linked {
+  color: var(--mat-sys-primary);
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.remove {
+  color: var(--mat-sys-error);
+}

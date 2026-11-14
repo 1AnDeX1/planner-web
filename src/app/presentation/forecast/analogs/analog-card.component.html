@@ -1,0 +1,109 @@
+<article
+  class="card"
+  tabindex="-1"
+  [class.excluded]="analog().excluded"
+  [class.highlight]="highlighted()"
+  [attr.data-key]="analog().key"
+  (click)="onCardClick($event)"
+  (keydown.enter)="onCardEnter($event)"
+>
+  <header class="head">
+    <div class="id">
+      @if (trackerUrl(); as url) {
+        <a
+          class="key"
+          [href]="url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'analogs.openInTracker' | transloco: { key: analog().key }"
+        >
+          {{ analog().key }}
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      } @else {
+        <span class="key">{{ analog().key }}</span>
+      }
+      <button
+        type="button"
+        class="title"
+        [attr.aria-label]="'analogs.openDetails' | transloco: { key: analog().key }"
+        (click)="open.emit()"
+      >
+        {{ analog().title }}
+      </button>
+    </div>
+    <div class="badges">
+      @if (analog().addedManually) {
+        <span class="badge">{{ 'analogs.addedManually' | transloco }}</span>
+      }
+      <span class="similarity">{{
+        'analogs.similarity' | transloco: { percent: similarity() }
+      }}</span>
+    </div>
+  </header>
+
+  <dl class="facts">
+    <div class="fact">
+      <dt>{{ 'analogs.activeTime' | transloco }}</dt>
+      <dd>{{ activeTime() }}</dd>
+    </div>
+    @if (estimate(); as estimateText) {
+      <div class="fact">
+        <dt>{{ 'analogs.estimate' | transloco }}</dt>
+        <dd>{{ estimateText }}</dd>
+      </div>
+    }
+    <div class="fact">
+      <dd>{{ 'analogs.completed' | transloco: { date: completed() } }}</dd>
+    </div>
+  </dl>
+
+  @if (chips().length > 0) {
+    <ul class="chips">
+      @for (chip of chips(); track $index) {
+        <li class="chip">{{ chip }}</li>
+      }
+    </ul>
+  }
+
+  @if (analog().excluded) {
+    <div class="excluded-row">
+      @if (reasonText(); as reason) {
+        <span class="reason">{{ 'analogs.excludedBecause' | transloco: { reason: reason } }}</span>
+      }
+      <button mat-stroked-button type="button" class="restore" (click)="restore.emit()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">undo</mat-icon>
+        {{ 'analogs.restore' | transloco }}
+      </button>
+    </div>
+  } @else {
+    <div class="weight-row">
+      <span class="weight-label">{{ 'analogs.weightLabel' | transloco }}</span>
+      <span
+        class="weight-bar"
+        role="img"
+        [attr.aria-label]="'analogs.weightBar' | transloco: { percent: weightText() }"
+      >
+        <span class="weight-fill" [style.width.%]="weightPercent()"></span>
+      </span>
+    </div>
+    <div class="actions">
+      <mat-button-toggle-group
+        class="hints"
+        [value]="analog().hint"
+        [attr.aria-label]="'analogs.hints.label' | transloco: { key: analog().key }"
+        (change)="hintChange.emit($event.value)"
+      >
+        @for (hint of hints; track hint) {
+          <mat-button-toggle [value]="hint">{{
+            'analogs.hints.' + hint | transloco
+          }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <button mat-stroked-button type="button" class="exclude" (click)="exclude.emit()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">block</mat-icon>
+        {{ 'analogs.exclude' | transloco }}
+      </button>
+    </div>
+  }
+</article>

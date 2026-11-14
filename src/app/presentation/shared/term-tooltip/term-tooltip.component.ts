@@ -1,0 +1,97 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { TranslocoService } from '@jsverse/transloco';
+
+/** The terms that have an explanation in `terms.<term>` of uk.json. */
+export type Term =
+  | 'p15'
+  | 'p50'
+  | 'p85'
+  | 'confidence'
+  | 'activeTime'
+  | 'effectiveAnalogs'
+  | 'calendarDuration'
+  | 'coverage'
+  | 'actualToP50'
+  | 'actualToEstimate'
+  | 'withinFactor'
+  | 'hiddenGroups'
+  | 'inactiveParameter';
+
+/**
+ * A term with a "what is this?" button next to it. The explanation opens on hover and on keyboard
+ * focus; the term itself is the projected content.
+ */
+@Component({
+  selector: 'app-term-tooltip',
+  imports: [MatIcon, MatTooltip],
+  template: `
+    <span class="term">
+      <ng-content />
+      <button
+        type="button"
+        class="help"
+        [matTooltip]="text()"
+        matTooltipPosition="above"
+        [attr.aria-label]="label()"
+      >
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">help</mat-icon>
+      </button>
+    </span>
+  `,
+  styles: `
+    :host {
+      display: inline-block;
+    }
+
+    .term {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .help {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--mat-sys-on-surface-variant);
+      cursor: help;
+    }
+
+    .help:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 1px;
+    }
+
+    .help mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TermTooltipComponent {
+  private readonly transloco = inject(TranslocoService);
+
+  readonly term = input.required<Term>();
+  /** Values for the placeholders of the explanation (e.g. the number of effective analogs). */
+  readonly params = input<Record<string, string | number>>({});
+
+  protected readonly text = computed(() =>
+    this.transloco.translate(`terms.${this.term()}.text`, this.params()),
+  );
+
+  protected readonly label = computed(() =>
+    this.transloco.translate('terms.help', {
+      term: this.transloco.translate(`terms.${this.term()}.name`),
+    }),
+  );
+}

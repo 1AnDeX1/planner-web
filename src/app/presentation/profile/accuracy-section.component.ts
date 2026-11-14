@@ -1,0 +1,181 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
+import { MatCard } from '@angular/material/card';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AccuracyStore } from '../../application/feedback/accuracy.store';
+import { ProjectContextStore } from '../../application/projects/project-context.store';
+import { formatPercent } from '../../domain/common/percent';
+import { isInsufficient } from '../../domain/feedback/accuracy';
+import { ErrorStateComponent } from '../shared/error-state/error-state.component';
+import { AccuracyMeterComponent } from './accuracy-meter.component';
+
+const numberFormat = new Intl.NumberFormat('uk-UA');
+
+/**
+ * "My accuracy": only the numbers of the API's profile of the signed-in user. When there is too
+ * little to say anything (a status other than `ok`, a missing number, fewer samples than the API's
+ * own minimum) the section shows a sentence and not a single figure.
+ */
+@Component({
+  selector: 'app-accuracy-section',
+  imports: [
+    AccuracyMeterComponent,
+    ErrorStateComponent,
+    MatCard,
+    MatProgressSpinner,
+    TranslocoPipe,
+  ],
+  template: `
+    <mat-card appearance="outlined" class="section">
+      <h2 class="title">{{ 'profile.accuracy.title' | transloco }}</h2>
+      <p class="muted">{{ 'accuracy.intro' | transloco }}</p>
+
+      @switch (store.status()) {
+        @case ('loading') {
+          <div class="state" role="status" [attr.aria-label]="'accuracy.loading' | transloco">
+            <mat-progress-spinner mode="indeterminate" diameter="32" />
+          </div>
+        }
+        @case ('error') {
+          <app-error-state [error]="store.error()" (retry)="reload()" />
+        }
+        @case ('ready') {
+          @if (figures(); as shown) {
+            <div class="tiles">
+              <div class="tile">
+                <span class="tile-label">{{ 'accuracy.tiles.count' | transloco }}</span>
+                <span class="tile-value">{{ shown.count }}</span>
+              </div>
+              <div class="tile">
+                <span class="tile-label">{{ 'accuracy.tiles.hits' | transloco }}</span>
+                <span class="tile-value">{{ shown.hits }}</span>
+                <span class="tile-note">{{
+                  'accuracy.tiles.nominal' | transloco: { percent: shown.nominal }
+                }}</span>
+              </div>
+            </div>
+            <app-accuracy-meter [share]="shown.share" [nominalCoverage]="shown.nominalShare" />
+          } @else if (store.profile()) {
+            <p class="insufficient" role="status">{{ 'accuracy.insufficient' | transloco }}</p>
+          }
+          @if (store.profile()) {
+            <p class="own">{{ 'accuracy.own' | transloco }}</p>
+          }
+        }
+      }
+    </mat-card>
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+
+    .section {
+      padding: 16px 24px 24px;
+    }
+
+    .title {
+      margin: 0 0 8px;
+      font: var(--mat-sys-title-large);
+    }
+
+    .muted,
+    .own {
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    .state {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 8px 0 16px;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 180px;
+      padding: 12px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--mat-sys-corner-medium);
+    }
+
+    .tile-label {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-label-large);
+    }
+
+    .tile-value {
+      font: var(--mat-sys-headline-small);
+    }
+
+    .tile-note {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AccuracySectionComponent {
+  protected readonly store = inject(AccuracyStore);
+  private readonly projects = inject(ProjectContextStore);
+
+  /** The figures, or `null` when there are none to show: then the section has no numbers at all. */
+  protected readonly figures = computed(() => {
+    const profile = this.store.profile();
+    if (profile === null || isInsufficient(profile)) {
+      return null;
+    }
+    const { count, withinRangeShare, nominalCoverage } = profile.forecasts;
+    if (count === null || withinRangeShare === null) {
+      return null;
+    }
+    return {
+      count: numberFormat.format(count),
+      hits: formatPercent(withinRangeShare),
+      nominal: formatPercent(nominalCoverage),
+      share: withinRangeShare,
+      nominalShare: nominalCoverage,
+    };
+  });
+
+  constructor() {
+    effect(() => {
+      const projectId = this.projects.activeProjectId();
+      untracked(() => {
+        if (projectId === null) {
+          this.store.reset();
+        } else {
+          // The cached profile appears at once; the server is asked again (a forecast may have
+          // got its fact since).
+          void this.store.get(projectId, true);
+        }
+      });
+    });
+  }
+
+  protected reload(): void {
+    const projectId = this.projects.activeProjectId();
+    if (projectId !== null) {
+      void this.store.get(projectId, true);
+    }
+  }
+}

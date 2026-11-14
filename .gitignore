@@ -1,0 +1,39 @@
+# ---- Working files (stay on the author's machine) ------
+/plans/
+/CLAUDE.md
+/.claude/
+
+# ---- Secrets ---------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---- Test artifacts (Playwright traces contain request headers with tokens)
+/e2e/.auth/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/coverage/
+
+# ---- Build output and tooling caches --------------------------------
+node_modules/
+/dist/
+/out-tsc/
+/tmp/
+/.angular/
+/.sass-cache/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- IDE / OS --------------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?
+Thumbs.db
+desktop.ini
+.DS_Store

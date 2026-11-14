@@ -1,0 +1,110 @@
+<app-page-header [title]="'members.title' | transloco" [subtitle]="projectName()" />
+
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="load()" />
+  }
+  @case ('ready') {
+    <p class="intro">{{ 'members.intro' | transloco }}</p>
+
+    <div class="toolbar">
+      <button mat-flat-button type="button" (click)="openAdd()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">person_add</mat-icon>
+        {{ 'members.add' | transloco }}
+      </button>
+    </div>
+
+    @if (actionMessage(); as message) {
+      <p class="banner" role="alert">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+        {{ message }}
+      </p>
+    }
+
+    <table class="members">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'members.columns.person' | transloco }}</th>
+          <th scope="col">{{ 'members.columns.role' | transloco }}</th>
+          <th scope="col">{{ 'members.columns.added' | transloco }}</th>
+          <th scope="col">{{ 'members.columns.tracker' | transloco }}</th>
+          <th scope="col">{{ 'members.columns.actions' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.member.userId) {
+          <tr [attr.data-user]="row.member.userId">
+            <th scope="row" class="person">
+              <span class="name">
+                {{ row.member.displayName }}
+                @if (row.isSelf) {
+                  <span class="you">({{ 'members.you' | transloco }})</span>
+                }
+              </span>
+              <span class="email">{{ row.member.email }}</span>
+              @if (row.lastLead) {
+                <span class="last-lead">{{ 'members.lastLead' | transloco }}</span>
+              }
+            </th>
+            <td>
+              <mat-select
+                class="role-select"
+                [value]="row.member.role"
+                [disabled]="row.busy"
+                [aria-label]="'members.roleOf' | transloco: { name: row.member.displayName }"
+                (selectionChange)="changeRole(row, $event)"
+              >
+                @for (role of roles; track role) {
+                  <mat-option [value]="role" [disabled]="!roleOffered(row, role)">{{
+                    'shell.role.' + role | transloco
+                  }}</mat-option>
+                }
+              </mat-select>
+            </td>
+            <td>{{ row.addedText }}</td>
+            <td>
+              @if (row.linked === null) {
+                <span class="tracker unknown">{{ 'members.tracker.unknown' | transloco }}</span>
+              } @else if (row.linked) {
+                <span class="tracker linked">
+                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                    >check_circle</mat-icon
+                  >
+                  {{ 'members.tracker.linked' | transloco }}
+                </span>
+              } @else {
+                <span class="tracker">
+                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                    >radio_button_unchecked</mat-icon
+                  >
+                  {{ 'members.tracker.notLinked' | transloco }}
+                </span>
+              }
+            </td>
+            <td class="actions">
+              @if (row.linked) {
+                <button mat-button type="button" [disabled]="row.busy" (click)="revoke(row)">
+                  {{ 'members.revoke' | transloco }}
+                </button>
+              }
+              <button
+                mat-button
+                type="button"
+                class="remove"
+                [disabled]="row.busy || row.lastLead"
+                (click)="remove(row)"
+              >
+                {{ 'members.remove' | transloco }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

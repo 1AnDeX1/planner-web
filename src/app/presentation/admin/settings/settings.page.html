@@ -1,0 +1,51 @@
+<app-page-header [title]="'projectSettings.title' | transloco" [subtitle]="projectName()" />
+
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="load()" />
+  }
+  @case ('ready') {
+    @if (store.project(); as project) {
+      <section class="about" aria-labelledby="about-heading">
+        <h2 id="about-heading">{{ 'projectSettings.about' | transloco }}</h2>
+        <dl>
+          <div>
+            <dt>{{ 'projectSettings.name' | transloco }}</dt>
+            <dd class="name">{{ project.name }}</dd>
+            <dd class="note">{{ 'projectSettings.nameNote' | transloco }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'projectSettings.tracker' | transloco }}</dt>
+            <dd class="tracker">{{ trackerLabelKey(project.trackerType) | transloco }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'projectSettings.key' | transloco }}</dt>
+            <dd class="key">{{ project.externalKey }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'projectSettings.connection' | transloco }}</dt>
+            <dd class="connection">
+              {{ connectionName() ?? ('projectSettings.connectionOther' | transloco) }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="danger" aria-labelledby="danger-heading">
+        <h2 id="danger-heading">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">warning</mat-icon>
+          {{ 'projectSettings.danger.title' | transloco }}
+        </h2>
+        <p>{{ 'projectSettings.danger.text' | transloco }}</p>
+        <button mat-stroked-button type="button" class="danger-button" (click)="openDelete()">
+          {{ 'projectSettings.danger.open' | transloco }}
+        </button>
+      </section>
+    }
+  }
+}

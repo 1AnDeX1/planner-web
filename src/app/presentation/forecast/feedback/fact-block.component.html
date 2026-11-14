@@ -1,0 +1,70 @@
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+@switch (state()) {
+  @case ('abstained') {
+    <p class="muted">{{ 'link.abstained' | transloco }}</p>
+  }
+  @case ('unlinked') {
+    <p>{{ 'link.unlinked.text' | transloco }}</p>
+    <button mat-flat-button type="button" class="action" [disabled]="busy()" (click)="openDialog()">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add_link</mat-icon>
+      {{ 'link.unlinked.action' | transloco }}
+    </button>
+  }
+  @case ('open') {
+    @if (link(); as current) {
+      <p class="issue">
+        <ng-container *ngTemplateOutlet="issueRef; context: { $implicit: current }"></ng-container>
+      </p>
+      <p>{{ 'link.open.text' | transloco: { key: current.issueKey } }}</p>
+      <button
+        mat-stroked-button
+        type="button"
+        class="action"
+        [disabled]="busy()"
+        (click)="unlink()"
+      >
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">link_off</mat-icon>
+        {{ 'link.open.unlink' | transloco }}
+      </button>
+    }
+  }
+  @case ('completed') {
+    @if (link(); as current) {
+      <p class="issue">
+        <ng-container *ngTemplateOutlet="issueRef; context: { $implicit: current }"></ng-container>
+      </p>
+      @if (factLine(); as line) {
+        <p class="fact-line">
+          {{ line }}
+          @if (outcome(); as kind) {
+            <app-outcome-chip [kind]="kind" />
+          }
+        </p>
+      }
+      <p class="muted">{{ 'link.completed.final' | transloco }}</p>
+    }
+  }
+}
+
+@if (problem(); as text) {
+  <p class="problem" role="alert">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+    {{ 'link.failed' | transloco: { reason: text } }}
+  </p>
+}
+
+<ng-template #issueRef let-current>
+  <span class="key">
+    @if (current.issueUrl) {
+      <a [href]="current.issueUrl" target="_blank" rel="noopener noreferrer">{{
+        current.issueKey
+      }}</a>
+    } @else {
+      {{ current.issueKey }}
+    }
+  </span>
+  @if (current.issueTitle) {
+    <span class="title">{{ current.issueTitle }}</span>
+  }
+</ng-template>

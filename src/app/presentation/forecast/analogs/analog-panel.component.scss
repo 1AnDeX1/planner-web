@@ -1,0 +1,95 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.key {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.title {
+  margin: 4px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.tracker {
+  align-self: flex-start;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section h3 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.time dt {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.time dd {
+  margin: 0;
+}
+
+.description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.section button {
+  align-self: flex-start;
+}
+
+.description.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.muted {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}

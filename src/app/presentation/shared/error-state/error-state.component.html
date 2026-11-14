@@ -1,0 +1,10 @@
+<div class="error-state" role="alert">
+  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+  <p class="message">{{ message() }}</p>
+  @if (traceId(); as id) {
+    <p class="trace-id">{{ 'common.traceId' | transloco: { id: id } }}</p>
+  }
+  <button mat-stroked-button type="button" (click)="retry.emit()">
+    {{ 'common.retry' | transloco }}
+  </button>
+</div>

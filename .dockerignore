@@ -1,0 +1,13 @@
+node_modules
+dist
+.angular
+coverage
+plans
+docs
+.vscode
+.idea
+npm-debug.log
+Dockerfile
+docker-compose.yml
+.dockerignore
+CLAUDE.md

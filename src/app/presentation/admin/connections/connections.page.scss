@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.intro {
+  margin: 0 0 16px;
+  max-width: 720px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.toolbar {
+  margin-bottom: 16px;
+}
+
+.form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.form-card h2 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.tracker-select {
+  max-width: 320px;
+}
+
+.connections {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.connections th,
+.connections td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.connections thead th {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.status,
+.result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status[data-status='active'] mat-icon,
+.result.ok mat-icon {
+  color: var(--mat-sys-primary);
+}
+
+.status:not([data-status='active']) mat-icon,
+.result.fail mat-icon {
+  color: var(--mat-sys-error);
+}
+
+.result-row td {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
