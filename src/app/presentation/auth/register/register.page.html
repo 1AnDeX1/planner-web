@@ -1,6 +1,21 @@
-<main>
-  <mat-card class="card" appearance="outlined">
-    <h1>{{ 'auth.register.title' | transloco }}</h1>
+<main class="screen">
+  <section class="card" aria-labelledby="register-title">
+    <svg
+      class="logo"
+      viewBox="0 0 64 64"
+      width="64"
+      height="64"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect class="logo-bar" x="23" y="6" width="6" height="22" rx="3" />
+      <rect class="logo-bar" x="33" y="2" width="6" height="26" rx="3" />
+      <rect class="logo-bar" x="43" y="12" width="6" height="16" rx="3" />
+      <path class="logo-chevron" d="M4 32 L32 60 L60 32 L50 32 L32 50 L14 32 Z" />
+    </svg>
+
+    <h1 id="register-title">{{ 'auth.register.title' | transloco }}</h1>
+    <p class="subtitle">{{ 'auth.register.subtitle' | transloco }}</p>
 
     @if (generalError(); as problem) {
       <div class="form-error" role="alert">
@@ -15,38 +30,106 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <mat-form-field>
-        <mat-label>{{ 'auth.fields.displayName' | transloco }}</mat-label>
-        <input matInput type="text" formControlName="displayName" autocomplete="name" />
-        @for (code of codes(form.controls.displayName); track code) {
-          <mat-error>{{ fieldText(code) }}</mat-error>
+      <div class="field">
+        <label for="register-name">{{ 'auth.fields.displayName' | transloco }}</label>
+        <div class="control" [class.invalid]="codes(form.controls.displayName).length > 0">
+          <mat-icon class="leading" fontSet="material-symbols-outlined" aria-hidden="true"
+            >person</mat-icon
+          >
+          <input
+            id="register-name"
+            type="text"
+            formControlName="displayName"
+            autocomplete="name"
+            [attr.aria-invalid]="codes(form.controls.displayName).length > 0 ? 'true' : null"
+            [attr.aria-describedby]="
+              codes(form.controls.displayName).length > 0 ? 'register-name-error' : null
+            "
+          />
+        </div>
+        @if (codes(form.controls.displayName).length > 0) {
+          <div id="register-name-error" class="field-error">
+            @for (code of codes(form.controls.displayName); track code) {
+              <p>{{ fieldText(code) }}</p>
+            }
+          </div>
         }
-      </mat-form-field>
+      </div>
 
-      <mat-form-field>
-        <mat-label>{{ 'auth.fields.email' | transloco }}</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username" />
-        @for (code of codes(form.controls.email); track code) {
-          <mat-error>{{ fieldText(code) }}</mat-error>
+      <div class="field">
+        <label for="register-email">{{ 'auth.fields.email' | transloco }}</label>
+        <div class="control" [class.invalid]="codes(form.controls.email).length > 0">
+          <mat-icon class="leading" fontSet="material-symbols-outlined" aria-hidden="true"
+            >mail</mat-icon
+          >
+          <input
+            id="register-email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            [attr.aria-invalid]="codes(form.controls.email).length > 0 ? 'true' : null"
+            [attr.aria-describedby]="
+              codes(form.controls.email).length > 0 ? 'register-email-error' : null
+            "
+          />
+        </div>
+        @if (codes(form.controls.email).length > 0) {
+          <div id="register-email-error" class="field-error">
+            @for (code of codes(form.controls.email); track code) {
+              <p>{{ fieldText(code) }}</p>
+            }
+          </div>
         }
-      </mat-form-field>
+      </div>
 
-      <mat-form-field>
-        <mat-label>{{ 'auth.fields.password' | transloco }}</mat-label>
-        <input matInput type="password" formControlName="password" autocomplete="new-password" />
-        @for (code of codes(form.controls.password); track code) {
-          <mat-error>{{ fieldText(code) }}</mat-error>
+      <div class="field">
+        <label for="register-password">{{ 'auth.fields.password' | transloco }}</label>
+        <div class="control" [class.invalid]="codes(form.controls.password).length > 0">
+          <mat-icon class="leading" fontSet="material-symbols-outlined" aria-hidden="true"
+            >lock</mat-icon
+          >
+          <input
+            id="register-password"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            [attr.aria-invalid]="codes(form.controls.password).length > 0 ? 'true' : null"
+            [attr.aria-describedby]="
+              codes(form.controls.password).length > 0 ? 'register-password-error' : null
+            "
+          />
+          <button
+            type="button"
+            class="toggle"
+            [attr.aria-label]="
+              (passwordVisible() ? 'auth.hidePassword' : 'auth.showPassword') | transloco
+            "
+            [attr.aria-pressed]="passwordVisible()"
+            (click)="passwordVisible.set(!passwordVisible())"
+          >
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{
+              passwordVisible() ? 'visibility' : 'visibility_off'
+            }}</mat-icon>
+          </button>
+        </div>
+        @if (codes(form.controls.password).length > 0) {
+          <div id="register-password-error" class="field-error">
+            @for (code of codes(form.controls.password); track code) {
+              <p>{{ fieldText(code) }}</p>
+            }
+          </div>
         }
-      </mat-form-field>
+      </div>
 
       <div class="actions">
-        <button mat-flat-button type="submit" [disabled]="blocked()">
-          {{ 'auth.register.submit' | transloco }}
+        <button class="submit" type="submit" [disabled]="blocked()">
+          <span>{{ 'auth.register.submit' | transloco }}</span>
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_forward</mat-icon>
         </button>
         <p class="switch">
           <a routerLink="/login">{{ 'auth.register.toLogin' | transloco }}</a>
         </p>
       </div>
     </form>
-  </mat-card>
+  </section>
 </main>

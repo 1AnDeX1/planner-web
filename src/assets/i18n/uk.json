@@ -18,18 +18,22 @@
     "unavailable": "Недоступний"
   },
   "auth": {
+    "showPassword": "Показати пароль",
+    "hidePassword": "Сховати пароль",
     "fields": {
       "email": "E-mail",
       "password": "Пароль",
       "displayName": "Ім'я"
     },
     "login": {
-      "title": "Вхід",
+      "title": "З поверненням",
+      "subtitle": "Увійдіть, щоб отримати доступ до свого акаунта",
       "submit": "Увійти",
       "toRegister": "Реєстрація"
     },
     "register": {
-      "title": "Реєстрація",
+      "title": "Створіть акаунт",
+      "subtitle": "Зареєструйтесь, щоб користуватися Planner",
       "submit": "Зареєструватися",
       "toLogin": "Уже є акаунт? Увійти"
     }

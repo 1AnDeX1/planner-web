@@ -7,10 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
-import { MatCard } from '@angular/material/card';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SessionStore } from '../../../application/auth/session.store';
@@ -27,12 +24,7 @@ const FALLBACK_RETRY_SECONDS = 60;
 @Component({
   selector: 'app-login-page',
   imports: [
-    MatButton,
-    MatCard,
-    MatError,
-    MatFormField,
-    MatInput,
-    MatLabel,
+    MatIcon,
     ReactiveFormsModule,
     RetryCountdownComponent,
     RouterLink,
@@ -54,6 +46,7 @@ export class LoginPage implements OnInit {
     password: new FormControl('', { nonNullable: true }),
   });
 
+  protected readonly passwordVisible = signal(false);
   protected readonly submitting = signal(false);
   protected readonly generalError = signal<ErrorMessage | null>(null);
   /** Seconds to wait after a 429; the button stays disabled until the countdown ends. */
