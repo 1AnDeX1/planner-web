@@ -1,0 +1,135 @@
+<figure class="range-bar">
+  <svg
+    class="chart"
+    role="img"
+    width="100%"
+    [attr.height]="height()"
+    [attr.aria-label]="ariaLabel()"
+    focusable="false"
+  >
+    <line class="axis" x1="0" x2="100%" y1="36" y2="36" />
+    <rect
+      class="band"
+      [attr.x]="p15() + '%'"
+      [attr.width]="p85() - p15() + '%'"
+      y="26"
+      height="20"
+      rx="4"
+    />
+
+    <line
+      class="marker marker-p15"
+      [attr.x1]="p15() + '%'"
+      [attr.x2]="p15() + '%'"
+      y1="26"
+      y2="58"
+    />
+    <line
+      class="marker marker-p85"
+      [attr.x1]="p85() + '%'"
+      [attr.x2]="p85() + '%'"
+      y1="26"
+      y2="58"
+    />
+    <line
+      class="marker marker-p50"
+      [attr.x1]="p50() + '%'"
+      [attr.x2]="p50() + '%'"
+      y1="20"
+      y2="52"
+    />
+
+    <text class="label" [attr.x]="p50() + '%'" y="12" text-anchor="middle">
+      <tspan class="name">P50</tspan>
+      <tspan class="value" dx="6">{{ p50Text() }}</tspan>
+    </text>
+
+    <text class="label" [attr.x]="p15() + '%'" y="76" text-anchor="end">
+      <tspan class="name" [attr.x]="p15() + '%'">P15</tspan>
+      <tspan class="value" [attr.x]="p15() + '%'" dy="16">{{ p15Text() }}</tspan>
+    </text>
+    <text class="label" [attr.x]="p85() + '%'" y="76" text-anchor="start">
+      <tspan class="name" [attr.x]="p85() + '%'">P85</tspan>
+      <tspan class="value" [attr.x]="p85() + '%'" dy="16">{{ p85Text() }}</tspan>
+    </text>
+
+    @if (estimate(); as position) {
+      <line
+        class="marker marker-estimate"
+        [attr.x1]="position + '%'"
+        [attr.x2]="position + '%'"
+        y1="20"
+        y2="100"
+      />
+      <text
+        class="label estimate"
+        [attr.x]="position + '%'"
+        [attr.y]="estimateRow"
+        text-anchor="middle"
+      >
+        <tspan class="name">{{ 'shared.rangeBar.estimate' | transloco }}</tspan>
+        <tspan class="value" dx="6">{{ estimateText() }}</tspan>
+      </text>
+    }
+
+    @if (actualText() !== null) {
+      @let factPosition = actual() ?? 0;
+      <line
+        class="marker marker-actual"
+        [attr.x1]="factPosition + '%'"
+        [attr.x2]="factPosition + '%'"
+        y1="20"
+        [attr.y2]="actualRow() - 18"
+      />
+      <text
+        class="label actual"
+        [attr.x]="factPosition + '%'"
+        [attr.y]="actualRow()"
+        [attr.text-anchor]="actualAnchor()"
+      >
+        <tspan class="name">{{ 'shared.rangeBar.actual' | transloco }}</tspan>
+        <tspan class="value" dx="6">{{ actualText() }}</tspan>
+        @if (actualArrow()) {
+          <tspan class="arrow" dx="6" aria-hidden="true">{{ actualArrow() }}</tspan>
+        }
+      </text>
+    }
+  </svg>
+
+  <details class="table-toggle">
+    <summary>{{ 'shared.rangeBar.showTable' | transloco }}</summary>
+    <table>
+      <caption class="visually-hidden">
+        {{
+          'shared.rangeBar.tableCaption' | transloco
+        }}
+      </caption>
+      <tbody>
+        <tr>
+          <th scope="row">P15</th>
+          <td>{{ p15Text() }}</td>
+        </tr>
+        <tr>
+          <th scope="row">P50</th>
+          <td>{{ p50Text() }}</td>
+        </tr>
+        <tr>
+          <th scope="row">P85</th>
+          <td>{{ p85Text() }}</td>
+        </tr>
+        @if (estimateText(); as estimateValue) {
+          <tr>
+            <th scope="row">{{ 'shared.rangeBar.estimate' | transloco }}</th>
+            <td>{{ estimateValue }}</td>
+          </tr>
+        }
+        @if (actualText(); as actualValue) {
+          <tr>
+            <th scope="row">{{ 'shared.rangeBar.actual' | transloco }}</th>
+            <td>{{ actualValue }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>

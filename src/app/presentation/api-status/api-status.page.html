@@ -1,0 +1,42 @@
+<main class="page">
+  <header class="header">
+    <h1>{{ 'apiStatus.title' | transloco }}</h1>
+  </header>
+
+  <section aria-live="polite">
+    @switch (store.status()) {
+      @case ('error') {
+        <app-error-state [error]="store.error()" (retry)="store.load()" />
+      }
+      @case ('ready') {
+        @if (store.meta(); as meta) {
+          <dl class="facts">
+            <dt>{{ 'apiStatus.engine' | transloco }}</dt>
+            <dd class="engine">{{ meta.engine }}</dd>
+          </dl>
+          <h2>{{ 'apiStatus.trackers' | transloco }}</h2>
+          <ul class="trackers">
+            @for (tracker of meta.trackers; track tracker.type) {
+              <li class="tracker">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">
+                  {{ tracker.available ? 'check_circle' : 'cancel' }}
+                </mat-icon>
+                <span class="tracker-type">{{ tracker.type }}</span>
+                <span class="tracker-state" [class.available]="tracker.available">
+                  {{
+                    (tracker.available ? 'apiStatus.available' : 'apiStatus.unavailable')
+                      | transloco
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @default {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <p>{{ 'common.loading' | transloco }}</p>
+      }
+    }
+  </section>
+</main>

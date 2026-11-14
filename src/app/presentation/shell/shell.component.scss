@@ -1,0 +1,80 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.too-narrow {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+  font: var(--mat-sys-body-large);
+}
+
+.toolbar {
+  --mat-toolbar-standard-height: 72px;
+  gap: 12px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+}
+
+.title {
+  font: var(--mat-sys-title-large);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.project-select {
+  width: 260px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.user-name {
+  margin-left: 4px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.sidenav {
+  width: 260px;
+}
+
+.nav-heading {
+  margin: 16px 16px 0;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.content {
+  display: block;
+  padding: 24px;
+}
+
+// Below 768 px the application is not usable: only the message is shown.
+@media (max-width: 767.98px) {
+  .too-narrow {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell {
+    display: none;
+  }
+}

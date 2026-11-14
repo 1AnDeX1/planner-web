@@ -1,0 +1,51 @@
+<main>
+  <mat-card class="card" appearance="outlined">
+    <h1>{{ 'auth.login.title' | transloco }}</h1>
+
+    @if (generalError(); as problem) {
+      <div class="form-error" role="alert">
+        <p class="message">{{ problem.text }}</p>
+        @if (problem.traceId; as id) {
+          <p class="trace-id">{{ 'common.traceId' | transloco: { id: id } }}</p>
+        }
+      </div>
+    }
+    @if (retryAfter(); as seconds) {
+      <app-retry-countdown [seconds]="seconds" (finished)="retryAfter.set(null)" />
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'auth.fields.email' | transloco }}</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username" />
+        @for (code of codes(form.controls.email); track code) {
+          <mat-error>{{ fieldText(code) }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ 'auth.fields.password' | transloco }}</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+        />
+        @for (code of codes(form.controls.password); track code) {
+          <mat-error>{{ fieldText(code) }}</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="blocked()">
+          {{ 'auth.login.submit' | transloco }}
+        </button>
+        @if (registrationOpen()) {
+          <p class="switch">
+            <a routerLink="/register">{{ 'auth.login.toRegister' | transloco }}</a>
+          </p>
+        }
+      </div>
+    </form>
+  </mat-card>
+</main>

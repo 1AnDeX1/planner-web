@@ -1,0 +1,270 @@
+<div class="view">
+  <header class="header">
+    <div class="titles">
+      <h1>{{ 'forecast.result.title' | transloco }}</h1>
+      <p class="issue-title">{{ task().title }}</p>
+    </div>
+    <a mat-stroked-button routerLink="/forecast">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+      {{ 'forecast.result.newForecast' | transloco }}
+    </a>
+  </header>
+
+  <mat-expansion-panel class="task-panel">
+    <mat-expansion-panel-header>
+      <mat-panel-title>{{ 'forecast.result.task.title' | transloco }}</mat-panel-title>
+    </mat-expansion-panel-header>
+    <dl class="task">
+      <dt>{{ 'forecast.form.fields.title' | transloco }}</dt>
+      <dd>{{ task().title }}</dd>
+      @if (task().description; as description) {
+        <dt>{{ 'forecast.form.fields.description' | transloco }}</dt>
+        <dd class="multiline">{{ description }}</dd>
+      }
+      @if (task().issueType; as issueType) {
+        <dt>{{ 'forecast.form.fields.issueType' | transloco }}</dt>
+        <dd>{{ issueType }}</dd>
+      }
+      @if (task().components.length > 0) {
+        <dt>{{ 'forecast.form.fields.components' | transloco }}</dt>
+        <dd>{{ task().components.join(', ') }}</dd>
+      }
+      @if (task().labels.length > 0) {
+        <dt>{{ 'forecast.form.fields.labels' | transloco }}</dt>
+        <dd>{{ task().labels.join(', ') }}</dd>
+      }
+      @if (task().complexity !== null) {
+        <dt>{{ 'forecast.form.fields.complexity' | transloco }}</dt>
+        <dd>{{ task().complexity }}</dd>
+      }
+      @if (task().userEstimateMinutes !== null) {
+        <dt>{{ 'forecast.result.task.estimate' | transloco }}</dt>
+        <dd>{{ duration(task().userEstimateMinutes ?? 0) }}</dd>
+      }
+    </dl>
+  </mat-expansion-panel>
+
+  <div class="unit-row">
+    <mat-button-toggle-group
+      class="unit-toggle"
+      [value]="unit()"
+      [attr.aria-label]="'units.toggle.label' | transloco"
+      (change)="changeUnit($event.value)"
+    >
+      <mat-button-toggle value="hours">{{ 'units.toggle.hours' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="days">{{ 'units.toggle.days' | transloco }}</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (unit() === 'days' && workdayApproximate()) {
+      <span class="approximate" role="note">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+        {{ 'units.approximate' | transloco: { workday: workdayText() } }}
+      </span>
+    }
+  </div>
+
+  <app-estimate-field
+    class="estimate-row"
+    [minutes]="recalc.state().userEstimateMinutes"
+    (changed)="recalc.setEstimate($event)"
+  />
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  @if (recalc.conflict()) {
+    <p class="banner conflict" role="alert">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
+      {{ 'recalc.conflict' | transloco }}
+    </p>
+  }
+  @if (recalcProblem(); as problem) {
+    <p class="banner problem" role="alert">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+      <span>{{ problem }}</span>
+      @if (recalc.canRetry()) {
+        <button mat-button type="button" [disabled]="retryBlocked()" (click)="recalc.retry()">
+          {{ 'common.retry' | transloco }}
+        </button>
+      }
+    </p>
+    @if (rateWait(); as seconds) {
+      <app-retry-countdown [seconds]="seconds" (finished)="waitOver.set(true)" />
+    }
+  }
+
+  <ng-template #factCard let-current>
+    <mat-card appearance="outlined" class="card" id="fact">
+      <h2 class="card-title">{{ 'link.title' | transloco }}</h2>
+      <app-fact-block [forecast]="current" [unit]="unit()" [workdayMinutes]="workdayMinutes()" />
+    </mat-card>
+  </ng-template>
+
+  @if (forecast(); as current) {
+    @if (current.status === 'ok') {
+      <mat-card appearance="outlined" class="card">
+        @if (recalc.busy()) {
+          <mat-progress-bar
+            class="progress"
+            mode="indeterminate"
+            [attr.aria-label]="'recalc.updating' | transloco"
+          />
+        }
+        @if (recalc.change(); as diff) {
+          @if (diff.anyChanged) {
+            <app-change-chip
+              [diff]="diff"
+              [unit]="unit()"
+              [workdayMinutes]="workdayMinutes()"
+              (dismiss)="recalc.dismissChange()"
+            />
+          }
+        }
+        <h2 class="card-title">
+          <app-term-tooltip term="activeTime">{{
+            'forecast.result.rangeTitle' | transloco
+          }}</app-term-tooltip>
+        </h2>
+
+        <app-range-bar
+          [range]="current.range"
+          [estimateMinutes]="current.input.userEstimateMinutes"
+          [actualMinutes]="actualMinutes()"
+          [actualOutcome]="actualOutcome()"
+          [unit]="unit()"
+          [workdayMinutes]="workdayMinutes()"
+        />
+
+        <p class="terms">
+          <app-term-tooltip term="p15"><span class="term-name">P15</span></app-term-tooltip>
+          <app-term-tooltip term="p50"><span class="term-name">P50</span></app-term-tooltip>
+          <app-term-tooltip term="p85"><span class="term-name">P85</span></app-term-tooltip>
+        </p>
+
+        <p class="summary">{{ summary() }}</p>
+
+        <p class="basis">
+          {{ basedOn() }}
+          <button mat-button type="button" (click)="scrollToAnalogs()">
+            {{ 'forecast.result.analogs.goTo' | transloco }}
+          </button>
+        </p>
+
+        @if (simpleModel()) {
+          <p class="banner" role="note">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">science</mat-icon>
+            {{ 'forecast.result.simpleModel' | transloco }}
+          </p>
+        }
+      </mat-card>
+
+      <ng-container *ngTemplateOutlet="factCard; context: { $implicit: current }" />
+
+      <mat-card appearance="outlined" class="card">
+        <div class="metric">
+          <span class="metric-label">
+            <app-term-tooltip term="confidence">{{
+              'forecast.result.confidenceLabel' | transloco
+            }}</app-term-tooltip>
+          </span>
+          <app-confidence-badge [confidence]="current.confidence" />
+          <span class="metric-note">
+            <app-term-tooltip term="effectiveAnalogs">{{
+              'forecast.result.effectiveAnalogs' | transloco: { count: effectiveAnalogs() }
+            }}</app-term-tooltip>
+          </span>
+        </div>
+
+        <div class="metric">
+          <span class="metric-label">{{ 'forecast.result.riskLabel' | transloco }}</span>
+          @if (current.risk; as risk) {
+            <app-risk-indicator [level]="risk.level" />
+            <span class="metric-note">{{
+              'forecast.result.riskChance' | transloco: { percent: riskPercent() }
+            }}</span>
+          } @else if (current.input.userEstimateMinutes === null) {
+            <span class="metric-note">{{ 'forecast.result.riskHint' | transloco }}</span>
+          }
+        </div>
+      </mat-card>
+    } @else {
+      <mat-card appearance="outlined" class="card abstained" aria-live="polite">
+        @if (recalc.busy()) {
+          <mat-progress-bar
+            class="progress"
+            mode="indeterminate"
+            [attr.aria-label]="'recalc.updating' | transloco"
+          />
+        }
+        <h2 class="card-title">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">block</mat-icon>
+          {{ 'forecast.abstain.title' | transloco }}
+        </h2>
+        @if (refusedAfterAction()) {
+          <div class="after-action">
+            <p class="after-title">{{ 'recalc.abstained.title' | transloco }}</p>
+            <p class="muted">{{ 'recalc.abstained.text' | transloco }}</p>
+            <button mat-flat-button type="button" class="undo" (click)="recalc.undo()">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">undo</mat-icon>
+              {{ 'recalc.undo' | transloco }}
+            </button>
+          </div>
+        }
+        <p class="reason">{{ abstainReason() }}</p>
+
+        @if (advice().length > 0) {
+          <h3 class="subtitle">{{ 'forecast.abstain.adviceTitle' | transloco }}</h3>
+          <ul class="advice">
+            @for (item of advice(); track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+
+        <p class="usable">
+          {{ 'forecast.abstain.usable' | transloco: { count: current.abstain.usableIssueCount } }}
+        </p>
+      </mat-card>
+
+      @if (current.abstain.nearest.length > 0) {
+        <mat-card appearance="outlined" class="card">
+          <h2 class="card-title">{{ 'forecast.abstain.nearest.title' | transloco }}</h2>
+          <p class="muted">{{ 'forecast.abstain.nearest.note' | transloco }}</p>
+          <table class="nearest">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'forecast.abstain.nearest.key' | transloco }}</th>
+                <th scope="col">{{ 'forecast.abstain.nearest.similarity' | transloco }}</th>
+                <th scope="col">
+                  <app-term-tooltip term="activeTime">{{
+                    'forecast.abstain.nearest.activeTime' | transloco
+                  }}</app-term-tooltip>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of current.abstain.nearest; track issue.issueId) {
+                <tr>
+                  <td>{{ issue.key }}</td>
+                  <td>{{ percent(issue.similarity) }}</td>
+                  <td>{{ duration(issue.activeMinutes) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </mat-card>
+      }
+    }
+
+    @if (current.status === 'abstained') {
+      <ng-container *ngTemplateOutlet="factCard; context: { $implicit: current }" />
+    }
+
+    <mat-card #analogsSection appearance="outlined" class="card" id="analogs">
+      <h2 class="card-title">{{ 'analogs.title' | transloco }}</h2>
+      <app-analogs-section
+        [forecast]="current"
+        [unit]="unit()"
+        [workdayMinutes]="workdayMinutes()"
+      />
+    </mat-card>
+  }
+</div>

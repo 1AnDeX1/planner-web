@@ -1,0 +1,85 @@
+<div class="panel" role="region" [attr.aria-label]="title()">
+  <header class="head">
+    <div class="titles">
+      <h2 class="key">{{ data.analog.key }}</h2>
+      <p class="title">{{ data.analog.title }}</p>
+    </div>
+    <button
+      mat-icon-button
+      type="button"
+      mat-dialog-close
+      cdkFocusInitial
+      [aria-label]="'analogs.panel.close' | transloco"
+    >
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+    </button>
+  </header>
+
+  @if (trackerUrl(); as url) {
+    <a mat-stroked-button class="tracker" [href]="url" target="_blank" rel="noopener noreferrer">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">open_in_new</mat-icon>
+      {{ 'analogs.panel.openInTracker' | transloco }}
+    </a>
+  }
+
+  <section class="section">
+    <h3>{{ 'analogs.panel.times' | transloco }}</h3>
+    <dl class="times">
+      <div class="time">
+        <dt>
+          <app-term-tooltip term="activeTime">{{
+            'analogs.panel.activeTime' | transloco
+          }}</app-term-tooltip>
+        </dt>
+        <dd>{{ activeTime() }}</dd>
+      </div>
+      @if (estimate(); as estimateText) {
+        <div class="time">
+          <dt>{{ 'analogs.panel.estimate' | transloco }}</dt>
+          <dd>{{ estimateText }}</dd>
+        </div>
+      }
+      @if (calendar(); as calendarText) {
+        <div class="time">
+          <dt>
+            <app-term-tooltip term="calendarDuration">{{
+              'analogs.panel.calendar' | transloco
+            }}</app-term-tooltip>
+          </dt>
+          <dd>{{ calendarText }}</dd>
+        </div>
+      }
+      <div class="time">
+        <dd>{{ 'analogs.completed' | transloco: { date: completed() } }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (details(); as issue) {
+    <section class="section">
+      <h3>{{ 'analogs.panel.description' | transloco }}</h3>
+      @if (issue.description.length === 0) {
+        <p class="muted">{{ 'analogs.panel.noDescription' | transloco }}</p>
+      } @else {
+        <p class="description" [class.clamped]="!expanded()">{{ issue.description }}</p>
+        <button mat-button type="button" [attr.aria-expanded]="expanded()" (click)="toggle()">
+          {{ (expanded() ? 'analogs.panel.showLess' : 'analogs.panel.showMore') | transloco }}
+        </button>
+        @if (issue.descriptionTruncated) {
+          <p class="muted">{{ 'analogs.panel.truncated' | transloco }}</p>
+        }
+      }
+    </section>
+
+    <section class="section">
+      <h3>{{ 'analogs.panel.statuses' | transloco }}</h3>
+      <app-status-timeline [intervals]="issue.timeline" />
+    </section>
+  } @else if (failure(); as error) {
+    <app-error-state [error]="error" (retry)="retry()" />
+  } @else {
+    <div class="loading" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="32" />
+    </div>
+  }
+</div>

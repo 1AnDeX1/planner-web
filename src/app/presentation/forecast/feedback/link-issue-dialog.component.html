@@ -1,0 +1,72 @@
+<h2 mat-dialog-title>{{ 'link.dialog.title' | transloco }}</h2>
+<mat-dialog-content>
+  <mat-form-field class="search">
+    <mat-label>{{ 'link.dialog.searchLabel' | transloco }}</mat-label>
+    <input
+      matInput
+      type="search"
+      autocomplete="off"
+      cdkFocusInitial
+      [maxlength]="maxLength"
+      [ngModel]="query()"
+      (ngModelChange)="typed($event)"
+    />
+    <mat-hint>{{ 'link.dialog.searchHint' | transloco }}</mat-hint>
+  </mat-form-field>
+
+  @if (search.status() === 'searching') {
+    <mat-progress-bar
+      mode="indeterminate"
+      [attr.aria-label]="'link.dialog.searching' | transloco"
+    />
+  }
+  @if (busy()) {
+    <mat-progress-bar
+      class="busy"
+      mode="indeterminate"
+      [attr.aria-label]="'link.dialog.linking' | transloco"
+    />
+  }
+
+  <div class="results" aria-live="polite">
+    @if (linkProblem(); as problem) {
+      <p class="message error" role="alert">
+        {{ 'link.failed' | transloco: { reason: problem } }}
+      </p>
+    } @else if (searchProblem(); as text) {
+      <p class="message error">{{ text }}</p>
+    } @else if (search.status() === 'ready' && rows().length === 0 && !typedKey()) {
+      <p class="message">{{ 'link.dialog.none' | transloco }}</p>
+    }
+  </div>
+
+  @if (typedKey(); as key) {
+    <button mat-stroked-button type="button" class="by-key" [disabled]="busy()" (click)="byKey()">
+      {{ 'link.dialog.byKey' | transloco: { key } }}
+    </button>
+  }
+
+  @if (rows().length > 0) {
+    <ul class="list" [attr.aria-label]="'link.dialog.resultsLabel' | transloco">
+      @for (row of rows(); track row.item.issueId) {
+        <li>
+          <button type="button" class="result" [disabled]="busy()" (click)="pick(row.item)">
+            <span class="line">
+              <span class="key">{{ row.item.key }}</span>
+              <span class="title">{{ row.item.title }}</span>
+            </span>
+            <span class="meta">
+              {{ 'analogs.completed' | transloco: { date: row.completed } }} ·
+              {{ 'analogs.activeTime' | transloco }}: {{ row.activeTime }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="false">
+    {{ 'link.dialog.cancel' | transloco }}
+  </button>
+</mat-dialog-actions>

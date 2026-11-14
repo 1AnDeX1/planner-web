@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.intro {
+  margin: 0 0 16px;
+  max-width: 720px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.kind {
+  min-width: 220px;
+}
+
+.note,
+.error,
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  margin: 12px 0;
+  color: var(--mat-sys-error);
+}
+
+.active {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+}
+
+.active h2,
+.runs-title {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-medium);
+}
+
+.runs-title {
+  margin-top: 24px;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 12px 0;
+}
+
+.counts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.counts dt {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.counts dd {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.caption {
+  margin: 4px 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.runs {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.runs th,
+.runs td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.runs thead th {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

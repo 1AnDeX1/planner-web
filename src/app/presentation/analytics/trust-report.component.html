@@ -1,0 +1,107 @@
+<div class="report">
+  <p class="window">
+    {{ 'analytics.trust.period.window' | transloco: { count: report().windowMonths } }}
+  </p>
+
+  @if (hiddenNote() || report().overallExcludesHiddenGroups) {
+    <div class="notes">
+      @if (hiddenNote(); as note) {
+        <p class="note" data-test="hidden-count">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">visibility_off</mat-icon>
+          <span>{{ note }}</span>
+        </p>
+      }
+      @if (report().overallExcludesHiddenGroups) {
+        <p class="note" data-test="overall-excludes">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+          <span>{{ 'analytics.trust.overallExcludes' | transloco }}</span>
+        </p>
+      }
+    </div>
+  }
+
+  <section class="tile" data-test="overall">
+    <h3 class="tile-title">{{ 'analytics.trust.overall.title' | transloco }}</h3>
+    @if (overall(); as figure) {
+      <div class="figures">
+        <p class="figure" data-test="expected">
+          <app-term-tooltip term="coverage" [params]="{ percent: nominalText() }">{{
+            'analytics.trust.overall.expected' | transloco: { percent: nominalText() }
+          }}</app-term-tooltip>
+        </p>
+        <p class="figure" data-test="actual">
+          @if (figure.count !== null) {
+            {{
+              'analytics.trust.overall.actual'
+                | transloco: { percent: figure.hits, count: figure.count }
+            }}
+          } @else {
+            {{ 'analytics.trust.overall.actualNoCount' | transloco: { percent: figure.hits } }}
+          }
+        </p>
+      </div>
+      @if (figure.median !== null) {
+        <p class="tile-meta">
+          <app-term-tooltip term="actualToP50">{{
+            'analytics.trust.overall.median' | transloco: { value: figure.median }
+          }}</app-term-tooltip>
+        </p>
+      }
+      @if (figure.lowData) {
+        <p class="tile-meta">{{ 'analytics.trust.lowData' | transloco }}</p>
+      }
+    } @else {
+      <p class="muted">{{ 'analytics.trust.overall.noFigure' | transloco }}</p>
+    }
+  </section>
+
+  <section>
+    <h3 class="chart-title">{{ 'analytics.trust.chart.title' | transloco }}</h3>
+    @if (hasChart()) {
+      <app-bar-chart [options]="options()" [ariaLabel]="ariaLabel()" />
+    } @else {
+      <p class="muted">{{ 'analytics.trust.noChart' | transloco }}</p>
+    }
+
+    <details class="table-toggle">
+      <summary>{{ 'analytics.trust.chart.showTable' | transloco }}</summary>
+      <div class="scroll">
+        <table data-test="trust-table">
+          <caption class="visually-hidden">
+            {{
+              'analytics.trust.chart.tableCaption' | transloco
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'analytics.trust.table.month' | transloco }}</th>
+              <th scope="col">{{ 'analytics.trust.table.hits' | transloco }}</th>
+              <th scope="col">{{ 'analytics.trust.table.count' | transloco }}</th>
+              <th scope="col">{{ 'analytics.trust.table.authors' | transloco }}</th>
+              <th scope="col">{{ 'analytics.trust.table.median' | transloco }}</th>
+              <th scope="col">{{ 'analytics.trust.table.note' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.key) {
+              <tr [attr.data-hidden]="row.hidden ? 'true' : null">
+                <th scope="row">{{ row.label }}</th>
+                @if (row.hidden) {
+                  <td class="hidden-cell" colspan="5">
+                    {{ 'analytics.trust.hiddenMonth' | transloco }}
+                  </td>
+                } @else {
+                  <td>{{ row.hits }}</td>
+                  <td>{{ row.count }}</td>
+                  <td>{{ row.authors }}</td>
+                  <td>{{ row.median }}</td>
+                  <td>{{ row.lowData ? ('analytics.trust.table.lowData' | transloco) : '' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</div>

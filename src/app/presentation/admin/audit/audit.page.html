@@ -1,0 +1,117 @@
+<app-page-header [title]="'audit.title' | transloco" [subtitle]="projectName()" />
+
+<p class="intro">{{ 'audit.intro' | transloco }}</p>
+
+<form
+  class="filters"
+  role="search"
+  [attr.aria-label]="'audit.filters.label' | transloco"
+  (submit)="$event.preventDefault()"
+>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-action">
+    <mat-label>{{ 'audit.filters.action' | transloco }}</mat-label>
+    <mat-select [value]="store.filters().action ?? all" (selectionChange)="setAction($event.value)">
+      <mat-option [value]="all">{{ 'audit.filters.allActions' | transloco }}</mat-option>
+      @for (action of actions; track action) {
+        <mat-option [value]="action">{{ actionText(action) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'audit.filters.from' | transloco }}</mat-label>
+    <input
+      matInput
+      #from
+      type="date"
+      [value]="store.filters().fromDate ?? ''"
+      (change)="setFrom(from.value)"
+    />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'audit.filters.to' | transloco }}</mat-label>
+    <input
+      matInput
+      #to
+      type="date"
+      [value]="store.filters().toDate ?? ''"
+      (change)="setTo(to.value)"
+    />
+  </mat-form-field>
+  <button mat-button type="button" [disabled]="!filtered()" (click)="resetFilters()">
+    {{ 'audit.filters.reset' | transloco }}
+  </button>
+</form>
+
+@switch (store.status()) {
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="retry()" />
+  }
+  @default {
+    @if (store.status() === 'loading' && store.page() === null) {
+      <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+        <mat-progress-spinner mode="indeterminate" diameter="40" />
+      </div>
+    } @else if (store.empty()) {
+      <app-empty-state
+        icon="history"
+        [message]="(filtered() ? 'audit.emptyFiltered' : 'audit.empty') | transloco"
+      />
+    } @else {
+      <div class="table-wrap" [attr.aria-busy]="store.status() === 'loading'">
+        <table class="entries">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'audit.columns.time' | transloco }}</th>
+              <th scope="col">{{ 'audit.columns.actor' | transloco }}</th>
+              <th scope="col">{{ 'audit.columns.action' | transloco }}</th>
+              <th scope="col">{{ 'audit.columns.target' | transloco }}</th>
+              <th scope="col">{{ 'audit.columns.details' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td class="time">{{ row.time }}</td>
+                <td>{{ row.actor }}</td>
+                <td>{{ row.action }}</td>
+                <td>{{ row.target }}</td>
+                <td>
+                  @if (row.details.length > 0) {
+                    <ul class="details">
+                      @for (line of row.details; track $index) {
+                        <li>{{ line }}</li>
+                      }
+                    </ul>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pager" [attr.aria-label]="'audit.pager' | transloco">
+        <span class="total">{{ 'audit.total' | transloco: { count: store.totalCount() } }}</span>
+        <button
+          mat-button
+          type="button"
+          [disabled]="store.pageNumber() <= 1 || store.status() === 'loading'"
+          (click)="previous()"
+        >
+          {{ 'audit.previous' | transloco }}
+        </button>
+        <span class="page" aria-live="polite">{{
+          'audit.page' | transloco: { page: store.pageNumber(), total: store.pageCount() }
+        }}</span>
+        <button
+          mat-button
+          type="button"
+          [disabled]="store.pageNumber() >= store.pageCount() || store.status() === 'loading'"
+          (click)="next()"
+        >
+          {{ 'audit.next' | transloco }}
+        </button>
+      </nav>
+    }
+  }
+}

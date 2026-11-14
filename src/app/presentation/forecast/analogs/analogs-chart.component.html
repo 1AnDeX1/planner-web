@@ -1,0 +1,49 @@
+<figure class="figure">
+  @if (loaded()) {
+    <div
+      class="chart"
+      role="img"
+      echarts
+      [options]="options()"
+      [attr.aria-label]="ariaLabel()"
+    ></div>
+  } @else {
+    <div class="chart placeholder" role="img" [attr.aria-label]="ariaLabel()"></div>
+  }
+
+  <details class="table-toggle">
+    <summary>{{ 'analogs.chart.showTable' | transloco }}</summary>
+    <table>
+      <caption class="visually-hidden">
+        {{
+          'analogs.chart.tableCaption' | transloco
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'analogs.chart.key' | transloco }}</th>
+          <th scope="col">{{ 'analogs.chart.similarity' | transloco }}</th>
+          <th scope="col">{{ 'analogs.chart.activeTime' | transloco }}</th>
+          <th scope="col">{{ 'analogs.chart.completed' | transloco }}</th>
+          <th scope="col">{{ 'analogs.chart.state' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.analog.issueId) {
+          <tr>
+            <th scope="row">{{ row.analog.key }}</th>
+            <td>{{ row.similarity }}</td>
+            <td>{{ row.activeTime }}</td>
+            <td>{{ row.completed }}</td>
+            <td>{{ row.state }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (rangeText(); as range) {
+      <p class="range">
+        {{ 'analogs.chart.range' | transloco }}: {{ range.from }} – {{ range.to }}
+      </p>
+    }
+  </details>
+</figure>

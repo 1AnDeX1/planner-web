@@ -1,0 +1,140 @@
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="refresh()" />
+  }
+  @case ('ready') {
+    <p class="intro">{{ 'sync.intro' | transloco }}</p>
+
+    <div class="start">
+      @if (kindChoice()) {
+        <mat-select
+          class="kind"
+          [value]="kind()"
+          [aria-label]="'sync.kindLabel' | transloco"
+          (selectionChange)="chooseKind($event.value)"
+        >
+          @for (item of kinds; track item) {
+            <mat-option [value]="item">{{ 'sync.kind.' + item | transloco }}</mat-option>
+          }
+        </mat-select>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="store.starting() || store.active() !== null"
+        (click)="start()"
+      >
+        {{ (lastFailed() === null ? 'sync.start' : 'sync.retry') | transloco }}
+      </button>
+    </div>
+
+    @if (store.alreadyRunning()) {
+      <p class="note" role="status">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">sync</mat-icon>
+        {{ 'sync.alreadyRunning' | transloco }}
+      </p>
+    }
+
+    @if (startError(); as message) {
+      <p class="error" role="alert">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+        {{ message }}
+      </p>
+    }
+
+    @if (store.lostConnection()) {
+      <div class="error" role="alert">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">cloud_off</mat-icon>
+        <span>{{ 'sync.lostConnection' | transloco }}</span>
+        <button mat-stroked-button type="button" (click)="refresh()">
+          {{ 'sync.refresh' | transloco }}
+        </button>
+      </div>
+    }
+
+    @if (store.active(); as run) {
+      <section
+        class="active"
+        aria-live="polite"
+        [attr.aria-label]="'sync.active.title' | transloco"
+      >
+        <h2>{{ 'sync.active.title' | transloco }}</h2>
+        <p class="status">
+          <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
+          {{ 'sync.status.' + run.status | transloco }}
+        </p>
+        <dl class="counts">
+          <div>
+            <dt>{{ 'sync.counts.fetched' | transloco }}</dt>
+            <dd>{{ run.fetchedCount }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sync.counts.upserted' | transloco }}</dt>
+            <dd>{{ run.upsertedCount }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sync.counts.eligible' | transloco }}</dt>
+            <dd>{{ run.eligibleCount }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sync.counts.ineligible' | transloco }}</dt>
+            <dd>{{ run.ineligibleCount }}</dd>
+          </div>
+        </dl>
+        <p class="caption">{{ 'sync.startedAt' | transloco: { time: time(run.startedAt) } }}</p>
+        <p class="caption">{{ 'sync.canLeave' | transloco }}</p>
+      </section>
+    }
+
+    @if (lastFailed(); as failed) {
+      <p class="error" role="alert">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+        {{ runError(failed) ?? ('sync.failedNoCode' | transloco) }}
+      </p>
+    }
+
+    <h2 class="runs-title">{{ 'sync.runs.title' | transloco }}</h2>
+    @if (store.runs().length === 0) {
+      <p class="caption">{{ 'sync.runs.empty' | transloco }}</p>
+    } @else {
+      <table class="runs">
+        <caption class="visually-hidden">
+          {{
+            'sync.runs.title' | transloco
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sync.runs.kind' | transloco }}</th>
+            <th scope="col">{{ 'sync.runs.status' | transloco }}</th>
+            <th scope="col">{{ 'sync.runs.started' | transloco }}</th>
+            <th scope="col">{{ 'sync.runs.finished' | transloco }}</th>
+            <th scope="col">{{ 'sync.counts.fetched' | transloco }}</th>
+            <th scope="col">{{ 'sync.counts.eligible' | transloco }}</th>
+            <th scope="col">{{ 'sync.counts.ineligible' | transloco }}</th>
+            <th scope="col">{{ 'sync.runs.error' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (run of store.runs(); track run.id) {
+            <tr>
+              <th scope="row">{{ 'sync.kind.' + run.kind | transloco }}</th>
+              <td>{{ 'sync.status.' + run.status | transloco }}</td>
+              <td>{{ time(run.startedAt) }}</td>
+              <td>{{ time(run.finishedAt) }}</td>
+              <td>{{ run.fetchedCount }}</td>
+              <td>{{ run.eligibleCount }}</td>
+              <td>{{ run.ineligibleCount }}</td>
+              <td>{{ runError(run) ?? '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+}

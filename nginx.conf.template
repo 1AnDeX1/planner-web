@@ -1,0 +1,52 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # The API is same-origin: /api/ goes to the backend (refresh cookie planner_rt keeps its Path=/api/v1/auth).
+    location /api/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        # The backend sets some of the same headers itself; hide its copies so that each one is sent once.
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header Permissions-Policy;
+        proxy_hide_header Cache-Control;
+        # Never cached: answers are per user (the refresh cookie planner_rt is passed through untouched).
+        add_header Cache-Control "no-store" always;
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+    }
+
+    # Content-hashed build output never changes under the same name.
+    location ~* "^/(?:[^/]+-[A-Z0-9]{8}\.(?:js|css)|media/.+)$" {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # SPA fallback; unhashed files (i18n JSON, favicon) are revalidated on every use.
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

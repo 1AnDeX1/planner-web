@@ -1,0 +1,36 @@
+<mat-form-field class="tag-input">
+  <mat-label>{{ label() }}</mat-label>
+  <mat-chip-grid
+    #grid
+    [ngModel]="values()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="errorMatcher"
+    [attr.aria-label]="label()"
+  >
+    @for (value of values(); track value) {
+      <mat-chip-row (removed)="remove(value)">
+        {{ value }}
+        <button matChipRemove type="button" [attr.aria-label]="removeLabel(value)">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">cancel</mat-icon>
+        </button>
+      </mat-chip-row>
+    }
+  </mat-chip-grid>
+  <input
+    #textInput
+    [matChipInputFor]="grid"
+    [matAutocomplete]="auto"
+    [matChipInputSeparatorKeyCodes]="separators"
+    [matChipInputAddOnBlur]="true"
+    (matChipInputTokenEnd)="addTyped($event)"
+    (input)="onInput($event)"
+  />
+  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="addSuggested($event.option.value)">
+    @for (option of filtered(); track option) {
+      <mat-option [value]="option">{{ option }}</mat-option>
+    }
+  </mat-autocomplete>
+  @for (message of errors(); track message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>

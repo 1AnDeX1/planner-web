@@ -1,0 +1,122 @@
+<app-page-header [title]="'parameters.title' | transloco" [subtitle]="projectName()" />
+
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="load()" />
+  }
+  @case ('ready') {
+    <section class="engine" aria-labelledby="engine-line">
+      <p id="engine-line" class="engine-line">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">memory</mat-icon>
+        {{ 'parameters.engine' | transloco: { engine: engineName() } }}
+      </p>
+      <p class="note">{{ 'parameters.note' | transloco }}</p>
+    </section>
+
+    <ul class="params">
+      @for (row of store.rows(); track row.key) {
+        <li class="param" [class.inactive]="!row.active" [attr.data-key]="row.key">
+          <div class="text">
+            <label class="title" [for]="'param-' + row.key">{{ title(row.key) }}</label>
+            @if (hint(row.key); as text) {
+              <p class="hint">{{ text }}</p>
+            }
+            @if (!isKnown(row.key)) {
+              <p class="hint">
+                <code>{{ row.key }}</code>
+                {{ 'parameters.unknownHint' | transloco }}
+              </p>
+            }
+            @if (!row.active) {
+              <p class="inactive-note">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+                <app-term-tooltip term="inactiveParameter">
+                  {{ 'parameters.inactive' | transloco }}
+                </app-term-tooltip>
+              </p>
+            }
+          </div>
+
+          <div class="control">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="value">
+              <input
+                matInput
+                #field
+                type="number"
+                step="any"
+                autocomplete="off"
+                [id]="'param-' + row.key"
+                [value]="row.value ?? ''"
+                [placeholder]="row.value === null ? ('parameters.noDecay' | transloco) : ''"
+                [attr.min]="minAttr(row)"
+                [attr.max]="maxAttr(row)"
+                [attr.aria-invalid]="row.errors.length > 0"
+                [attr.aria-describedby]="row.errors.length > 0 ? 'error-' + row.key : null"
+                (input)="edit(row.key, field)"
+              />
+            </mat-form-field>
+            @if (row.defaultValue !== undefined) {
+              <span class="default">{{ defaultText(row.defaultValue) }}</span>
+              <button
+                mat-button
+                type="button"
+                [disabled]="!row.changedFromDefault"
+                [attr.aria-label]="'parameters.resetOf' | transloco: { name: title(row.key) }"
+                (click)="store.resetKey(row.key)"
+              >
+                {{ 'parameters.reset' | transloco }}
+              </button>
+            }
+            @for (text of boundHints(row); track text) {
+              <p class="bound-hint">{{ text }}</p>
+            }
+            @if (row.errors.length > 0) {
+              <div class="errors" [id]="'error-' + row.key">
+                @for (code of row.errors; track code) {
+                  <p class="field-error" role="alert">{{ errorText(code) }}</p>
+                }
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    @for (message of generalMessages(); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @if (saveMessage(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @if (store.savedOnce() && !store.dirty()) {
+      <p class="saved" role="status">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>
+        {{ 'parameters.saved' | transloco }}
+      </p>
+    }
+
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!store.dirty() || store.saving()"
+        (click)="save()"
+      >
+        {{ 'parameters.save' | transloco }}
+      </button>
+      <button
+        mat-button
+        type="button"
+        [disabled]="!store.dirty() || store.saving()"
+        (click)="store.reset()"
+      >
+        {{ 'parameters.cancel' | transloco }}
+      </button>
+    </div>
+  }
+}

@@ -1,0 +1,121 @@
+<div class="page">
+  <app-page-header [title]="'forecasts.list.title' | transloco" [subtitle]="projectName()" />
+  <p class="intro">{{ 'forecasts.list.intro' | transloco }}</p>
+
+  @switch (store.status()) {
+    @case ('loading') {
+      <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+        <mat-progress-spinner mode="indeterminate" diameter="40" />
+      </div>
+    }
+    @case ('error') {
+      <div class="state">
+        <app-error-state [error]="store.error()" (retry)="reload()" />
+      </div>
+    }
+    @case ('ready') {
+      @if (store.isEmpty()) {
+        <app-empty-state icon="query_stats" [message]="'forecasts.list.empty.message' | transloco">
+          <a mat-flat-button routerLink="/forecast">{{
+            'forecasts.list.empty.action' | transloco
+          }}</a>
+        </app-empty-state>
+      } @else {
+        <div class="controls">
+          <mat-button-toggle-group
+            class="filters"
+            [value]="store.filter()"
+            [aria-label]="'forecasts.list.filters.label' | transloco"
+            (change)="setFilter($event.value)"
+          >
+            @for (filter of filters; track filter) {
+              <mat-button-toggle [value]="filter">{{
+                'forecasts.list.filters.' + filter | transloco
+              }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          <mat-button-toggle-group
+            class="units"
+            [value]="unit()"
+            [aria-label]="'units.toggle.label' | transloco"
+            (change)="setUnit($event.value)"
+          >
+            <mat-button-toggle value="hours">{{
+              'units.toggle.hours' | transloco
+            }}</mat-button-toggle>
+            <mat-button-toggle value="days">{{
+              'units.toggle.days' | transloco
+            }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        @if (store.truncated()) {
+          <p class="note" role="note">
+            {{
+              'forecasts.list.truncated'
+                | transloco: { shown: store.items().length, total: store.total() }
+            }}
+          </p>
+        }
+
+        @if (rows().length === 0) {
+          <p class="note">{{ 'forecasts.list.emptyFilter' | transloco }}</p>
+        } @else {
+          <table class="table">
+            <caption class="visually-hidden">
+              {{
+                'forecasts.list.caption' | transloco
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'forecasts.list.columns.date' | transloco }}</th>
+                <th scope="col">{{ 'forecasts.list.columns.forecast' | transloco }}</th>
+                <th scope="col">{{ 'forecasts.list.columns.issue' | transloco }}</th>
+                <th scope="col">{{ 'forecasts.list.columns.range' | transloco }}</th>
+                <th scope="col">{{ 'forecasts.list.columns.estimate' | transloco }}</th>
+                <th scope="col">{{ 'forecasts.list.columns.result' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr class="row" (click)="open(row.id, $event)">
+                  <td>{{ row.date }}</td>
+                  <td class="title">
+                    <a
+                      [routerLink]="['/forecasts', row.id]"
+                      [attr.aria-label]="'forecasts.list.open' | transloco: { title: row.title }"
+                      >{{ row.title }}</a
+                    >
+                  </td>
+                  <td>
+                    @if (row.issueKey; as key) {
+                      <span class="key">{{ key }}</span>
+                    } @else {
+                      <span class="muted">{{ 'forecasts.list.unlinked' | transloco }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.range; as range) {
+                      {{ range }}
+                    } @else {
+                      <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.estimate; as estimate) {
+                      {{ estimate }}
+                    } @else {
+                      <span class="muted">{{ 'forecasts.list.noEstimate' | transloco }}</span>
+                    }
+                  </td>
+                  <td><app-outcome-chip [kind]="row.kind" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    }
+  }
+</div>

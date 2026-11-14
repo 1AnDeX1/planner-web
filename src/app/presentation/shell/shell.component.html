@@ -1,0 +1,184 @@
+<p class="too-narrow" role="alert">
+  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">devices</mat-icon>
+  {{ 'shell.tooNarrow' | transloco }}
+</p>
+
+<div class="shell">
+  <mat-toolbar class="toolbar">
+    @if (!desktop()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="menu-button"
+        [attr.aria-label]="'shell.menu.open' | transloco"
+        (click)="drawer.toggle()"
+      >
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon>
+      </button>
+    }
+    <span class="title">{{ 'app.title' | transloco }}</span>
+
+    @if (memberships().length > 0) {
+      <mat-form-field class="project-select" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'shell.project.label' | transloco }}</mat-label>
+        <mat-select [value]="activeProjectId()" (selectionChange)="selectProject($event.value)">
+          @for (membership of memberships(); track membership.projectId) {
+            <mat-option [value]="membership.projectId">
+              {{ membership.projectName }} · {{ roleLabel(membership.role) }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <span class="spacer"></span>
+
+    <button mat-button type="button" class="user-button" [matMenuTriggerFor]="userMenu">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">account_circle</mat-icon>
+      <span class="user-name">{{ user()?.displayName }}</span>
+    </button>
+    <mat-menu #userMenu="matMenu">
+      <a mat-menu-item routerLink="/profile">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">person</mat-icon>
+        <span>{{ 'shell.user.profile' | transloco }}</span>
+      </a>
+      <mat-divider />
+      @for (option of themeOptions; track option.mode) {
+        <button
+          mat-menu-item
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="themeMode() === option.mode"
+          (click)="setTheme(option.mode)"
+        >
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{
+            themeMode() === option.mode ? 'radio_button_checked' : 'radio_button_unchecked'
+          }}</mat-icon>
+          <span>{{ option.labelKey | transloco }}</span>
+        </button>
+      }
+      <mat-divider />
+      <button mat-menu-item type="button" (click)="logout()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">logout</mat-icon>
+        <span>{{ 'shell.user.logout' | transloco }}</span>
+      </button>
+    </mat-menu>
+  </mat-toolbar>
+
+  <mat-sidenav-container class="body">
+    <mat-sidenav #drawer class="sidenav" [mode]="desktop() ? 'side' : 'over'" [opened]="desktop()">
+      <mat-nav-list [attr.aria-label]="'shell.nav.label' | transloco">
+        <a
+          mat-list-item
+          routerLink="/forecast"
+          routerLinkActive
+          #forecast="routerLinkActive"
+          [activated]="forecast.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >timeline</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.forecast' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/forecasts"
+          routerLinkActive
+          #forecasts="routerLinkActive"
+          [activated]="forecasts.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >history</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.myForecasts' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/analytics"
+          routerLinkActive
+          #analytics="routerLinkActive"
+          [activated]="analytics.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >insights</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.analytics' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/profile"
+          routerLinkActive
+          #profile="routerLinkActive"
+          [activated]="profile.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >person</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.profile' | transloco }}</span>
+        </a>
+      </mat-nav-list>
+
+      @if (isTeamLead()) {
+        <mat-divider />
+        <h2 class="nav-heading" id="settings-heading">
+          {{ 'shell.nav.settingsGroup' | transloco }}
+        </h2>
+        <mat-nav-list aria-labelledby="settings-heading" class="settings-links">
+          @for (link of settingsLinks; track link.segment) {
+            <a
+              mat-list-item
+              [routerLink]="['/admin', 'projects', activeProjectId(), link.segment]"
+              routerLinkActive
+              #settingsLink="routerLinkActive"
+              [activated]="settingsLink.isActive"
+            >
+              <span matListItemTitle>{{ link.labelKey | transloco }}</span>
+            </a>
+          }
+        </mat-nav-list>
+      }
+
+      <mat-divider />
+      <mat-nav-list [attr.aria-label]="'shell.nav.projectsLabel' | transloco">
+        <a
+          mat-list-item
+          routerLink="/admin/connections"
+          routerLinkActive
+          #connections="routerLinkActive"
+          [activated]="connections.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >cable</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.connections' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/admin/projects/new"
+          routerLinkActive
+          #newProject="routerLinkActive"
+          [activated]="newProject.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >add_circle</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.newProject' | transloco }}</span>
+        </a>
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav-content>
+      <main class="content" id="main-content">
+        @if (showNoProjects()) {
+          <app-empty-state icon="folder_off" [message]="'shell.noProjects.message' | transloco">
+            <a mat-flat-button routerLink="/admin/projects/new">
+              {{ 'shell.noProjects.action' | transloco }}
+            </a>
+          </app-empty-state>
+        } @else {
+          <router-outlet />
+        }
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</div>

@@ -1,0 +1,78 @@
+<div class="section">
+  <div class="toolbar">
+    <p class="intro">{{ 'analogs.intro' | transloco }}</p>
+    @if (canAdd()) {
+      <button mat-stroked-button type="button" class="add" (click)="add()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+        {{ 'analogs.add' | transloco }}
+      </button>
+    }
+  </div>
+
+  <h3 #listHeading class="list-title" tabindex="-1" id="analogs-list-title">
+    {{ 'analogs.listLabel' | transloco }}
+  </h3>
+
+  @if (active().length === 0) {
+    <p class="empty">{{ 'analogs.empty' | transloco }}</p>
+  } @else {
+    <ul class="list" aria-labelledby="analogs-list-title">
+      @for (analog of active(); track analog.issueId) {
+        <li>
+          <app-analog-card
+            [analog]="analog"
+            [maxWeight]="widest()"
+            [unit]="unit()"
+            [workdayMinutes]="workdayMinutes()"
+            [highlighted]="highlighted().has(analog.issueId)"
+            (exclude)="exclude(analog)"
+            (restore)="restore(analog)"
+            (hintChange)="changeHint(analog, $event)"
+            (open)="openDetails(analog)"
+          />
+        </li>
+      }
+    </ul>
+  }
+
+  @if (excluded().length > 0) {
+    <mat-expansion-panel class="excluded-panel">
+      <mat-expansion-panel-header>
+        <mat-panel-title>{{
+          'analogs.excludedTitle' | transloco: { count: excluded().length }
+        }}</mat-panel-title>
+      </mat-expansion-panel-header>
+      <ul class="list">
+        @for (analog of excluded(); track analog.issueId) {
+          <li>
+            <app-analog-card
+              [analog]="analog"
+              [maxWeight]="widest()"
+              [unit]="unit()"
+              [workdayMinutes]="workdayMinutes()"
+              [highlighted]="highlighted().has(analog.issueId)"
+              (restore)="restore(analog)"
+              (open)="openDetails(analog)"
+            />
+          </li>
+        }
+      </ul>
+    </mat-expansion-panel>
+  }
+
+  @if (all().length > 0) {
+    <section class="chart-block">
+      <h3 class="list-title">{{ 'analogs.chart.title' | transloco }}</h3>
+      @defer (on viewport) {
+        <app-analogs-chart
+          [analogs]="all()"
+          [range]="range()"
+          [unit]="unit()"
+          [workdayMinutes]="workdayMinutes()"
+        />
+      } @placeholder {
+        <div class="chart-placeholder"></div>
+      }
+    </section>
+  }
+</div>

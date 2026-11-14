@@ -1,0 +1,143 @@
+<app-page-header [title]="'complexity.title' | transloco" [subtitle]="projectName()" />
+
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+      <mat-progress-spinner mode="indeterminate" diameter="40" />
+    </div>
+  }
+  @case ('error') {
+    <app-error-state [error]="store.error()" (retry)="load()" />
+  }
+  @case ('ready') {
+    <p class="intro">{{ 'complexity.intro' | transloco }}</p>
+    <p class="impact">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+      {{ 'complexity.impact' | transloco }}
+    </p>
+    @if (store.saved(); as saved) {
+      <p class="source">
+        {{ 'complexity.source.' + saved.source | transloco }}
+        @if (builtAt(); as date) {
+          · {{ 'complexity.builtAt' | transloco: { date: date } }}
+        }
+      </p>
+    }
+
+    @if (store.empty()) {
+      <p class="empty-note" role="alert">{{ 'complexity.empty' | transloco }}</p>
+    }
+
+    <table class="rules">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'complexity.from' | transloco }}</th>
+          <th scope="col">{{ 'complexity.to' | transloco }}</th>
+          <th scope="col">{{ 'complexity.level' | transloco }}</th>
+          <th scope="col">
+            <span class="visually-hidden">{{ 'complexity.actions' | transloco }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of store.draft(); track row.key; let index = $index) {
+          <tr [class.problem]="problemText(row) !== null" [attr.data-row]="index + 1">
+            <td>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cell">
+                <input
+                  matInput
+                  #from
+                  type="number"
+                  step="any"
+                  [value]="row.from ?? ''"
+                  [attr.aria-label]="'complexity.fromOf' | transloco: { number: index + 1 }"
+                  (input)="store.setRow(row.key, { from: number(from) })"
+                />
+              </mat-form-field>
+            </td>
+            <td>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cell">
+                <input
+                  matInput
+                  #to
+                  type="number"
+                  step="any"
+                  [value]="row.to ?? ''"
+                  [attr.aria-label]="'complexity.toOf' | transloco: { number: index + 1 }"
+                  (input)="store.setRow(row.key, { to: number(to) })"
+                />
+              </mat-form-field>
+            </td>
+            <td>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cell level">
+                <mat-select
+                  [value]="row.level"
+                  [aria-label]="'complexity.levelOf' | transloco: { number: index + 1 }"
+                  (selectionChange)="store.setRow(row.key, { level: $event.value })"
+                >
+                  @for (level of levels; track level) {
+                    <mat-option [value]="level">{{ level }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </td>
+            <td class="row-end">
+              @if (problemText(row); as text) {
+                <span class="problem-text" role="alert">{{ text }}</span>
+              }
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'complexity.removeRow' | transloco"
+                (click)="store.removeRow(row.key)"
+              >
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="none">{{ 'complexity.noRows' | transloco }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <button mat-stroked-button type="button" class="add" (click)="store.addRow()">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+      {{ 'complexity.add' | transloco }}
+    </button>
+
+    @for (message of serverMessages(); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @if (saveMessage(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @if (store.savedOnce() && !store.dirty()) {
+      <p class="saved" role="status">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>
+        {{ 'complexity.saved' | transloco }}
+      </p>
+    }
+
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!store.dirty() || !store.valid() || store.saving()"
+        (click)="save()"
+      >
+        {{ 'complexity.save' | transloco }}
+      </button>
+      <button
+        mat-button
+        type="button"
+        [disabled]="!store.dirty() || store.saving()"
+        (click)="store.reset()"
+      >
+        {{ 'complexity.cancel' | transloco }}
+      </button>
+    </div>
+  }
+}

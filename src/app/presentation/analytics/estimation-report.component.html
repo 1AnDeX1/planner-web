@@ -1,0 +1,84 @@
+<div class="report">
+  <div class="notes">
+    @if (anyHidden()) {
+      <p class="note" data-test="hidden-note">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">visibility_off</mat-icon>
+        <span>{{ 'analytics.hidden.estimation' | transloco }}</span>
+      </p>
+    }
+    @if (overlaps()) {
+      <p class="note" data-test="overlap-note">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+        <span>{{ 'analytics.estimation.overlap' | transloco }}</span>
+      </p>
+    }
+  </div>
+
+  <section>
+    <h3 class="chart-title">
+      <app-term-tooltip term="withinFactor" [params]="{ factor: factorText() }">{{
+        'analytics.estimation.chart.title' | transloco
+      }}</app-term-tooltip>
+    </h3>
+    <p class="muted">{{ 'analytics.estimation.factor' | transloco: { factor: factorText() } }}</p>
+    @if (hasChart()) {
+      <app-bar-chart [options]="options()" [ariaLabel]="ariaLabel()" [height]="chartHeight()" />
+    } @else {
+      <p class="muted">{{ 'analytics.estimation.noChart' | transloco }}</p>
+    }
+
+    <details class="table-toggle">
+      <summary>{{ 'analytics.estimation.chart.showTable' | transloco }}</summary>
+      <div class="scroll">
+        <table data-test="estimation-table">
+          <caption class="visually-hidden">
+            {{
+              'analytics.estimation.chart.tableCaption' | transloco
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                {{
+                  (report().groupBy === 'component'
+                    ? 'analytics.estimation.table.component'
+                    : 'analytics.estimation.table.type'
+                  ) | transloco
+                }}
+              </th>
+              <th scope="col">{{ 'analytics.estimation.table.within' | transloco }}</th>
+              <th scope="col">
+                <app-term-tooltip term="actualToEstimate">{{
+                  'analytics.estimation.table.median' | transloco
+                }}</app-term-tooltip>
+              </th>
+              <th scope="col">{{ 'analytics.estimation.table.issues' | transloco }}</th>
+              <th scope="col">{{ 'analytics.estimation.table.people' | transloco }}</th>
+              <th scope="col">{{ 'analytics.estimation.table.note' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.key) {
+              <tr [attr.data-hidden]="row.hidden ? 'true' : null">
+                <th scope="row">{{ row.key }}</th>
+                @if (row.hidden) {
+                  <td class="hidden-cell" colspan="5">
+                    {{ 'analytics.hidden.group' | transloco }}
+                  </td>
+                } @else {
+                  <td>{{ row.within }}</td>
+                  <td>{{ row.median }}</td>
+                  <td>{{ row.issues }}</td>
+                  <td>{{ row.people }}</td>
+                  <td>
+                    {{ row.lowData ? ('analytics.estimation.table.lowData' | transloco) : '' }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</div>

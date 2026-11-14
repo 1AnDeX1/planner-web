@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.range-bar {
+  // Room for the labels that stick out of the first and the last marker.
+  margin: 0;
+  padding: 0 56px;
+}
+
+.chart {
+  display: block;
+  overflow: visible;
+}
+
+.axis {
+  stroke: var(--mat-sys-outline-variant);
+  stroke-width: 1;
+}
+
+.band {
+  fill: var(--mat-sys-primary-container);
+  stroke: var(--mat-sys-primary);
+  stroke-width: 1.5;
+}
+
+.marker {
+  stroke-width: 2;
+  stroke: var(--mat-sys-on-surface-variant);
+}
+
+.marker-p50 {
+  stroke: var(--mat-sys-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.marker-estimate {
+  stroke: var(--mat-sys-tertiary);
+  stroke-dasharray: 6 4;
+}
+
+.marker-actual {
+  stroke: var(--mat-sys-secondary);
+  stroke-width: 3;
+}
+
+.label {
+  fill: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  // A halo keeps the text readable where a marker line crosses it.
+  paint-order: stroke;
+  stroke: var(--mat-sys-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.label .name {
+  fill: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.label .value {
+  font-weight: 500;
+}
+
+.estimate,
+.estimate .name {
+  fill: var(--mat-sys-tertiary);
+}
+
+.actual,
+.actual .name {
+  fill: var(--mat-sys-secondary);
+}
+
+.actual .arrow {
+  font-size: 0.8em;
+}
+
+.table-toggle {
+  margin-top: 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  table {
+    margin-top: 8px;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 4px 16px 4px 0;
+    text-align: left;
+    font-weight: 400;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

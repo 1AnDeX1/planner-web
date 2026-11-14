@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.intro {
+  margin: 0 0 24px;
+  max-width: 720px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.block {
+  margin-bottom: 24px;
+}
+
+.block h2 {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.interval,
+.holiday-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.zone {
+  min-width: 280px;
+}
+
+.holidays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holidays li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-high);
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.field-error {
+  margin: 8px 0 0;
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}

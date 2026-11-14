@@ -1,0 +1,58 @@
+<h2 mat-dialog-title>{{ 'analogs.addDialog.title' | transloco }}</h2>
+<mat-dialog-content>
+  <mat-form-field class="search">
+    <mat-label>{{ 'analogs.addDialog.searchLabel' | transloco }}</mat-label>
+    <input
+      matInput
+      type="search"
+      autocomplete="off"
+      cdkFocusInitial
+      [maxlength]="maxLength"
+      [ngModel]="query()"
+      (ngModelChange)="typed($event)"
+    />
+    <mat-hint>{{ 'analogs.addDialog.searchHint' | transloco }}</mat-hint>
+  </mat-form-field>
+
+  @if (search.status() === 'searching') {
+    <mat-progress-bar
+      mode="indeterminate"
+      [attr.aria-label]="'analogs.addDialog.searching' | transloco"
+    />
+  }
+
+  <div class="results" aria-live="polite">
+    @if (errorText(); as text) {
+      <p class="message error">{{ text }}</p>
+    } @else if (search.status() === 'ready' && rows().length === 0) {
+      <p class="message">{{ 'analogs.addDialog.none' | transloco }}</p>
+    }
+  </div>
+
+  @if (rows().length > 0) {
+    <ul class="list" [attr.aria-label]="'analogs.addDialog.resultsLabel' | transloco">
+      @for (row of rows(); track row.item.issueId) {
+        <li>
+          <button type="button" class="result" [disabled]="row.inList" (click)="pick(row.item)">
+            <span class="line">
+              <span class="key">{{ row.item.key }}</span>
+              <span class="title">{{ row.item.title }}</span>
+            </span>
+            <span class="meta">
+              {{ 'analogs.completed' | transloco: { date: row.completed } }} ·
+              {{ 'analogs.activeTime' | transloco }}: {{ row.activeTime }}
+              @if (row.inList) {
+                · <strong>{{ 'analogs.addDialog.inList' | transloco }}</strong>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="undefined">
+    {{ 'analogs.addDialog.cancel' | transloco }}
+  </button>
+</mat-dialog-actions>

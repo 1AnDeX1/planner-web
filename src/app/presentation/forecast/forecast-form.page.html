@@ -1,0 +1,147 @@
+<section class="page">
+  <h1>{{ 'forecast.form.title' | transloco }}</h1>
+  <p class="intro">{{ 'forecast.form.intro' | transloco }}</p>
+
+  @if (facetsError(); as problem) {
+    <app-error-state [error]="problem" (retry)="reloadFacets()" />
+  }
+
+  <mat-card appearance="outlined" class="card">
+    <form (ngSubmit)="submit()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'forecast.form.fields.title' | transloco }}</mat-label>
+        <input
+          matInput
+          type="text"
+          autocomplete="off"
+          [ngModel]="form.title()"
+          [ngModelOptions]="standalone"
+          [errorStateMatcher]="matcher('title')"
+          (ngModelChange)="form.title.set($event); form.clearFieldError('title')"
+        />
+        @for (message of fieldMessages('title'); track message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ 'forecast.form.fields.description' | transloco }}</mat-label>
+        <textarea
+          matInput
+          rows="5"
+          [ngModel]="form.description()"
+          [ngModelOptions]="standalone"
+          [errorStateMatcher]="matcher('description')"
+          (ngModelChange)="form.description.set($event); form.clearFieldError('description')"
+        ></textarea>
+        @for (message of fieldMessages('description'); track message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="row">
+        <mat-form-field>
+          <mat-label>{{ 'forecast.form.fields.issueType' | transloco }}</mat-label>
+          <mat-select
+            [ngModel]="form.issueType()"
+            [ngModelOptions]="standalone"
+            [errorStateMatcher]="matcher('issueType')"
+            (ngModelChange)="form.issueType.set($event); form.clearFieldError('issueType')"
+          >
+            <mat-option [value]="null">{{ 'forecast.form.notSpecified' | transloco }}</mat-option>
+            @for (type of issueTypes(); track type) {
+              <mat-option [value]="type">{{ type }}</mat-option>
+            }
+          </mat-select>
+          @for (message of fieldMessages('issueType'); track message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'forecast.form.fields.complexity' | transloco }}</mat-label>
+          <mat-select
+            [ngModel]="form.complexity()"
+            [ngModelOptions]="standalone"
+            [errorStateMatcher]="matcher('complexity')"
+            (ngModelChange)="form.complexity.set($event); form.clearFieldError('complexity')"
+          >
+            <mat-option [value]="null">{{ 'forecast.form.notSpecified' | transloco }}</mat-option>
+            @for (level of complexityLevels; track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'forecast.form.complexityHint' | transloco }}</mat-hint>
+          @for (message of fieldMessages('complexity'); track message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <app-tag-input
+        [label]="'forecast.form.fields.components' | transloco"
+        [suggestions]="componentSuggestions()"
+        [errors]="fieldMessages('components')"
+        [values]="form.components()"
+        (valuesChange)="form.components.set($event); form.clearFieldError('components')"
+      />
+
+      <app-tag-input
+        [label]="'forecast.form.fields.labels' | transloco"
+        [suggestions]="labelSuggestions()"
+        [errors]="fieldMessages('labels')"
+        [values]="form.labels()"
+        (valuesChange)="form.labels.set($event); form.clearFieldError('labels')"
+      />
+
+      <mat-form-field class="estimate">
+        <mat-label>{{ 'forecast.form.fields.estimate' | transloco }}</mat-label>
+        <input
+          matInput
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [ngModel]="form.estimateHours()"
+          [ngModelOptions]="standalone"
+          [errorStateMatcher]="matcher('userEstimateMinutes')"
+          (ngModelChange)="
+            form.estimateHours.set($event); form.clearFieldError('userEstimateMinutes')
+          "
+        />
+        <mat-hint>{{ 'forecast.form.estimateHint' | transloco }}</mat-hint>
+        @for (message of fieldMessages('userEstimateMinutes'); track message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+
+      @if (form.hints().length > 0) {
+        <ul class="hints" [attr.aria-label]="'forecast.form.hints.label' | transloco">
+          @for (hint of form.hints(); track hint) {
+            <li>
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">lightbulb</mat-icon>
+              <span>{{ hintText(hint) }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (form.error(); as problem) {
+        <app-error-state [error]="problem" (retry)="submit()" />
+      }
+
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="form.submitting()"
+          [attr.aria-busy]="form.submitting()"
+        >
+          @if (form.submitting()) {
+            <mat-progress-spinner mode="indeterminate" diameter="20" />
+          }
+          {{ 'forecast.form.submit' | transloco }}
+        </button>
+      </div>
+    </form>
+  </mat-card>
+</section>

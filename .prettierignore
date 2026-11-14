@@ -1,0 +1,10 @@
+node_modules
+dist
+.angular
+coverage
+contract
+plans
+src/app/infrastructure/api/generated
+package-lock.json
+playwright-report
+test-results

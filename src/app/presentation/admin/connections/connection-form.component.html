@@ -1,0 +1,97 @@
+<form class="form" (submit)="$event.preventDefault(); submit()" novalidate>
+  @if (mode() === 'create') {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'connections.form.displayName' | transloco }}</mat-label>
+      <input
+        matInput
+        type="text"
+        name="displayName"
+        autocomplete="off"
+        #nameInput
+        [value]="displayName()"
+        [attr.aria-invalid]="messages('displayName').length > 0"
+        (input)="displayName.set(nameInput.value)"
+      />
+    </mat-form-field>
+    @for (message of messages('displayName'); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'connections.form.baseUrl' | transloco }}</mat-label>
+      <input
+        matInput
+        type="url"
+        name="baseUrl"
+        autocomplete="off"
+        #urlInput
+        [value]="baseUrl()"
+        [attr.aria-invalid]="messages('baseUrl').length > 0"
+        (input)="baseUrl.set(urlInput.value)"
+      />
+      <mat-hint>{{ 'connections.form.baseUrlHint.' + trackerType() | transloco }}</mat-hint>
+    </mat-form-field>
+    @for (message of messages('baseUrl'); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  }
+
+  @if (profile().needsCredentials || mode() === 'replace') {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'connections.form.email' | transloco }}</mat-label>
+      <input
+        matInput
+        type="email"
+        name="email"
+        autocomplete="off"
+        #emailInput
+        [value]="email()"
+        [attr.aria-invalid]="messages('email').length > 0"
+        (input)="email.set(emailInput.value)"
+      />
+    </mat-form-field>
+    @for (message of messages('email'); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'connections.form.token' | transloco }}</mat-label>
+      <input
+        matInput
+        type="password"
+        name="token"
+        autocomplete="off"
+        #tokenInput
+        [attr.aria-invalid]="messages('token').length > 0"
+        (input)="onToken(tokenInput.value)"
+      />
+      <mat-hint>{{
+        (mode() === 'replace' ? 'connections.form.tokenHintReplace' : 'connections.form.tokenHint')
+          | transloco
+      }}</mat-hint>
+    </mat-form-field>
+    @for (message of messages('token'); track message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  }
+
+  @if (generalMessage(); as general) {
+    <p class="field-error" role="alert">
+      {{ general.text }}
+      @if (general.traceId !== null) {
+        {{ 'common.traceId' | transloco: { id: general.traceId } }}
+      }
+    </p>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{
+        (mode() === 'replace' ? 'connections.form.replace' : 'connections.form.save') | transloco
+      }}
+    </button>
+    <button mat-button type="button" (click)="cancelled.emit()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+  </div>
+</form>

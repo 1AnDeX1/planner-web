@@ -1,0 +1,292 @@
+<app-page-header [title]="'wizard.title' | transloco" [subtitle]="'wizard.subtitle' | transloco" />
+
+<ng-template #navigation let-first="first">
+  <div class="nav">
+    @if (!first) {
+      <button mat-button type="button" (click)="wizard.back()">
+        {{ 'wizard.back' | transloco }}
+      </button>
+    }
+    <button mat-flat-button type="button" [disabled]="!wizard.canAdvance()" (click)="wizard.next()">
+      {{ 'wizard.next' | transloco }}
+    </button>
+  </div>
+</ng-template>
+
+<mat-stepper
+  class="wizard"
+  orientation="vertical"
+  linear
+  [selectedIndex]="index()"
+  (selectedIndexChange)="onStepChange($event)"
+>
+  <!-- 1. Tracker type -->
+  <mat-step [completed]="wizard.done().type">
+    <ng-template matStepLabel>{{ 'wizard.step.type' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <p class="hint">{{ 'wizard.type.intro' | transloco }}</p>
+      <mat-radio-group
+        class="choices"
+        [value]="wizard.trackerType()"
+        [disabled]="wizard.locked()"
+        [attr.aria-label]="'wizard.step.type' | transloco"
+        (change)="chooseType($event.value)"
+      >
+        @for (tracker of trackers(); track tracker.type) {
+          <mat-radio-button [value]="tracker.type" [disabled]="!tracker.available">
+            {{ 'trackers.' + tracker.type | transloco }}
+            @if (!tracker.available) {
+              <span class="unavailable">{{ 'wizard.type.unavailable' | transloco }}</span>
+            }
+          </mat-radio-button>
+        }
+      </mat-radio-group>
+      <ng-container *ngTemplateOutlet="navigation; context: { first: true }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 2. Connection -->
+  <mat-step [completed]="wizard.done().connection">
+    <ng-template matStepLabel>{{ 'wizard.step.connection' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <p class="hint">{{ 'wizard.connection.intro' | transloco }}</p>
+
+      @if (connections.status() === 'error') {
+        <app-error-state [error]="connections.error()" (retry)="connections.load()" />
+      } @else {
+        @if (typeConnections().length > 0) {
+          <mat-radio-group
+            class="choices"
+            [value]="wizard.connectionId()"
+            [disabled]="wizard.locked()"
+            [attr.aria-label]="'wizard.step.connection' | transloco"
+            (change)="chooseConnection($event.value)"
+          >
+            @for (connection of typeConnections(); track connection.id) {
+              <mat-radio-button [value]="connection.id">
+                {{ connection.displayName }}
+                <span class="muted">{{ connection.baseUrl }}</span>
+              </mat-radio-button>
+            }
+          </mat-radio-group>
+        }
+
+        @if (!wizard.locked() && typeConnections().length > 0 && !showForm()) {
+          <button mat-stroked-button type="button" (click)="formOpen.set(true)">
+            {{ 'wizard.connection.new' | transloco }}
+          </button>
+        }
+
+        @if (showForm(); as open) {
+          @if (wizard.trackerType(); as type) {
+            <section class="form-card" [attr.aria-label]="'wizard.connection.new' | transloco">
+              <h3>{{ 'wizard.connection.new' | transloco }}</h3>
+              <app-connection-form
+                [trackerType]="type"
+                mode="create"
+                (saved)="onConnectionSaved($event)"
+                (cancelled)="formOpen.set(false)"
+              />
+            </section>
+          }
+        }
+
+        @if (wizard.connectionId() !== null) {
+          <div class="verify">
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="connections.busyId() !== null"
+              (click)="verify()"
+            >
+              {{ 'wizard.connection.verify' | transloco }}
+            </button>
+            @if (connections.busyId() !== null) {
+              <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
+            }
+          </div>
+          <div class="verify-result" role="status">
+            @if (wizard.verified()) {
+              <span class="result ok">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                  >check_circle</mat-icon
+                >
+                {{ 'connections.testOk' | transloco }}
+              </span>
+            } @else if (testFailure(); as failure) {
+              <span class="result fail">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+                <span>
+                  {{ failure.text }}
+                  @if (failure.hint !== null) {
+                    {{ failure.hint }}
+                  }
+                  @if (failure.traceId !== null) {
+                    {{ 'common.traceId' | transloco: { id: failure.traceId } }}
+                  }
+                </span>
+              </span>
+            } @else {
+              <span class="muted">{{ 'wizard.connection.mustVerify' | transloco }}</span>
+            }
+          </div>
+        }
+      }
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 3. Project in the tracker -->
+  <mat-step [completed]="wizard.done().trackerProject">
+    <ng-template matStepLabel>{{ 'wizard.step.trackerProject' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      @switch (connections.projectsStatus()) {
+        @case ('loading') {
+          <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
+            <mat-progress-spinner mode="indeterminate" diameter="32" />
+          </div>
+        }
+        @case ('error') {
+          <app-error-state
+            [error]="connections.projectsError()"
+            (retry)="reloadTrackerProjects()"
+          />
+        }
+        @case ('ready') {
+          @if (connections.trackerProjects().length === 0) {
+            <app-empty-state
+              icon="folder_off"
+              [message]="'wizard.trackerProject.empty' | transloco"
+            />
+          } @else {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+              <mat-label>{{ 'wizard.trackerProject.search' | transloco }}</mat-label>
+              <input
+                matInput
+                type="search"
+                autocomplete="off"
+                #searchInput
+                [value]="search()"
+                [disabled]="wizard.locked()"
+                (input)="setSearch(searchInput.value)"
+              />
+            </mat-form-field>
+            <mat-radio-group
+              class="choices"
+              [value]="wizard.trackerProject()?.externalId ?? null"
+              [disabled]="wizard.locked()"
+              [attr.aria-label]="'wizard.step.trackerProject' | transloco"
+            >
+              @for (project of visibleProjects(); track project.externalId) {
+                <mat-radio-button
+                  [value]="project.externalId"
+                  [disabled]="project.alreadyLinked"
+                  (change)="chooseProject(project)"
+                >
+                  <strong>{{ project.key }}</strong> {{ project.name }}
+                  @if (project.alreadyLinked) {
+                    <span class="unavailable">{{
+                      'wizard.trackerProject.linked' | transloco
+                    }}</span>
+                  }
+                </mat-radio-button>
+              }
+            </mat-radio-group>
+            @if (visibleProjects().length === 0) {
+              <p class="muted">{{ 'wizard.trackerProject.noMatches' | transloco }}</p>
+            }
+          }
+        }
+      }
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 4. Project in the system -->
+  <mat-step [completed]="wizard.done().project">
+    <ng-template matStepLabel>{{ 'wizard.step.project' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      @if (wizard.trackerProject(); as selected) {
+        <dl class="summary">
+          <dt>{{ 'wizard.project.name' | transloco }}</dt>
+          <dd>{{ wizard.project()?.name ?? selected.name }}</dd>
+          <dt>{{ 'wizard.project.key' | transloco }}</dt>
+          <dd>{{ selected.key }}</dd>
+        </dl>
+        <p class="muted">{{ 'wizard.project.nameFromTracker' | transloco }}</p>
+      }
+
+      @if (wizard.project(); as project) {
+        <p class="result ok" role="status">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">verified_user</mat-icon>
+          {{ 'wizard.project.created' | transloco }}
+        </p>
+      } @else {
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="wizard.creating() || wizard.trackerProject() === null"
+          (click)="create()"
+        >
+          {{ 'wizard.project.create' | transloco }}
+        </button>
+        @if (createMessage(); as message) {
+          <p class="result fail" role="alert">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+            {{ message.text }}
+            @if (message.traceId !== null) {
+              {{ 'common.traceId' | transloco: { id: message.traceId } }}
+            }
+          </p>
+        }
+      }
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 5. Statuses -->
+  <mat-step [completed]="wizard.done().statuses">
+    <ng-template matStepLabel>{{ 'wizard.step.statuses' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <app-status-mapping-editor (retry)="reloadStatuses()" />
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 6. Calendar -->
+  <mat-step [completed]="wizard.done().calendar">
+    <ng-template matStepLabel>{{ 'wizard.step.calendar' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <app-calendar-form (retry)="reloadCalendar()" />
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 7. Import -->
+  <mat-step [completed]="wizard.done().import">
+    <ng-template matStepLabel>{{ 'wizard.step.import' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <app-sync-panel [kindChoice]="false" />
+      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
+    </ng-template>
+  </mat-step>
+
+  <!-- 8. Readiness -->
+  <mat-step [completed]="false">
+    <ng-template matStepLabel>{{ 'wizard.step.ready' | transloco }}</ng-template>
+    <ng-template matStepContent>
+      <app-data-quality-report />
+      <div class="nav">
+        <button mat-button type="button" (click)="wizard.back()">
+          {{ 'wizard.back' | transloco }}
+        </button>
+        <a mat-flat-button routerLink="/forecast">{{ 'wizard.toForecast' | transloco }}</a>
+        @if (wizard.project(); as project) {
+          <a mat-stroked-button [routerLink]="['/admin', 'projects', project.id, 'statuses']">
+            {{ 'wizard.toSettings' | transloco }}
+          </a>
+        }
+      </div>
+    </ng-template>
+  </mat-step>
+</mat-stepper>

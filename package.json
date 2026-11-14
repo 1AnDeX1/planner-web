@@ -1,0 +1,56 @@
+{
+  "name": "planner-web",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --proxy-config proxy.conf.json",
+    "start:mock": "node scripts/start-mock.mjs",
+    "build": "ng build",
+    "lint": "ng lint",
+    "lint:arch": "depcruise src --config .dependency-cruiser.cjs",
+    "lint:arch:selftest": "node scripts/arch-selftest.mjs",
+    "lint:i18n": "node scripts/check-i18n.mjs",
+    "contract:update": "node scripts/contract-update.mjs",
+    "api:gen": "nswag run nswag.json && node scripts/split-generated-client.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" \"*.{json,mjs,cjs,ts,js}\""
+  },
+  "private": true,
+  "packageManager": "npm@11.20.0",
+  "dependencies": {
+    "@angular/cdk": "^22.2.6",
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/material": "^22.2.6",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "@fontsource/roboto": "^5.3.0",
+    "@jsverse/transloco": "^8.4.0",
+    "echarts": "^6.1.0",
+    "material-symbols": "^0.48.3",
+    "ngx-echarts": "^22.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.6",
+    "@angular/cli": "^22.2.6",
+    "@angular/compiler-cli": "^22.2.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
+    "@stoplight/prism-cli": "^5.16.0",
+    "angular-eslint": "22.6.0",
+    "dependency-cruiser": "^18.7.2",
+    "eslint": "^10.12.0",
+    "nswag": "^14.7.1",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.71.0"
+  },
+  "engines": {
+    "node": ">=26.0.0",
+    "npm": ">=10"
+  }
+}
