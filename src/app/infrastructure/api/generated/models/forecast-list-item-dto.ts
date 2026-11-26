@@ -7,6 +7,8 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
+import { ActualStatus } from '../models/actual-status';
+import { ActualUnavailableReason3 } from '../models/actual-unavailable-reason3';
 import { Confidence3 } from '../models/confidence3';
 import { ForecastStatus } from '../models/forecast-status';
 import { RiskLevel } from '../models/risk-level';
@@ -24,7 +26,9 @@ export class ForecastListItemDto {
     riskLevel!: RiskLevel | undefined;
     userEstimateMinutes!: number | undefined;
     linkedExternalKey!: string | undefined;
-    actualActiveMinutes!: number | undefined;
+    actualEffortMinutes!: number | undefined;
+    actualStatus!: ActualStatus;
+    actualUnavailableReason!: ActualUnavailableReason3 | undefined;
     withinRange!: boolean | undefined;
 
     [key: string]: any;
@@ -47,7 +51,9 @@ export class ForecastListItemDto {
             this.riskLevel = _data["riskLevel"];
             this.userEstimateMinutes = _data["userEstimateMinutes"];
             this.linkedExternalKey = _data["linkedExternalKey"];
-            this.actualActiveMinutes = _data["actualActiveMinutes"];
+            this.actualEffortMinutes = _data["actualEffortMinutes"];
+            this.actualStatus = _data["actualStatus"];
+            this.actualUnavailableReason = _data["actualUnavailableReason"];
             this.withinRange = _data["withinRange"];
         }
     }
@@ -77,7 +83,9 @@ export class ForecastListItemDto {
         data["riskLevel"] = this.riskLevel;
         data["userEstimateMinutes"] = this.userEstimateMinutes;
         data["linkedExternalKey"] = this.linkedExternalKey;
-        data["actualActiveMinutes"] = this.actualActiveMinutes;
+        data["actualEffortMinutes"] = this.actualEffortMinutes;
+        data["actualStatus"] = this.actualStatus;
+        data["actualUnavailableReason"] = this.actualUnavailableReason;
         data["withinRange"] = this.withinRange;
         return data;
     }

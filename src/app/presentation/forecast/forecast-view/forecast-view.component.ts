@@ -30,7 +30,12 @@ import { formatPercent } from '../../../domain/common/percent';
 import { pluralUk } from '../../../domain/common/plural-uk';
 import { Outcome, resolveOutcome } from '../../../domain/feedback/outcome';
 import { adviceFor, reasonKey } from '../../../domain/forecasts/abstain-advice';
-import { Forecast, isSimpleModel, usedAnalogCount } from '../../../domain/forecasts/forecast';
+import {
+  Forecast,
+  TargetSource,
+  isSimpleModel,
+  usedAnalogCount,
+} from '../../../domain/forecasts/forecast';
 import { buildSummary } from '../../../domain/forecasts/summary';
 import { ConfidenceBadgeComponent } from '../../shared/confidence-badge/confidence-badge.component';
 import { DurationText } from '../../shared/duration-text';
@@ -43,8 +48,6 @@ import { EstimateFieldComponent } from '../recalc/estimate-field.component';
 import { RangeBarComponent } from '../../shared/range-bar/range-bar.component';
 import { RiskIndicatorComponent } from '../../shared/risk-indicator/risk-indicator.component';
 import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
-
-const numberFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 });
 
 /** The wait when a 429 carries no `Retry-After`. */
 const FALLBACK_RETRY_SECONDS = 60;
@@ -135,16 +138,77 @@ export class ForecastViewComponent {
       : resolveOutcome(link, forecast.range);
   });
 
-  protected readonly effectiveAnalogs = computed(() =>
-    numberFormat.format(this.forecast().effectiveAnalogCount),
-  );
+  /** The cluster the forecast is made from: its size and how close the new issue is to its middle. */
+  protected readonly cluster = computed(() => {
+    const cluster = this.forecast().cluster;
+    return cluster === null
+      ? null
+      : {
+          size: cluster.size,
+          similarity: formatPercent(cluster.similarity),
+          merged: cluster.merged,
+        };
+  });
 
+  /** How many analogs rest on a logged time and how many on an estimate. */
+  protected readonly sourcesText = computed(() => {
+    const sources = this.forecast().analogSources;
+    return sources.worklog + sources.estimate === 0
+      ? null
+      : this.transloco.translate('forecast.result.sources', { ...sources });
+  });
+
+  /** The way the texts were compared, and why not the way the project asked for. */
+  protected readonly textModeText = computed(() => {
+    const mode = this.forecast().textMode;
+    if (mode === null) {
+      return null;
+    }
+    const used = this.transloco.translate(`forecast.result.textMode.${mode.used}`);
+    return mode.fallbackReason === null
+      ? { used, fallback: null }
+      : {
+          used,
+          fallback: this.transloco.translate(
+            `forecast.result.textMode.fallback.${mode.fallbackReason}`,
+          ),
+        };
+  });
+
+  /** What the API says about the actual time when it is not known yet or cannot be known. */
+  protected readonly actualNote = computed(() => {
+    const forecast = this.forecast();
+    if (forecast.actualStatus === 'pending') {
+      return this.transloco.translate('forecast.result.actual.pending');
+    }
+    if (forecast.actualStatus === 'unavailable') {
+      return this.transloco.translate(
+        `forecast.result.actual.unavailable.${forecast.actualUnavailableReason ?? 'notUsable'}`,
+      );
+    }
+    return null;
+  });
   protected readonly basedOn = computed(() => {
     const count = this.analogCount();
     const form = pluralUk(count, ['one', 'few', 'many']);
     return this.transloco.translate(`forecast.result.basedOn.${form}`, { count });
   });
 
+  /** The nearest issues of a refusal: how many rest on a logged time and how many on an estimate. */
+  protected readonly abstainSourcesText = computed(() => {
+    const forecast = this.forecast();
+    if (forecast.status !== 'abstained') {
+      return null;
+    }
+    const sources = forecast.abstain.nearestSources;
+    return sources.worklog + sources.estimate === 0
+      ? null
+      : this.transloco.translate('forecast.result.sources', { ...sources });
+  });
+
+  protected sourceName(source: TargetSource): string {
+    return this.transloco.translate(`analogs.source.${source}`);
+  }
   protected readonly workdayText = computed(() =>
     this.durations.format(this.workdayMinutes(), 'hours'),
   );

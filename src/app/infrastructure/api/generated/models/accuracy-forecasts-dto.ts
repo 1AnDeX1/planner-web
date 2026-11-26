@@ -15,6 +15,7 @@ export class AccuracyForecastsDto {
     withinRangeShare!: number | undefined;
     nominalCoverage!: number;
     medianActualToP50!: number | undefined;
+    unavailableCount!: number;
 
     [key: string]: any;
 
@@ -29,6 +30,7 @@ export class AccuracyForecastsDto {
             this.withinRangeShare = _data["withinRangeShare"];
             this.nominalCoverage = _data["nominalCoverage"];
             this.medianActualToP50 = _data["medianActualToP50"];
+            this.unavailableCount = _data["unavailableCount"];
         }
     }
 
@@ -50,6 +52,7 @@ export class AccuracyForecastsDto {
         data["withinRangeShare"] = this.withinRangeShare;
         data["nominalCoverage"] = this.nominalCoverage;
         data["medianActualToP50"] = this.medianActualToP50;
+        data["unavailableCount"] = this.unavailableCount;
         return data;
     }
 }

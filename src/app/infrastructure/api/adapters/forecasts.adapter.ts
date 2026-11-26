@@ -20,10 +20,9 @@ export class ForecastsAdapter extends ForecastsPort {
     const body = CreateForecastRequest.fromJS({
       title: request.title,
       description: request.description ?? undefined,
-      issueType: request.issueType ?? undefined,
+      issueType: request.issueType,
       components: [...request.components],
       labels: [...request.labels],
-      complexity: request.complexity ?? undefined,
       userEstimateMinutes: request.userEstimateMinutes ?? undefined,
     });
     return mapForecast(await firstValueFrom(this.client.createForecast(projectId, body)));

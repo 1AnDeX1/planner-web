@@ -21,13 +21,11 @@
         <li>
           <app-analog-card
             [analog]="analog"
-            [maxWeight]="widest()"
             [unit]="unit()"
             [workdayMinutes]="workdayMinutes()"
             [highlighted]="highlighted().has(analog.issueId)"
             (exclude)="exclude(analog)"
             (restore)="restore(analog)"
-            (hintChange)="changeHint(analog, $event)"
             (open)="openDetails(analog)"
           />
         </li>
@@ -47,7 +45,6 @@
           <li>
             <app-analog-card
               [analog]="analog"
-              [maxWeight]="widest()"
               [unit]="unit()"
               [workdayMinutes]="workdayMinutes()"
               [highlighted]="highlighted().has(analog.issueId)"

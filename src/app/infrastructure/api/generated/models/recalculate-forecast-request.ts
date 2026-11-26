@@ -8,11 +8,9 @@
 // ReSharper disable InconsistentNaming
 
 import { ExcludedAnalogRequest } from '../models/excluded-analog-request';
-import { WeightHintRequest } from '../models/weight-hint-request';
 
 export class RecalculateForecastRequest {
     excluded!: ExcludedAnalogRequest[] | undefined;
-    weightHints!: WeightHintRequest[] | undefined;
     forced!: string[] | undefined;
     userEstimateMinutes!: number | undefined;
 
@@ -28,11 +26,6 @@ export class RecalculateForecastRequest {
                 this.excluded = [] as any;
                 for (let item of _data["excluded"])
                     this.excluded!.push(ExcludedAnalogRequest.fromJS(item));
-            }
-            if (Array.isArray(_data["weightHints"])) {
-                this.weightHints = [] as any;
-                for (let item of _data["weightHints"])
-                    this.weightHints!.push(WeightHintRequest.fromJS(item));
             }
             if (Array.isArray(_data["forced"])) {
                 this.forced = [] as any;
@@ -60,11 +53,6 @@ export class RecalculateForecastRequest {
             data["excluded"] = [];
             for (let item of this.excluded)
                 data["excluded"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.weightHints)) {
-            data["weightHints"] = [];
-            for (let item of this.weightHints)
-                data["weightHints"].push(item ? item.toJSON() : undefined as any);
         }
         if (Array.isArray(this.forced)) {
             data["forced"] = [];

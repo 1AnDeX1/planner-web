@@ -17,14 +17,12 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatStep, MatStepContent, MatStepLabel, MatStepper } from '@angular/material/stepper';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { CalendarStore } from '../../../application/projects/calendar.store';
 import { ConnectionsStore } from '../../../application/projects/connections.store';
 import { DataQualityStore } from '../../../application/projects/data-quality.store';
 import {
   ProjectWizardStore,
   WIZARD_STEPS,
 } from '../../../application/projects/project-wizard.store';
-import { StatusMappingStore } from '../../../application/projects/status-mapping.store';
 import { SyncStore } from '../../../application/projects/sync.store';
 import { MetaStore } from '../../../application/system/meta.store';
 import { Connection, TrackerType, isTrackerType } from '../../../domain/projects/connection';
@@ -33,12 +31,9 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { describeError } from '../../shared/error-message';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
-import { HasUnsavedChanges } from '../../shared/unsaved-changes.guard';
-import { CalendarFormComponent } from '../calendar/calendar-form.component';
 import { ConnectionFormComponent } from '../connections/connection-form.component';
 import { describeTestFailure } from '../connections/test-failure';
 import { DataQualityReportComponent } from '../data-quality/data-quality-report.component';
-import { StatusMappingEditorComponent } from '../statuses/status-mapping-editor.component';
 import { SyncPanelComponent } from '../sync/sync-panel.component';
 
 interface TrackerOption {
@@ -50,7 +45,6 @@ interface TrackerOption {
 @Component({
   selector: 'app-project-wizard-page',
   imports: [
-    CalendarFormComponent,
     ConnectionFormComponent,
     DataQualityReportComponent,
     EmptyStateComponent,
@@ -70,20 +64,17 @@ interface TrackerOption {
     NgTemplateOutlet,
     PageHeaderComponent,
     RouterLink,
-    StatusMappingEditorComponent,
     SyncPanelComponent,
     TranslocoPipe,
   ],
-  providers: [ProjectWizardStore, StatusMappingStore, CalendarStore, SyncStore, DataQualityStore],
+  providers: [ProjectWizardStore, SyncStore, DataQualityStore],
   templateUrl: './project-wizard.page.html',
   styleUrl: './project-wizard.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProjectWizardPage implements HasUnsavedChanges {
+export class ProjectWizardPage {
   private readonly transloco = inject(TranslocoService);
   private readonly meta = inject(MetaStore);
-  private readonly mapping = inject(StatusMappingStore);
-  private readonly calendar = inject(CalendarStore);
   private readonly sync = inject(SyncStore);
   private readonly dataQuality = inject(DataQualityStore);
   protected readonly wizard = inject(ProjectWizardStore);
@@ -145,10 +136,6 @@ export class ProjectWizardPage implements HasUnsavedChanges {
     });
   }
 
-  hasUnsavedChanges(): boolean {
-    return this.mapping.dirty() || this.calendar.dirty();
-  }
-
   protected onStepChange(index: number): void {
     const step = WIZARD_STEPS[index];
     if (step !== undefined && step !== this.wizard.step()) {
@@ -194,19 +181,5 @@ export class ProjectWizardPage implements HasUnsavedChanges {
 
   protected async create(): Promise<void> {
     await this.wizard.createProject();
-  }
-
-  protected reloadStatuses(): void {
-    const project = this.wizard.project();
-    if (project !== null) {
-      void this.mapping.load(project.id);
-    }
-  }
-
-  protected reloadCalendar(): void {
-    const project = this.wizard.project();
-    if (project !== null) {
-      void this.calendar.load(project.id);
-    }
   }
 }

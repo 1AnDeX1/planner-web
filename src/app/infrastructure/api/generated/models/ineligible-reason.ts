@@ -9,8 +9,8 @@
 
 export enum IneligibleReason {
     NotCompleted = "notCompleted",
-    NoHistory = "noHistory",
-    NoInWorkTime = "noInWorkTime",
+    NoCompletedAt = "noCompletedAt",
+    NoTarget = "noTarget",
     BelowMinThreshold = "belowMinThreshold",
     ExcludedResolution = "excludedResolution",
     SnapshotInconsistent = "snapshotInconsistent",

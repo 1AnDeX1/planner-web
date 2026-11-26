@@ -17,14 +17,12 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { FacetsStore } from '../../application/forecasts/facets.store';
+import { ForecastInputOptionsStore } from '../../application/forecasts/forecast-input-options.store';
 import { ForecastFormStore } from '../../application/forecasts/forecast-form.store';
 import { ProjectContextStore } from '../../application/projects/project-context.store';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
 import { describeFieldError } from '../shared/error-message';
 import { TagInputComponent } from './tag-input/tag-input.component';
-
-const COMPLEXITY_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** `/forecast`: the description of a new issue, and the button that asks for its forecast. */
 @Component({
@@ -55,24 +53,30 @@ export class ForecastFormPage {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly projects = inject(ProjectContextStore);
-  private readonly facetsStore = inject(FacetsStore);
+  private readonly optionsStore = inject(ForecastInputOptionsStore);
   protected readonly form = inject(ForecastFormStore);
 
-  protected readonly complexityLevels = COMPLEXITY_LEVELS;
-  protected readonly facets = this.facetsStore.facets;
-  protected readonly facetsError = computed(() =>
-    this.facetsStore.status() === 'error' ? this.facetsStore.error() : null,
+  protected readonly options = this.optionsStore.options;
+  protected readonly optionsError = computed(() =>
+    this.optionsStore.status() === 'error' ? this.optionsStore.error() : null,
   );
 
-  protected readonly issueTypes = computed(
-    () => this.facets()?.issueTypes.map((item) => item.value) ?? [],
-  );
+  protected readonly issueTypes = computed(() => this.options()?.types ?? []);
   protected readonly componentSuggestions = computed(
-    () => this.facets()?.components.map((item) => item.value) ?? [],
+    () => this.options()?.components.map((item) => item.name) ?? [],
   );
   protected readonly labelSuggestions = computed(
-    () => this.facets()?.labels.map((item) => item.value) ?? [],
+    () => this.options()?.labels.map((item) => item.name) ?? [],
   );
+
+  /** The chosen type has too little history: the form says so before the forecast is refused. */
+  protected readonly typeThin = computed(() => {
+    const chosen = this.form.issueType();
+    return (
+      chosen !== null &&
+      this.issueTypes().some((item) => item.name === chosen && !item.forecastable)
+    );
+  });
 
   /** Every control is an `ngModel` outside the form group: Material shows a control's errors only when it has a NgControl. */
   protected readonly standalone = { standalone: true };
@@ -80,23 +84,23 @@ export class ForecastFormPage {
   private readonly matchers = new Map<string, ErrorStateMatcher>();
 
   constructor() {
-    // Suggestions and issue types belong to the active project; a type chosen in another project
+    // Types and suggestions belong to the active project; a type chosen in another project
     // does not apply.
     effect(() => {
       const projectId = this.projects.activeProjectId();
       untracked(() => {
         this.form.clearIssueType();
         if (projectId !== null) {
-          void this.facetsStore.load(projectId);
+          void this.optionsStore.load(projectId);
         }
       });
     });
   }
 
-  protected reloadFacets(): void {
+  protected reloadOptions(): void {
     const projectId = this.projects.activeProjectId();
     if (projectId !== null) {
-      void this.facetsStore.load(projectId);
+      void this.optionsStore.load(projectId);
     }
   }
 

@@ -18,6 +18,20 @@ export interface ShownTrustGroup extends GroupStat, TrustFigures {
 
 export type TrustGroup = ShownTrustGroup | HiddenGroup;
 
+/** The backtest: how often the range held the real time on the latest completed issues. */
+export interface HistoricalCoverage {
+  readonly status: 'ok' | 'insufficientData';
+  /** How many latest issues the backtest looked at. */
+  readonly sampleSize: number;
+  readonly evaluated: number;
+  readonly refused: number;
+  /** The share (0..1) of facts inside the range; 
+ull with too little data. */
+  readonly coverage: number | null;
+  /** The share the range is meant to hold. */
+  readonly nominal: number;
+}
+
 /**
  * "Can it be trusted": how often the real time fell into the range, by calendar month and overall.
  * The overall figure is made by the API of the shown months only, so a hidden month cannot be
@@ -30,6 +44,7 @@ export interface TrustReport {
   /** `null` when the API gave no figure at all for it. */
   readonly overall: TrustFigures | null;
   readonly groups: readonly TrustGroup[];
+  readonly historicalCoverage: HistoricalCoverage;
   readonly overallExcludesHiddenGroups: boolean;
   /** How many groups were left out, as the API counts them (not the length of any list here). */
   readonly hiddenGroupCount: number;

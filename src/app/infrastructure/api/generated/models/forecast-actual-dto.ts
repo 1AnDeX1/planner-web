@@ -8,7 +8,7 @@
 // ReSharper disable InconsistentNaming
 
 export class ForecastActualDto {
-    activeMinutes!: number;
+    effortMinutes!: number;
     filledAt!: Date;
     withinRange!: boolean | undefined;
     actualToP50!: number | undefined;
@@ -22,7 +22,7 @@ export class ForecastActualDto {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.activeMinutes = _data["activeMinutes"];
+            this.effortMinutes = _data["effortMinutes"];
             this.filledAt = _data["filledAt"] ? new Date(_data["filledAt"].toString()) : undefined as any;
             this.withinRange = _data["withinRange"];
             this.actualToP50 = _data["actualToP50"];
@@ -43,7 +43,7 @@ export class ForecastActualDto {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["activeMinutes"] = this.activeMinutes;
+        data["effortMinutes"] = this.effortMinutes;
         data["filledAt"] = this.filledAt ? this.filledAt.toISOString() : undefined as any;
         data["withinRange"] = this.withinRange;
         data["actualToP50"] = this.actualToP50;

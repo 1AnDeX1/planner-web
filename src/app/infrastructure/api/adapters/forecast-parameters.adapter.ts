@@ -3,11 +3,11 @@ import { firstValueFrom } from 'rxjs';
 import { ForecastParametersPort } from '../../../application/admin/forecast-parameters.port';
 import {
   ForecastParameterSettings,
-  ParameterValues,
-  toPatchBody,
+  ParameterChanges,
+  SavedParameters,
 } from '../../../domain/admin/forecast-parameters';
 import { JsonObject, ProjectsClient } from '../generated/api';
-import { mapParameterSettings, mapPatchedValues } from './admin.mapper';
+import { mapParameterSettings, mapSavedParameters } from './admin.mapper';
 
 @Injectable()
 export class ForecastParametersAdapter extends ForecastParametersPort {
@@ -17,9 +17,13 @@ export class ForecastParametersAdapter extends ForecastParametersPort {
     return mapParameterSettings(await firstValueFrom(this.client.getForecastParameters(projectId)));
   }
 
-  override async patch(projectId: string, changes: ParameterValues): Promise<ParameterValues> {
-    const body = JsonObject.fromJS(toPatchBody(changes));
-    return mapPatchedValues(
+  override async patch(projectId: string, changes: ParameterChanges): Promise<SavedParameters> {
+    const body = JsonObject.fromJS(
+      changes.textMode === null
+        ? changes.values
+        : { ...changes.values, textMode: changes.textMode },
+    );
+    return mapSavedParameters(
       await firstValueFrom(this.client.updateForecastParameters(projectId, body)),
     );
   }

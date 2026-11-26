@@ -9,4 +9,5 @@
 
 export enum ForecastSource {
     Simple = "simple",
+    Cluster = "cluster",
 }

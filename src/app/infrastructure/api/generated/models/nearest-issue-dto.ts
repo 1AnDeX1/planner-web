@@ -7,6 +7,8 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
+import { TargetSource } from '../models/target-source';
+
 export class NearestIssueDto {
     issueId!: string;
     key!: string;
@@ -14,7 +16,8 @@ export class NearestIssueDto {
     url!: string;
     rank!: number;
     similarity!: number;
-    activeMinutes!: number;
+    targetMinutes!: number;
+    targetSource!: TargetSource;
     completedAt!: Date;
 
     [key: string]: any;
@@ -31,7 +34,8 @@ export class NearestIssueDto {
             this.url = _data["url"];
             this.rank = _data["rank"];
             this.similarity = _data["similarity"];
-            this.activeMinutes = _data["activeMinutes"];
+            this.targetMinutes = _data["targetMinutes"];
+            this.targetSource = _data["targetSource"];
             this.completedAt = _data["completedAt"] ? new Date(_data["completedAt"].toString()) : undefined as any;
         }
     }
@@ -55,7 +59,8 @@ export class NearestIssueDto {
         data["url"] = this.url;
         data["rank"] = this.rank;
         data["similarity"] = this.similarity;
-        data["activeMinutes"] = this.activeMinutes;
+        data["targetMinutes"] = this.targetMinutes;
+        data["targetSource"] = this.targetSource;
         data["completedAt"] = this.completedAt ? this.completedAt.toISOString() : undefined as any;
         return data;
     }

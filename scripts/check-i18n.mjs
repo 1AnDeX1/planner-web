@@ -29,7 +29,7 @@ function* walk(dir) {
         continue;
       }
       yield* walk(full);
-    } else if ((name.endsWith('.html') || name.endsWith('.ts'))) {
+    } else if (name.endsWith('.html') || name.endsWith('.ts')) {
       yield full;
     }
   }

@@ -8,7 +8,7 @@ export interface ChartTexts {
   readonly axisTime: string;
   readonly axisValue: string;
   readonly range: string;
-  /** Tooltip of a point, given as text lines (the key, the similarity, the active time). */
+  /** Tooltip of a point, given as text lines (the key, the similarity, the time). */
   readonly tooltip: (point: ChartPoint) => string;
 }
 
@@ -21,15 +21,16 @@ export interface ChartBand {
 const MIN_SYMBOL = 10;
 const MAX_SYMBOL = 30;
 
-function symbolSize(weightShare: number): number {
-  return MIN_SYMBOL + (MAX_SYMBOL - MIN_SYMBOL) * weightShare;
+/** The size of a point follows its similarity (0..1): layout only. */
+function symbolSize(similarity: number): number {
+  return MIN_SYMBOL + (MAX_SYMBOL - MIN_SYMBOL) * Math.min(1, Math.max(0, similarity));
 }
 
 const dateAxisFormat = new Intl.DateTimeFormat('uk-UA', { month: '2-digit', year: 'numeric' });
 
 /**
- * Options of the analogs scatter: X is the completion time, Y the active time in the chosen unit,
- * the size of a point is its weight and an excluded analog is an empty circle. The range of the
+ * Options of the analogs scatter: X is the completion time, Y the time of the issue in the chosen unit,
+ * the size of a point is its similarity and an excluded analog is an empty circle. The range of the
  * forecast is a band on the Y axis. Only layout: every number is the API's.
  */
 export function buildAnalogsChartOptions(
@@ -41,7 +42,7 @@ export function buildAnalogsChartOptions(
   const data = points.map((point) => ({
     value: [point.completedAt, point.value],
     point,
-    symbolSize: symbolSize(point.excluded ? 0 : point.weightShare),
+    symbolSize: symbolSize(point.excluded ? 0 : point.similarity),
     itemStyle: point.excluded
       ? { color: 'transparent', borderColor: colors.outline, borderWidth: 2 }
       : { color: colors.primary, borderColor: colors.surface, borderWidth: 1 },

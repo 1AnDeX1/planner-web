@@ -2,8 +2,8 @@
   <h1>{{ 'forecast.form.title' | transloco }}</h1>
   <p class="intro">{{ 'forecast.form.intro' | transloco }}</p>
 
-  @if (facetsError(); as problem) {
-    <app-error-state [error]="problem" (retry)="reloadFacets()" />
+  @if (optionsError(); as problem) {
+    <app-error-state [error]="problem" (retry)="reloadOptions()" />
   }
 
   <mat-card appearance="outlined" class="card">
@@ -39,45 +39,39 @@
         }
       </mat-form-field>
 
-      <div class="row">
-        <mat-form-field>
-          <mat-label>{{ 'forecast.form.fields.issueType' | transloco }}</mat-label>
-          <mat-select
-            [ngModel]="form.issueType()"
-            [ngModelOptions]="standalone"
-            [errorStateMatcher]="matcher('issueType')"
-            (ngModelChange)="form.issueType.set($event); form.clearFieldError('issueType')"
-          >
-            <mat-option [value]="null">{{ 'forecast.form.notSpecified' | transloco }}</mat-option>
-            @for (type of issueTypes(); track type) {
-              <mat-option [value]="type">{{ type }}</mat-option>
-            }
-          </mat-select>
-          @for (message of fieldMessages('issueType'); track message) {
-            <mat-error>{{ message }}</mat-error>
+      <mat-form-field>
+        <mat-label>{{ 'forecast.form.fields.issueType' | transloco }}</mat-label>
+        <mat-select
+          required
+          [ngModel]="form.issueType()"
+          [ngModelOptions]="standalone"
+          [errorStateMatcher]="matcher('issueType')"
+          (ngModelChange)="form.issueType.set($event); form.clearFieldError('issueType')"
+        >
+          @for (type of issueTypes(); track type.name) {
+            <mat-option [value]="type.name">
+              {{
+                'forecast.form.typeOption'
+                  | transloco: { name: type.name, count: type.eligibleCount }
+              }}
+              @if (!type.forecastable) {
+                <span class="thin">{{ 'forecast.form.typeThinShort' | transloco }}</span>
+              }
+            </mat-option>
           }
-        </mat-form-field>
+        </mat-select>
+        <mat-hint>{{ 'forecast.form.issueTypeHint' | transloco }}</mat-hint>
+        @for (message of fieldMessages('issueType'); track message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
 
-        <mat-form-field>
-          <mat-label>{{ 'forecast.form.fields.complexity' | transloco }}</mat-label>
-          <mat-select
-            [ngModel]="form.complexity()"
-            [ngModelOptions]="standalone"
-            [errorStateMatcher]="matcher('complexity')"
-            (ngModelChange)="form.complexity.set($event); form.clearFieldError('complexity')"
-          >
-            <mat-option [value]="null">{{ 'forecast.form.notSpecified' | transloco }}</mat-option>
-            @for (level of complexityLevels; track level) {
-              <mat-option [value]="level">{{ level }}</mat-option>
-            }
-          </mat-select>
-          <mat-hint>{{ 'forecast.form.complexityHint' | transloco }}</mat-hint>
-          @for (message of fieldMessages('complexity'); track message) {
-            <mat-error>{{ message }}</mat-error>
-          }
-        </mat-form-field>
-      </div>
-
+      @if (typeThin()) {
+        <p class="banner" role="note">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+          {{ 'forecast.form.typeThin' | transloco }}
+        </p>
+      }
       <app-tag-input
         [label]="'forecast.form.fields.components' | transloco"
         [suggestions]="componentSuggestions()"

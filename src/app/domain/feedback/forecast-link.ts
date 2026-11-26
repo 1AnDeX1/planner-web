@@ -1,3 +1,5 @@
+import { ActualStatus, ActualUnavailableReason } from '../forecasts/forecast';
+
 /**
  * What a forecast is linked to. The API reports the key and, once an import has brought the issue,
  * its title; `completed` means the actual time is known (and then the link is final: the API
@@ -9,7 +11,10 @@ export interface ForecastLink {
   /** Address of the issue in the tracker; shown as a link only when it is http(s). */
   readonly issueUrl: string | null;
   readonly state: 'open' | 'completed';
-  /** Active minutes of the linked issue; `null` while the issue is open. */
+  /** What the API says about the actual time; unavailable comes with a reason. */
+  readonly actualStatus: ActualStatus;
+  readonly unavailableReason: ActualUnavailableReason | null;
+  /** The logged time of the linked issue; `null` until it is known. */
   readonly actualMinutes: number | null;
   /** When the API last wrote the actual time; `null` in the list (it does not carry it). */
   readonly filledAt: Date | null;

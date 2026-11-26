@@ -159,16 +159,16 @@ export class AuditPage {
           from: this.parameterValue(line.from),
           to: this.parameterValue(line.to),
         });
-      case 'role':
-        return this.transloco.translate('audit.detail.roleChange', {
-          from: this.transloco.translate(`audit.value.${line.from}`),
-          to: this.transloco.translate(`audit.value.${line.to}`),
-        });
     }
   }
 
-  private parameterValue(value: number | null): string {
-    return value === null ? this.transloco.translate('audit.value.none') : formatNumber(value);
+  private parameterValue(value: number | string | null): string {
+    if (value === null) {
+      return this.transloco.translate('audit.value.none');
+    }
+    return typeof value === 'string'
+      ? this.transloco.translate(`parameters.text.mode.${value}`)
+      : formatNumber(value);
   }
 
   /** A translation that exists and is a text (not a branch of the translation tree). */

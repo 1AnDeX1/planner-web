@@ -5,31 +5,19 @@ import { Project } from '../../domain/projects/project';
 import { TrackerProject } from '../../domain/projects/tracker-project';
 import { SessionStore } from '../auth/session.store';
 import { Outcome } from '../common/outcome';
-import { CalendarStore } from './calendar.store';
 import { ConnectionsStore, TestResult } from './connections.store';
 import { DataQualityStore } from './data-quality.store';
 import { ProjectContextStore } from './project-context.store';
 import { ProjectsPort } from './projects.port';
-import { StatusMappingStore } from './status-mapping.store';
 import { SyncStore } from './sync.store';
 
-export type WizardStep =
-  | 'type'
-  | 'connection'
-  | 'trackerProject'
-  | 'project'
-  | 'statuses'
-  | 'calendar'
-  | 'import'
-  | 'ready';
+export type WizardStep = 'type' | 'connection' | 'trackerProject' | 'project' | 'import' | 'ready';
 
 export const WIZARD_STEPS: readonly WizardStep[] = [
   'type',
   'connection',
   'trackerProject',
   'project',
-  'statuses',
-  'calendar',
   'import',
   'ready',
 ];
@@ -46,8 +34,6 @@ export class ProjectWizardStore {
   private readonly projectsPort = inject(ProjectsPort);
   private readonly session = inject(SessionStore);
   private readonly context = inject(ProjectContextStore);
-  private readonly mapping = inject(StatusMappingStore);
-  private readonly calendarStore = inject(CalendarStore);
   private readonly sync = inject(SyncStore);
   private readonly dataQuality = inject(DataQualityStore);
 
@@ -98,9 +84,6 @@ export class ProjectWizardStore {
       connection: this.verified(),
       trackerProject: this.trackerProjectState() !== null,
       project: project !== null,
-      statuses: project !== null && this.mapping.savedComplete(),
-      calendar:
-        project !== null && this.calendarStore.status() === 'ready' && !this.calendarStore.dirty(),
       import: project !== null && this.importSucceeded(),
       ready: false,
     };
@@ -200,16 +183,6 @@ export class ProjectWizardStore {
         }
         break;
       }
-      case 'statuses':
-        if (project !== null && this.mapping.status() === 'idle') {
-          void this.mapping.load(project.id);
-        }
-        break;
-      case 'calendar':
-        if (project !== null && this.calendarStore.status() === 'idle') {
-          void this.calendarStore.load(project.id);
-        }
-        break;
       case 'import':
         if (project !== null && this.sync.status() === 'idle') {
           void this.sync.load(project.id);

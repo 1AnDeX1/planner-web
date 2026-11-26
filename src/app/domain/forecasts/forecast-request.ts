@@ -2,10 +2,9 @@
 export interface ForecastRequest {
   readonly title: string;
   readonly description: string | null;
-  readonly issueType: string | null;
+  /** Required: the forecast is made from the issues of this type. */
+  readonly issueType: string;
   readonly components: readonly string[];
   readonly labels: readonly string[];
-  /** 1..10; the server checks the range. */
-  readonly complexity: number | null;
   readonly userEstimateMinutes: number | null;
 }

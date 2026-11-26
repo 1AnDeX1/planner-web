@@ -92,8 +92,8 @@ export class LinkIssueDialogComponent {
       .map((item) => ({
         item,
         completed: formatDate(item.completedAt),
-        activeTime: this.durations.format(
-          item.activeMinutes,
+        targetTime: this.durations.format(
+          item.targetMinutes,
           this.data.unit,
           this.data.workdayMinutes,
         ),

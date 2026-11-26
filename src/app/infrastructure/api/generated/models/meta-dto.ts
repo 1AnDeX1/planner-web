@@ -17,6 +17,7 @@ export class MetaDto {
     calibration!: CalibrationInfo;
     registrationEnabled!: boolean;
     forecastParameterDefaults!: ForecastParameters;
+    availableTextModes!: string[];
     trackers!: TrackerDescriptor[];
 
     [key: string]: any;
@@ -32,6 +33,11 @@ export class MetaDto {
             this.calibration = _data["calibration"] ? CalibrationInfo.fromJS(_data["calibration"]) : new CalibrationInfo();
             this.registrationEnabled = _data["registrationEnabled"];
             this.forecastParameterDefaults = _data["forecastParameterDefaults"] ? ForecastParameters.fromJS(_data["forecastParameterDefaults"]) : new ForecastParameters();
+            if (Array.isArray(_data["availableTextModes"])) {
+                this.availableTextModes = [] as any;
+                for (let item of _data["availableTextModes"])
+                    this.availableTextModes!.push(item);
+            }
             if (Array.isArray(_data["trackers"])) {
                 this.trackers = [] as any;
                 for (let item of _data["trackers"])
@@ -58,6 +64,11 @@ export class MetaDto {
         data["calibration"] = this.calibration ? this.calibration.toJSON() : undefined as any;
         data["registrationEnabled"] = this.registrationEnabled;
         data["forecastParameterDefaults"] = this.forecastParameterDefaults ? this.forecastParameterDefaults.toJSON() : undefined as any;
+        if (Array.isArray(this.availableTextModes)) {
+            data["availableTextModes"] = [];
+            for (let item of this.availableTextModes)
+                data["availableTextModes"].push(item);
+        }
         if (Array.isArray(this.trackers)) {
             data["trackers"] = [];
             for (let item of this.trackers)

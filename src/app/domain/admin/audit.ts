@@ -4,9 +4,6 @@ import { isKnownParameter } from './forecast-parameters';
 export const AUDIT_ACTIONS: readonly string[] = [
   'project.created',
   'project.deleted',
-  'status_mapping.changed',
-  'complexity_mapping.changed',
-  'calendar.changed',
   'parameters.changed',
   'member.added',
   'member.role_changed',
@@ -82,23 +79,16 @@ export interface ValueLine {
 export interface ParameterChangeLine {
   readonly kind: 'parameter';
   readonly parameter: string;
-  readonly from: number | null;
-  readonly to: number | null;
+  /** A number, or the name of a text mode for `textMode`. */
+  readonly from: number | string | null;
+  readonly to: number | string | null;
 }
 
-/** A status whose role changed (`status_mapping.changed`); the status itself is not named. */
-export interface RoleChangeLine {
-  readonly kind: 'role';
-  readonly from: string;
-  readonly to: string;
-}
-
-export type DetailLine = ValueLine | ParameterChangeLine | RoleChangeLine;
+export type DetailLine = ValueLine | ParameterChangeLine;
 
 const MEMBER_ROLES = ['developer', 'teamLead'] as const;
-const STATUS_ROLES = ['inWork', 'waiting', 'notCounted'] as const;
 const SYNC_KINDS = ['full', 'incremental', 'recompute'] as const;
-const COMPLEXITY_SOURCES = ['auto', 'manual'] as const;
+const TEXT_MODES = ['words', 'claude'];
 const MAX_TEXT_LENGTH = 100;
 const MAX_CHANGES = 100;
 
@@ -113,14 +103,13 @@ interface FactSpec {
 }
 
 type Spec =
-  | { readonly kind: 'facts'; readonly facts: readonly FactSpec[] }
-  | { readonly kind: 'parameters' }
-  | { readonly kind: 'roles' };
+  { readonly kind: 'facts'; readonly facts: readonly FactSpec[] } | { readonly kind: 'parameters' };
 
 /**
  * What is shown per action: the white list. A key of `details` that is not here is never shown,
  * whatever the server sent; neither is a value that does not have the expected type or word.
- * The calendar and the rules of the complexity mapping are not shown at all.
+ * Entries of actions the system no longer writes (the working calendar, the status roles, the
+ * complexity table) keep their label and show no details.
  */
 const SPECS: ReadonlyMap<string, Spec> = new Map<string, Spec>([
   [
@@ -159,25 +148,7 @@ const SPECS: ReadonlyMap<string, Spec> = new Map<string, Spec>([
     'sync.requested',
     { kind: 'facts', facts: [{ key: 'kind', path: ['kind'], type: 'word', words: SYNC_KINDS }] },
   ],
-  [
-    'complexity_mapping.changed',
-    {
-      kind: 'facts',
-      facts: [
-        { key: 'beforeRuleCount', path: ['before', 'ruleCount'], type: 'number' },
-        {
-          key: 'beforeSource',
-          path: ['before', 'source'],
-          type: 'word',
-          words: COMPLEXITY_SOURCES,
-        },
-        { key: 'afterRuleCount', path: ['after', 'ruleCount'], type: 'number' },
-        { key: 'afterSource', path: ['after', 'source'], type: 'word', words: COMPLEXITY_SOURCES },
-      ],
-    },
-  ],
   ['parameters.changed', { kind: 'parameters' }],
-  ['status_mapping.changed', { kind: 'roles' }],
 ]);
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -238,10 +209,22 @@ function numberOrNull(value: unknown): number | null | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
+function isTextMode(value: unknown): value is string {
+  return typeof value === 'string' && TEXT_MODES.includes(value);
+}
+
 function parameterLines(details: Readonly<Record<string, unknown>>): readonly DetailLine[] {
   const lines: DetailLine[] = [];
   for (const change of changeList(details)) {
     const parameter = own(change, 'key');
+    if (parameter === 'textMode') {
+      const before = own(change, 'from');
+      const after = own(change, 'to');
+      if (isTextMode(before) && isTextMode(after)) {
+        lines.push({ kind: 'parameter', parameter, from: before, to: after });
+      }
+      continue;
+    }
     const from = numberOrNull(own(change, 'from'));
     const to = numberOrNull(own(change, 'to'));
     if (
@@ -251,23 +234,6 @@ function parameterLines(details: Readonly<Record<string, unknown>>): readonly De
       to !== undefined
     ) {
       lines.push({ kind: 'parameter', parameter, from, to });
-    }
-  }
-  return lines;
-}
-
-function roleLines(details: Readonly<Record<string, unknown>>): readonly DetailLine[] {
-  const lines: DetailLine[] = [];
-  for (const change of changeList(details)) {
-    const from = own(change, 'from');
-    const to = own(change, 'to');
-    if (
-      typeof from === 'string' &&
-      typeof to === 'string' &&
-      (STATUS_ROLES as readonly string[]).includes(from) &&
-      (STATUS_ROLES as readonly string[]).includes(to)
-    ) {
-      lines.push({ kind: 'role', from, to });
     }
   }
   return lines;
@@ -290,7 +256,5 @@ export function renderableDetails(entry: AuditEntry): readonly DetailLine[] {
         .filter((line): line is ValueLine => line !== null);
     case 'parameters':
       return parameterLines(entry.details);
-    case 'roles':
-      return roleLines(entry.details);
   }
 }

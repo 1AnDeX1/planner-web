@@ -27,18 +27,15 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | POST | `/projects` | `createProject` | owner of the connection | 03 | global |
 | GET | `/projects/{id}` | `getProject` | project member | 03 | global |
 | DELETE | `/projects/{id}` | `deleteProject` | team lead | 09 | global |
-| PUT | `/projects/{id}/calendar` | `updateCalendar` | team lead | 03 | global |
-| PUT | `/projects/{id}/complexity-mapping` | `updateComplexityMapping` | team lead | 09 | global |
 | GET | `/projects/{id}/data-quality` | `getDataQuality` | team lead | 06 | global |
 | GET | `/projects/{id}/facets` | `getFacets` | project member | 06 | global |
 | GET | `/projects/{id}/forecast-parameters` | `getForecastParameters` | team lead | 09 | global |
 | PATCH | `/projects/{id}/forecast-parameters` | `updateForecastParameters` | team lead | 09 | global |
-| PUT | `/projects/{id}/status-mapping` | `updateStatusMapping` | team lead | 03 | global |
-| GET | `/projects/{id}/statuses` | `listProjectStatuses` | team lead | 03 | global |
 | POST | `/projects/{id}/sync` | `startSync` | team lead | 06 | sync (by user) |
 | GET | `/projects/{id}/sync-runs` | `listSyncRuns` | team lead | 06 | global |
 | GET | `/projects/{projectId}/analytics/estimation` | `getEstimationAnalytics` | team lead | 10 | global |
 | GET | `/projects/{projectId}/audit` | `listAuditEntries` | team lead | 09 | global |
+| GET | `/projects/{projectId}/forecast-input-options` | `getForecastInputOptions` | project member | 07 | global |
 | GET | `/projects/{projectId}/forecasts` | `listForecasts` | author of the forecast | 07 | global |
 | POST | `/projects/{projectId}/forecasts` | `createForecast` | project member | 07 | forecast (by user) |
 | GET | `/projects/{projectId}/forecasts/{forecastId}` | `getForecast` | author of the forecast | 07 | global |
@@ -56,4 +53,4 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | GET | `/projects/{projectId}/trust` | `getTrust` | project member | 10 | global |
 | GET | `/system/ping` | `getSystemPing` | anyone | 01 | global |
 
-49 operations.
+46 operations.

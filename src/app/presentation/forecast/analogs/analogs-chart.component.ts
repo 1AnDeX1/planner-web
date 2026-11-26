@@ -85,7 +85,7 @@ export class AnalogsChartComponent {
     this.analogs().map((analog) => ({
       analog,
       similarity: formatPercent(analog.similarity),
-      activeTime: this.durations.format(analog.activeMinutes, this.unit(), this.workdayMinutes()),
+      targetTime: this.durations.format(analog.targetMinutes, this.unit(), this.workdayMinutes()),
       completed: formatDate(analog.completedAt),
       state: this.transloco.translate(
         analog.excluded ? 'analogs.chart.excluded' : 'analogs.chart.used',
@@ -136,8 +136,8 @@ export class AnalogsChartComponent {
           [
             `<strong>${escapeHtml(point.key)}</strong>`,
             `${escapeHtml(this.transloco.translate('analogs.chart.similarity'))}: ${formatPercent(point.similarity)}`,
-            `${escapeHtml(this.transloco.translate('analogs.chart.activeTime'))}: ${escapeHtml(
-              this.durations.format(point.activeMinutes, unit, workday),
+            `${escapeHtml(this.transloco.translate('analogs.chart.targetTime'))}: ${escapeHtml(
+              this.durations.format(point.targetMinutes, unit, workday),
             )}`,
           ].join('<br>'),
       },

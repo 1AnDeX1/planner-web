@@ -8,13 +8,17 @@
 // ReSharper disable InconsistentNaming
 
 import { ParameterBoundsDto } from '../models/parameter-bounds-dto';
+import { TextIndexDto } from '../models/text-index-dto';
 
 export class ForecastParametersSettingsDto {
     engine!: string;
     parameters!: { [key: string]: number; };
     defaults!: { [key: string]: number; };
-    activeInCurrentEngine!: { [key: string]: boolean; };
     bounds!: { [key: string]: ParameterBoundsDto; };
+    textMode!: string;
+    defaultTextMode!: string;
+    availableTextModes!: string[];
+    textIndex!: TextIndexDto;
 
     [key: string]: any;
 
@@ -39,13 +43,6 @@ export class ForecastParametersSettingsDto {
                         (this.defaults as any)![key] = _data["defaults"][key];
                 }
             }
-            if (_data["activeInCurrentEngine"]) {
-                this.activeInCurrentEngine = {} as any;
-                for (let key in _data["activeInCurrentEngine"]) {
-                    if (_data["activeInCurrentEngine"].hasOwnProperty(key))
-                        (this.activeInCurrentEngine as any)![key] = _data["activeInCurrentEngine"][key];
-                }
-            }
             if (_data["bounds"]) {
                 this.bounds = {} as any;
                 for (let key in _data["bounds"]) {
@@ -53,6 +50,14 @@ export class ForecastParametersSettingsDto {
                         (this.bounds as any)![key] = _data["bounds"][key] ? ParameterBoundsDto.fromJS(_data["bounds"][key]) : new ParameterBoundsDto();
                 }
             }
+            this.textMode = _data["textMode"];
+            this.defaultTextMode = _data["defaultTextMode"];
+            if (Array.isArray(_data["availableTextModes"])) {
+                this.availableTextModes = [] as any;
+                for (let item of _data["availableTextModes"])
+                    this.availableTextModes!.push(item);
+            }
+            this.textIndex = _data["textIndex"] ? TextIndexDto.fromJS(_data["textIndex"]) : new TextIndexDto();
         }
     }
 
@@ -84,13 +89,6 @@ export class ForecastParametersSettingsDto {
                     (data["defaults"] as any)[key] = (this.defaults as any)[key];
             }
         }
-        if (this.activeInCurrentEngine) {
-            data["activeInCurrentEngine"] = {};
-            for (let key in this.activeInCurrentEngine) {
-                if (this.activeInCurrentEngine.hasOwnProperty(key))
-                    (data["activeInCurrentEngine"] as any)[key] = (this.activeInCurrentEngine as any)[key];
-            }
-        }
         if (this.bounds) {
             data["bounds"] = {};
             for (let key in this.bounds) {
@@ -98,6 +96,14 @@ export class ForecastParametersSettingsDto {
                     (data["bounds"] as any)[key] = this.bounds[key] ? this.bounds[key].toJSON() : undefined as any;
             }
         }
+        data["textMode"] = this.textMode;
+        data["defaultTextMode"] = this.defaultTextMode;
+        if (Array.isArray(this.availableTextModes)) {
+            data["availableTextModes"] = [];
+            for (let item of this.availableTextModes)
+                data["availableTextModes"].push(item);
+        }
+        data["textIndex"] = this.textIndex ? this.textIndex.toJSON() : undefined as any;
         return data;
     }
 }

@@ -55,6 +55,24 @@
     }
   </section>
 
+  <section class="tile" data-test="backtest">
+    <h3 class="tile-title">{{ 'analytics.trust.backtest.title' | transloco }}</h3>
+    @if (backtest(); as test) {
+      <p class="figure">
+        {{
+          'analytics.trust.backtest.actual'
+            | transloco: { percent: test.percent, count: test.count }
+        }}
+      </p>
+      <p class="tile-meta">
+        {{ 'analytics.trust.backtest.expected' | transloco: { percent: test.nominal } }}
+      </p>
+    } @else {
+      <p class="muted">{{ 'analytics.trust.backtest.insufficient' | transloco }}</p>
+    }
+    <p class="tile-meta">{{ 'analytics.trust.backtest.note' | transloco }}</p>
+  </section>
+
   <section>
     <h3 class="chart-title">{{ 'analytics.trust.chart.title' | transloco }}</h3>
     @if (hasChart()) {

@@ -7,11 +7,10 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
-import { SimilarityReasonCode } from '../models/similarity-reason-code';
-
 export class WhySimilarDto {
-    code!: SimilarityReasonCode;
-    value!: string | undefined;
+    text!: number;
+    labels!: number;
+    area!: number;
 
     [key: string]: any;
 
@@ -21,8 +20,9 @@ export class WhySimilarDto {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.code = _data["code"];
-            this.value = _data["value"];
+            this.text = _data["text"];
+            this.labels = _data["labels"];
+            this.area = _data["area"];
         }
     }
 
@@ -39,8 +39,9 @@ export class WhySimilarDto {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["code"] = this.code;
-        data["value"] = this.value;
+        data["text"] = this.text;
+        data["labels"] = this.labels;
+        data["area"] = this.area;
         return data;
     }
 }

@@ -12,11 +12,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AccuracyStore } from '../../application/feedback/accuracy.store';
 import { ProjectContextStore } from '../../application/projects/project-context.store';
 import { formatPercent } from '../../domain/common/percent';
-import { isInsufficient } from '../../domain/feedback/accuracy';
+import { isEstimatesInsufficient, isInsufficient } from '../../domain/feedback/accuracy';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
 import { AccuracyMeterComponent } from './accuracy-meter.component';
 
 const numberFormat = new Intl.NumberFormat('uk-UA');
+const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 });
 
 /**
  * "My accuracy": only the numbers of the API's profile of the signed-in user. When there is too
@@ -64,6 +65,26 @@ const numberFormat = new Intl.NumberFormat('uk-UA');
             <app-accuracy-meter [share]="shown.share" [nominalCoverage]="shown.nominalShare" />
           } @else if (store.profile()) {
             <p class="insufficient" role="status">{{ 'accuracy.insufficient' | transloco }}</p>
+          }
+          @if (estimateFigures(); as mine) {
+            <h3 class="subtitle">{{ 'accuracy.estimates.title' | transloco }}</h3>
+            <p class="muted">{{ 'accuracy.estimates.intro' | transloco }}</p>
+            <div class="tiles">
+              <div class="tile">
+                <span class="tile-label">{{ 'accuracy.estimates.count' | transloco }}</span>
+                <span class="tile-value">{{ mine.count }}</span>
+              </div>
+              <div class="tile">
+                <span class="tile-label">{{ 'accuracy.estimates.overrun' | transloco }}</span>
+                <span class="tile-value">{{ mine.overrun }}</span>
+                <span class="tile-note">{{ 'accuracy.estimates.overrunNote' | transloco }}</span>
+              </div>
+              <div class="tile">
+                <span class="tile-label">{{ 'accuracy.estimates.ratio' | transloco }}</span>
+                <span class="tile-value">{{ mine.ratio }}</span>
+                <span class="tile-note">{{ 'accuracy.estimates.ratioNote' | transloco }}</span>
+              </div>
+            </div>
           }
           @if (store.profile()) {
             <p class="own">{{ 'accuracy.own' | transloco }}</p>
@@ -127,6 +148,11 @@ const numberFormat = new Intl.NumberFormat('uk-UA');
       font: var(--mat-sys-headline-small);
     }
 
+    .subtitle {
+      margin: 16px 0 8px;
+      font: var(--mat-sys-title-medium);
+    }
+
     .tile-note {
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-small);
@@ -154,6 +180,23 @@ export class AccuracySectionComponent {
       nominal: formatPercent(nominalCoverage),
       share: withinRangeShare,
       nominalShare: nominalCoverage,
+    };
+  });
+
+  /** The figures of the user's own estimates, or `null`: then there is no figure of them at all. */
+  protected readonly estimateFigures = computed(() => {
+    const profile = this.store.profile();
+    if (profile === null || isEstimatesInsufficient(profile)) {
+      return null;
+    }
+    const { issueCount, overrunShare, medianActualToEstimate } = profile.estimates;
+    if (issueCount === null || overrunShare === null || medianActualToEstimate === null) {
+      return null;
+    }
+    return {
+      count: numberFormat.format(issueCount),
+      overrun: formatPercent(overrunShare),
+      ratio: ratioFormat.format(medianActualToEstimate),
     };
   });
 

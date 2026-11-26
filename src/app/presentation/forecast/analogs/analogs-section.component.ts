@@ -16,8 +16,8 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { RecalcStore } from '../../../application/forecasts/recalc.store';
 import { DurationUnit } from '../../../domain/common/duration';
-import { activeAnalogs, excludedAnalogs, maxWeight } from '../../../domain/forecasts/analog';
-import { Analog, Forecast, WeightHint } from '../../../domain/forecasts/forecast';
+import { activeAnalogs, excludedAnalogs } from '../../../domain/forecasts/analog';
+import { Analog, Forecast } from '../../../domain/forecasts/forecast';
 import {
   AddAnalogDialogComponent,
   AddAnalogDialogData,
@@ -65,7 +65,6 @@ export class AnalogsSectionComponent {
   protected readonly all = this.recalc.analogs;
   protected readonly active = computed(() => activeAnalogs(this.all()));
   protected readonly excluded = computed(() => excludedAnalogs(this.all()));
-  protected readonly widest = computed(() => maxWeight(this.active()));
   protected readonly highlighted = this.recalc.highlighted;
   protected readonly range = computed(() => this.forecast().range);
   /**
@@ -96,10 +95,6 @@ export class AnalogsSectionComponent {
 
   protected restore(analog: Analog): void {
     this.recalc.restore(analog.issueId);
-  }
-
-  protected changeHint(analog: Analog, hint: WeightHint): void {
-    this.recalc.setHint(analog.issueId, hint);
   }
 
   protected async add(): Promise<void> {

@@ -14,6 +14,7 @@ export class EstimationAnalyticsDto {
     minPersons!: number;
     factor!: number;
     groups!: EstimationGroupDto[];
+    systematicUnderestimation!: boolean | undefined;
 
     [key: string]: any;
 
@@ -31,6 +32,7 @@ export class EstimationAnalyticsDto {
                 for (let item of _data["groups"])
                     this.groups!.push(EstimationGroupDto.fromJS(item));
             }
+            this.systematicUnderestimation = _data["systematicUnderestimation"];
         }
     }
 
@@ -55,6 +57,7 @@ export class EstimationAnalyticsDto {
             for (let item of this.groups)
                 data["groups"].push(item ? item.toJSON() : undefined as any);
         }
+        data["systematicUnderestimation"] = this.systematicUnderestimation;
         return data;
     }
 }

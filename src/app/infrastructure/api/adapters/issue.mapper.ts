@@ -1,18 +1,9 @@
-import {
-  IssueDetails,
-  IssueSearchItem,
-  StatusInterval,
-  StatusRole,
-  calendarMinutesBetween,
-} from '../../../domain/forecasts/issue';
-import { IssueDetailsDto, IssueSearchItemDto, IssueTimelineItemDto } from '../generated/api';
+import { TargetSource } from '../../../domain/forecasts/forecast';
+import { IssueDetails, IssueSearchItem } from '../../../domain/forecasts/issue';
+import { IssueDetailsDto, IssueSearchItemDto } from '../generated/api';
+import { oneOf, required } from './mapper-utils';
 
-const STATUS_ROLES: readonly StatusRole[] = ['inWork', 'waiting', 'notCounted'];
-
-/** A role this client does not know is shown as the neutral one ("other"). */
-function roleOf(value: unknown): StatusRole {
-  return STATUS_ROLES.find((role) => role === value) ?? 'notCounted';
-}
+const TARGET_SOURCES: readonly TargetSource[] = ['worklog', 'estimate'];
 
 export function mapSearchItem(dto: IssueSearchItemDto): IssueSearchItem {
   return {
@@ -21,24 +12,9 @@ export function mapSearchItem(dto: IssueSearchItemDto): IssueSearchItem {
     title: dto.title,
     issueType: dto.issueType,
     completedAt: dto.completedAt,
-    activeMinutes: dto.activeMinutes,
+    targetMinutes: dto.targetMinutes,
+    targetSource: required(oneOf(dto.targetSource, TARGET_SOURCES)),
     url: dto.url,
-  };
-}
-
-/**
- * The generator reads the nullable `endAt` as `undefined` when it is empty (the last status of an
- * issue has no end), and as a `Date` otherwise.
- */
-function mapInterval(dto: IssueTimelineItemDto): StatusInterval {
-  const endedAt: unknown = dto.endAt;
-  const end = endedAt instanceof Date ? endedAt : null;
-  return {
-    statusName: dto.statusName,
-    role: roleOf(dto.role),
-    startedAt: dto.startAt,
-    endedAt: end,
-    calendarMinutes: calendarMinutesBetween(dto.startAt, end),
   };
 }
 
@@ -51,10 +27,11 @@ export function mapIssueDetails(dto: IssueDetailsDto): IssueDetails {
     descriptionTruncated: dto.descriptionTruncated,
     originalEstimateMinutes:
       typeof dto.originalEstimateMinutes === 'number' ? dto.originalEstimateMinutes : null,
-    activeMinutes: dto.activeMinutes,
+    timeSpentMinutes: typeof dto.timeSpentMinutes === 'number' ? dto.timeSpentMinutes : null,
+    targetMinutes: dto.targetMinutes,
+    targetSource: required(oneOf(dto.targetSource, TARGET_SOURCES)),
     createdAt: dto.createdAt,
     completedAt: dto.completedAt,
     url: dto.url,
-    timeline: dto.timeline.map(mapInterval),
   };
 }

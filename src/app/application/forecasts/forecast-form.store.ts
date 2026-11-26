@@ -5,9 +5,9 @@ import { Forecast } from '../../domain/forecasts/forecast';
 import { ForecastRequest } from '../../domain/forecasts/forecast-request';
 import { ForecastStore } from './forecast.store';
 
-/** Translation keys of the hints shown while the description lacks something useful. */
+/** Translation keys of the hints shown while the description lacks something that makes issues more alike. */
 export const HINT_NO_COMPONENT = 'forecast.form.hints.noComponent';
-export const HINT_NO_ISSUE_TYPE = 'forecast.form.hints.noIssueType';
+export const HINT_NO_LABEL = 'forecast.form.hints.noLabel';
 
 export interface BuiltRequest {
   /** `null` when a client-side check failed (see `errors`). */
@@ -29,8 +29,6 @@ export class ForecastFormStore {
   readonly issueType = signal<string | null>(null);
   readonly components = signal<readonly string[]>([]);
   readonly labels = signal<readonly string[]>([]);
-  /** 1..10 or `null` (not given). */
-  readonly complexity = signal<number | null>(null);
   /** "My estimate" as typed, in hours; may use a comma. */
   readonly estimateHours = signal('');
 
@@ -46,11 +44,11 @@ export class ForecastFormStore {
   /** Hints about what would make the forecast more precise (not errors). */
   readonly hints = computed<readonly string[]>(() => {
     const hints: string[] = [];
-    if (this.issueType() === null) {
-      hints.push(HINT_NO_ISSUE_TYPE);
-    }
     if (this.components().length === 0) {
       hints.push(HINT_NO_COMPONENT);
+    }
+    if (this.labels().length === 0) {
+      hints.push(HINT_NO_LABEL);
     }
     return hints;
   });
@@ -62,11 +60,15 @@ export class ForecastFormStore {
     if (title.length === 0) {
       errors['title'] = ['required'];
     }
+    const issueType = this.issueType();
+    if (issueType === null) {
+      errors['issueType'] = ['required'];
+    }
     const estimate = parseEstimateHours(this.estimateHours());
     if (estimate.kind === 'invalid') {
       errors['userEstimateMinutes'] = [estimate.code];
     }
-    if (Object.keys(errors).length > 0) {
+    if (issueType === null || Object.keys(errors).length > 0) {
       return { request: null, errors };
     }
     const description = this.description().trim();
@@ -74,10 +76,9 @@ export class ForecastFormStore {
       request: {
         title,
         description: description.length > 0 ? description : null,
-        issueType: this.issueType(),
+        issueType,
         components: this.components(),
         labels: this.labels(),
-        complexity: this.complexity(),
         userEstimateMinutes: estimate.kind === 'ok' ? estimate.minutes : null,
       },
       errors,

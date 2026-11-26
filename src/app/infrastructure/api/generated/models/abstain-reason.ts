@@ -9,6 +9,7 @@
 
 export enum AbstainReason {
     NoHistory = "noHistory",
+    NoSimilar = "noSimilar",
     TooFewIssues = "tooFewIssues",
     SpreadTooLarge = "spreadTooLarge",
 }

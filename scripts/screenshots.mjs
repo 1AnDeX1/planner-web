@@ -2,21 +2,22 @@
 /**
  * Screenshots of the application for the diploma: `npm run screenshots`.
  *
- * Takes 17 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the light theme; with
- * `--dark` the dark one, files get the suffix `-dark`) with stable names:
- *   01-login 02-forecast-form 03-forecast-result 04-analogs 05-exclude-dialog 06-recalc-was-now
- *   07-abstained-small 08-my-forecasts 09-profile-accuracy 09b-profile-accuracy-insufficient
- *   10-trust 11-estimation 11b-estimation-hidden-small 12-wizard-statuses 13-admin-parameters
- *   14-audit 15-status-timeline
+ * Takes 18 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the light theme; with
+ * `--dark` the dark one, files get the suffix `-dark`) with stable, consecutive names:
+ *   01-login 02-forecast-form 03-forecast-result 04-cluster-and-similarity 05-analogs
+ *   06-exclude-dialog 07-recalc-was-now 08-abstained-small 09-my-forecasts 10-profile-accuracy
+ *   11-trust 12-estimation 13-estimation-hidden-small 14-parameters-main 15-parameters-advanced
+ *   16-parameters-text-mode 17-audit 18-profile-accuracy-insufficient
  *
  * Rules (plan F09, section 5):
  *  - only the demo data: signs in as the demo team lead (`lead@demo.local`, the password is read
  *    from the environment variable E2E_PASSWORD and is never printed or written) and uses the
  *    projects DEMO ("Demo Shop") and SMALL ("Small Project"); one more sign-in, at the very end
  *    and in a separate browser context, as the demo developer (`dev@demo.local`) for
- *    `09b-profile-accuracy-insufficient` (a profile that has too few forecasts with a result);
+ *    `18-profile-accuracy-insufficient` (a profile that has too few forecasts with a result);
  *  - nothing destructive: the only thing it creates is two forecasts of the demo user (the
- *    analog actions are local to a forecast); it does not link, delete, import or save settings;
+ *    analog actions are local to a forecast); it does not link, delete, import or save settings,
+ *    and it never switches the text mode (that picture only shows the section);
  *  - before each picture the page is checked: no `NaN`, no error block, no loading placeholder;
  *  - a page that is empty for lack of demo data (the trust page, the analytics, the accuracy) is
  *    still photographed, and the summary at the end says which pictures are empty and why;
@@ -58,20 +59,21 @@ export const SHOT_NAMES = [
   '01-login',
   '02-forecast-form',
   '03-forecast-result',
-  '04-analogs',
-  '05-exclude-dialog',
-  '06-recalc-was-now',
-  '07-abstained-small',
-  '08-my-forecasts',
-  '09-profile-accuracy',
-  '09b-profile-accuracy-insufficient',
-  '10-trust',
-  '11-estimation',
-  '11b-estimation-hidden-small',
-  '12-wizard-statuses',
-  '13-admin-parameters',
-  '14-audit',
-  '15-status-timeline',
+  '04-cluster-and-similarity',
+  '05-analogs',
+  '06-exclude-dialog',
+  '07-recalc-was-now',
+  '08-abstained-small',
+  '09-my-forecasts',
+  '10-profile-accuracy',
+  '11-trust',
+  '12-estimation',
+  '13-estimation-hidden-small',
+  '14-parameters-main',
+  '15-parameters-advanced',
+  '16-parameters-text-mode',
+  '17-audit',
+  '18-profile-accuracy-insufficient',
 ];
 
 /** Parses `--dark` and `--base-url <url>` / `--base-url=<url>`. */
@@ -242,8 +244,13 @@ async function main() {
   const fillForecastForm = async (title, estimateHours) => {
     await page.getByLabel('Заголовок').fill(title);
     await page.getByLabel('Опис').fill('Large reports time out and the export to CSV is slow.');
+    // The type is required; pick the first one that has enough history.
     await page.getByLabel('Тип').click();
-    await page.getByRole('option').nth(1).click();
+    await page
+      .getByRole('option')
+      .filter({ hasNotText: 'замало історії' })
+      .first()
+      .click();
     const components = page.getByRole('combobox', { name: 'Компоненти' });
     await components.fill('export');
     await components.press('Enter');
@@ -291,9 +298,20 @@ async function main() {
       await scrollToTop();
     });
 
-    // 04: the analogs and their chart (the chart loads when the block comes into view).
+    // 04: the group of similar issues the forecast is made from, and how alike the analogs are.
     await shot(
-      '04-analogs',
+      '04-cluster-and-similarity',
+      async () => {
+        await page
+          .getByRole('heading', { name: /Група схожих задач/ })
+          .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      },
+      async () => ((await cards().count()) === 0 ? 'no analogs in the list' : null),
+    );
+
+    // 05: the analogs and their chart (the chart loads when the block comes into view).
+    await shot(
+      '05-analogs',
       async () => {
         await page.locator('.chart-block').scrollIntoViewIfNeeded();
         await page.locator('app-analogs-chart canvas').first().waitFor({ timeout: 30_000 });
@@ -303,39 +321,20 @@ async function main() {
       async () => ((await cards().count()) === 0 ? 'no analogs in the list' : null),
     );
 
-    // 15: the status timeline of one analog (its panel).
-    await shot(
-      '15-status-timeline',
-      async () => {
-        await cards().first().locator('button.title').click();
-        await page.locator('app-analog-panel').waitFor();
-        await page.locator('app-analog-panel app-status-timeline svg').first().waitFor();
-      },
-      async () => null,
-    );
-    await page
-      .getByRole('button', { name: 'Закрити панель' })
-      .click()
-      .catch(() => {});
-    await page
-      .locator('app-analog-panel')
-      .waitFor({ state: 'hidden' })
-      .catch(() => {});
-
-    // 05: the dialog for setting an analog aside (a reason chosen, not confirmed yet).
-    await shot('05-exclude-dialog', async () => {
+    // 06: the dialog for setting an analog aside (a reason chosen, not confirmed yet).
+    await shot('06-exclude-dialog', async () => {
       await cards().first().getByRole('button', { name: 'Не підходить' }).click();
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('radio', { name: 'Аномалія' }).check();
     });
 
-    // 06: "was -> now" after setting analogs aside, one at a time until the range changes.
+    // 07: "was -> now" after setting analogs aside, one at a time until the range changes.
     await shot(
-      '06-recalc-was-now',
+      '07-recalc-was-now',
       async () => {
         const summary = page.locator('.summary');
         const before = await summary.innerText().catch(() => '');
-        // The dialog of 05 is open: confirm it, then go on if the range did not change.
+        // The dialog of 06 is open: confirm it, then go on if the range did not change.
         let step = 0;
         while (step < 5) {
           if (step > 0) {
@@ -363,8 +362,8 @@ async function main() {
       async () => null,
     );
 
-    // 07: a refusal on SMALL.
-    await shot('07-abstained-small', async () => {
+    // 08: a refusal on SMALL.
+    await shot('08-abstained-small', async () => {
       await openInApp('/forecast');
       await page.waitForURL(/\/forecast$/);
       await chooseProject(SMALL_NAME);
@@ -374,9 +373,9 @@ async function main() {
       await page.getByRole('heading', { name: 'Прогноз неможливий' }).waitFor();
     });
 
-    // 08: my forecasts (DEMO).
+    // 09: my forecasts (DEMO).
     await shot(
-      '08-my-forecasts',
+      '09-my-forecasts',
       async () => {
         await chooseProject(DEMO_NAME);
         await page.getByRole('link', { name: 'Мої прогнози' }).click();
@@ -386,9 +385,9 @@ async function main() {
       async () => ((await page.locator('tbody tr').count()) === 0 ? 'the list is empty' : null),
     );
 
-    // 09: the profile, the accuracy section.
+    // 10: the profile, the accuracy section.
     await shot(
-      '09-profile-accuracy',
+      '10-profile-accuracy',
       async () => {
         await page.getByRole('link', { name: 'Профіль' }).click();
         await page
@@ -405,7 +404,7 @@ async function main() {
           : null,
     );
 
-    // 10: "Чи можна довіряти".
+    // 11: "Чи можна довіряти".
     const analyticsEmpty = (label) => async () => {
       if ((await page.locator('mat-tab-nav-panel app-bar-chart').count()) === 0) {
         return `${label}: no chart (no months or groups with enough data, or the section is not for this role)`;
@@ -413,7 +412,7 @@ async function main() {
       return null;
     };
     await shot(
-      '10-trust',
+      '11-trust',
       async () => {
         await page.getByRole('link', { name: 'Аналітика' }).click();
         await page.getByRole('heading', { name: 'Чи можна довіряти прогнозам' }).waitFor();
@@ -431,9 +430,9 @@ async function main() {
       analyticsEmpty('trust'),
     );
 
-    // 11: the estimation tab.
+    // 12: the estimation tab.
     await shot(
-      '11-estimation',
+      '12-estimation',
       async () => {
         await page.getByRole('tab', { name: 'Оцінювання в команді' }).click();
         await page.waitForFunction(
@@ -450,9 +449,9 @@ async function main() {
       analyticsEmpty('estimation'),
     );
 
-    // 11b: the estimation tab of SMALL, where some groups are hidden (read only).
+    // 13: the estimation tab of SMALL, where some groups are hidden (read only).
     await shot(
-      '11b-estimation-hidden-small',
+      '13-estimation-hidden-small',
       async () => {
         await chooseProject(SMALL_NAME);
         await page.waitForFunction(
@@ -477,29 +476,44 @@ async function main() {
     // Back to DEMO for the pictures that follow (the choice lives only in this browser context).
     await chooseProject(DEMO_NAME);
 
-    // 12: the status mapping (the same editor as the wizard step; opening it changes nothing).
+    // 14: the main parameters of the forecast (read only: nothing is typed or saved).
     await shot(
-      '12-wizard-statuses',
-      async () => {
-        await settingsLink('Статуси').click();
-        await page.locator('table.statuses tbody tr').first().waitFor();
-      },
-      async () => null,
-    );
-
-    // 13: the parameters of the forecast (read only).
-    await shot(
-      '13-admin-parameters',
+      '14-parameters-main',
       async () => {
         await settingsLink('Параметри прогнозу').click();
-        await page.locator('li[data-key="k"] input').waitFor();
+        await page.locator('li[data-key="alphaText"] input').waitFor();
+        await scrollToTop();
       },
       async () => null,
     );
 
-    // 14: the journal.
+    // 15: the technical parameters ("Додатково"), the folded panel opened.
     await shot(
-      '14-audit',
+      '15-parameters-advanced',
+      async () => {
+        const panel = page.locator('mat-expansion-panel.advanced');
+        await panel.getByRole('button', { name: /Додатково/ }).click();
+        await page.locator('li[data-key="seed"] input').waitFor();
+        await panel.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      },
+      async () => null,
+    );
+
+    // 16: the section of the text mode. Only looked at: the mode is never switched here (`claude`
+    // would send the texts of the issues to a third party).
+    await shot(
+      '16-parameters-text-mode',
+      async () => {
+        const section = page.locator('section[aria-labelledby="text-title"]');
+        await section.waitFor();
+        await section.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      },
+      async () => null,
+    );
+
+    // 17: the journal.
+    await shot(
+      '17-audit',
       async () => {
         await settingsLink('Журнал змін').click();
         await page.locator('table.entries tbody tr, app-empty-state').first().waitFor();
@@ -510,7 +524,7 @@ async function main() {
           : null,
     );
 
-    // 09b: the accuracy section of the demo developer (too few forecasts with a result).
+    // 18: the accuracy section of the demo developer (too few forecasts with a result).
     // A separate browser context: the lead's session stays untouched and is closed first.
     await context.close();
     const devContext = await newContext();
@@ -526,7 +540,7 @@ async function main() {
     await page.waitForURL(/\/forecast$/, { timeout: 30_000 });
     await page.locator('mat-toolbar').waitFor();
     await shot(
-      '09b-profile-accuracy-insufficient',
+      '18-profile-accuracy-insufficient',
       async () => {
         await page.getByRole('link', { name: 'Профіль' }).click();
         await page

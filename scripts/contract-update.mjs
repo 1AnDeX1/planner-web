@@ -13,6 +13,7 @@ export const DOC_FILES = [
   'api.md',
   'trackers.md',
   'projects-admin.md',
+  'api-changelog.md',
 ];
 
 function copyIfChanged(from, to) {

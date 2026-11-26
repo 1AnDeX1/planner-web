@@ -62,6 +62,19 @@ export class TrustReportComponent {
     };
   });
 
+  /** The backtest on the latest completed issues, or `null` when the API had too little data (no number then). */
+  protected readonly backtest = computed(() => {
+    const coverage = this.report().historicalCoverage;
+    if (coverage.status !== 'ok' || coverage.coverage === null) {
+      return null;
+    }
+    return {
+      percent: formatPercent(coverage.coverage),
+      nominal: formatPercent(coverage.nominal),
+      count: numberFormat.format(coverage.evaluated),
+    };
+  });
+
   /** "N groups are hidden": the count is the API's `hiddenGroupCount`, never a count of rows. */
   protected readonly hiddenNote = computed(() => {
     const count = this.report().hiddenGroupCount;

@@ -1,131 +1,164 @@
-# Forecasting (plan 07: the primitive engine)
+# Forecasting (plan 14: clusters of similar tasks)
 
-How a forecast for a new issue is made, what is stored, and which parts are meant to stay when real mathematics replaces the primitive
-engine. Decisions are in [ADR 0008](adr/0008-simple-forecast-engine.md), tables in [DATABASE.md](DATABASE.md) (4.11, 4.12, 6),
-error codes in [error-codes.md](error-codes.md).
+How a forecast for a new issue is made, what is stored, and what makes it reproducible. The decision and the alternatives are in
+[ADR 0015](adr/0015-cluster-forecast-engine.md) (it replaces [ADR 0008](adr/0008-simple-forecast-engine.md)), the tables in
+[DATABASE.md](DATABASE.md) (4.3.1, 4.7, 4.11, 4.12), the error codes in [error-codes.md](error-codes.md), what leaves the system in
+[privacy.md](privacy.md).
 
-The reference of the engine is `tests/fixtures/simple/simple_engine_ref.py` with its 21 cases in `simple_cases.json`; the C# engine
-(`Planner.Domain/Forecasting`) reproduces every case (integers exactly, `double` within `1e-9`). If this text and the reference ever
-disagree, that is a defect of one of them: it is settled with the author, never fixed silently on one side.
+The reference of the method is `tests/fixtures/cluster/cluster_ref.py`, an independent Python implementation (same method, same random
+generator, no shared code) that writes the 25 scenarios of `cluster_cases.json`; the C# engine reproduces every one (integers exactly,
+`double` within `1e-9`: `ClusterEngineGoldenTests`). If this text and the reference ever disagree, that is a defect of one of them: it is
+settled with the author, never fixed silently on one side. The formulas are numbered as in chapter 6 of the thesis.
 
 ## What a forecast is
 
-The user describes a **new** issue (title, optional description, type, components, labels, complexity 1..10, own estimate). The system
-finds similar **completed** issues of the project, weighs them by similarity and answers with the **active time** (minutes spent really
-working, see [sync.md](sync.md)) as a range **P15 – P50 – P85**, a **confidence** level, the **risk** of exceeding the user's estimate and
-the **analogs** with a short *why similar* for each. The user may exclude an analog, make one count less or more, or add an issue of their own;
-the forecast is recalculated and shows *was → now*. When the history is too thin or too scattered, the answer is a **refusal**
-(`status: "abstained"` with a reason), which is a normal answer, not an error (HTTP `200`/`201`).
+The user describes a **new** issue: title, optional description, **type (required)**, components, labels, own estimate. The system finds the
+**completed issues of the same type**, groups them into **clusters of similar tasks**, places the new issue in the nearest cluster and answers
+with the **percentiles P15 – P50 – P85 of the target times of that cluster**, a **confidence** level, the **risk** of exceeding the user's
+estimate and the **analogs** with the cosines that make them similar. The user may exclude an analog or add an issue of their own; the forecast
+is recalculated and shows *was → now*. When the history is too thin, too far or too scattered, the answer is a **refusal**
+(`status: "abstained"` with a reason): a normal answer, not an error (HTTP `200`/`201`).
+
+The **target time** of an issue is its logged time, else its original estimate ([ADR 0014](adr/0014-target-time-from-worklog.md),
+[sync.md](sync.md)); the method does not know where a number comes from and **does not weight by source**: every analog carries
+`targetSource`, and the answer says how many of its analogs rest on a logged time and how many on an estimate. Story points and the complexity
+mapping are **not used** by the forecast.
 
 ## Pure function
 
 ```
-IForecastEngine.Run(ForecastRequest, HistorySnapshot, ForecastParameters) → ForecastResult
+ClusterModelBuilder.Build(HistorySnapshot, ForecastParameters, asOf, requestedTextMode) → ClusterModel
+IForecastEngine.Run(ForecastRequest, ClusterModel, ForecastParameters)                  → ForecastResult
 ```
 
-No database, no clock, no randomness, no state: the application layer loads the history (`IHistoryProvider`), passes it in and stores the result.
-`SimpleForecastEngine` is thread-safe and the same input always gives the same bits, whatever the order of the issues in the snapshot (the
-ranking key is a total order).
+Both are pure and deterministic: no database, no clock, no `System.Random`, no state, no packages (the architecture tests check it). The only
+randomness is `DeterministicRandom` (SplitMix64), which takes its seed as a constructor argument. The result is a function of the history
+**as of the moment of the forecast**, the parameters and the seed; the order of the issues in the snapshot does not matter (they are put in
+a fixed order first).
 
-Of `ForecastParameters` the primitive engine uses only `k`, `nMin`, `wMax`, `omega.*`, `riskMediumFrom` and `riskHighFrom`; the other keys are
-kept for later. Its own thresholds (`Forecasting:Simple:*`: `MinWeight` 0.05, `HighNEff` 6, `HighMeanSimilarity` 0.6, `MediumNEff` 3,
-`MediumMeanSimilarity` 0.4) are configuration. `engine = "simple"`, `modelVersion = "simple-1.0"`, `nominalCoverage = 0.70` are constants.
+## The data
 
-## Algorithm
+An issue takes part when it is usable (`is_eligible`, not deleted in the tracker, target time at least `minTargetMinutes`) and was completed
+**strictly before `as_of`** (rule 9). Its features come from the snapshot `issue_features` (as it was at creation), never from the current
+fields: type, labels, **area** (the components; for Azure DevOps later, the Area Path in the same field), the words of the summary and the
+description (`Tokenizer`, repeats kept) and, in the mode `claude`, its concepts.
 
-1. **Pool.** Issues of the history completed strictly **before** `asOf`. For each the distance `d` (step 2) is computed; the pool is
-   sorted by `(d ascending, completedAt descending, key by ordinal comparison)`. An empty pool is a refusal `noHistory`.
-2. **Distance (Gower).** Five features in the fixed order *type, labels, components, complexity, text*; each has a dissimilarity `δ ∈ [0,1]`
-   and is **skipped** when it cannot be compared:
+## The vector of an issue (formulas 6.1–6.4)
 
-   | Feature | Available when | `δ` |
-   |---|---|---|
-   | type | both types known | `0` if equal, else `1` |
-   | labels, components | not both sets empty | `1 − |A∩B| / |A∪B|` |
-   | complexity | both known | `|c₁ − c₂| / 9` |
-   | text | both token sets non-empty | `1 − |T₁∩T₂| / |T₁∪T₂|` (Jaccard over **distinct** tokens) |
+Three blocks, each of unit length (an empty block is the zero vector):
 
-   `d = Σ ωₘ·δₘ / Σ ωₘ` over the available features with `ωₘ > 0`; no feature available gives `d = 1`. The contribution of a feature
-   is `ωₘ·δₘ / Σ ωₘ` (they add up to `d`; `null` for a skipped feature). `similarity = 1 − d`. The operations are done in exactly this order.
-3. **Cut by count.** `active` is the pool without the issues the user excluded. `usableIssueCount = |active|`. If `|active| < nMin`:
-   refusal `tooFewIssues`, with the 5 nearest issues of `active`. Excluding too much therefore ends in a refusal.
-4. **Selection.** `selected` = first `k` of `active` ∪ issues of `active` that the user forced (exclusion wins over forcing; unknown ids are ignored).
-   `shown` = first `k` of the **whole** pool ∪ `selected`, in pool order, so excluded analogs stay visible (with weight 0) and the next issue moves up.
-5. **Weights.** For `i ∈ selected`: `rawᵢ = max(1 − dᵢ, minWeight) · f(hintᵢ)`, `f(less) = 0.5`, `f(normal) = 1`, `f(more) = 2`;
-   `ŵᵢ = rawᵢ / Σ raw`; effective number of analogs `n_eff = (Σ raw)² / Σ raw²`. Others have weight 0.
-6. **Quantiles.** Weighted, at **mid-cumulative positions**: the times `tᵢ` of the selected issues are sorted by `(t, rank)`;
-   `cⱼ = Σ_{l<j} ŵₗ + ŵⱼ/2`; for `q ∈ {0.15, 0.50, 0.85}` the value is `t₀` for `q ≤ c₀`, `t_last` for `q ≥ c_last`, else the linear
-   interpolation between the two neighbours. Rounding is half away from zero (floor and fraction, not `Math.Round`); `P ≥ 1`;
-   monotonic: `p15 = min(p15, p50)`, `p85 = max(p85, p50)`.
-7. **Spread.** `p85 / max(p15, 1) > wMax` is a refusal `spreadTooLarge` (with the 5 nearest of `active`).
-   The order of refusals: `noHistory` → `tooFewIssues` → `spreadTooLarge`.
-8. **Confidence.** `meanSim = Σ ŵᵢ·(1 − dᵢ)`. `high` if `n_eff ≥ HighNEff` and `meanSim ≥ HighMeanSimilarity`; else `medium` if
-   `n_eff ≥ MediumNEff` and `meanSim ≥ MediumMeanSimilarity`; else `low`.
-9. **Risk** (only with the user's estimate): `P(T > est) = Σ ŵᵢ·g(tᵢ)`, `g = 1` for `tᵢ > est`, `0.5` for `tᵢ = est`, else `0`;
-   `low` below `riskMediumFrom`, `medium` below `riskHighFrom`, else `high`. The sum is clamped to `[0, 1]`: the normalized weights add up
-   to 1 only within rounding, and a probability of 1.0000000000000002 would break the range checks of the table (the clamped value differs
-   from the reference by less than its tolerance of 1e-9).
-10. **Why similar**, for each shown analog, in this order: `sameType`; `sharedComponent` per common component (sorted, `value`);
-    `sharedLabel` likewise; `similarComplexity` (`value` = the analog's complexity) if both known and `|Δ| ≤ 1`; `sharedTerms` if at least
-    2 common tokens (`value` = up to 5 of them, sorted, joined with `,`).
+1. **Text.** For the mode `words`, the weight of a word is `(1 + ln f) · (ln((N + 1) / (df + 1)) + 1)`, `f` the frequency in the issue, `N` the
+   number of usable issues of the model (all types), `df` the number of them with the word; words the model has not seen are dropped.
+2. **Labels:** binary presence.
+3. **Area:** binary presence of the **path prefixes**: `A\B\C` gives {`A`, `A\B`, `A\B\C`}; a flat Jira component has one prefix. So the cosine of
+   `Planner\Backend\API` and `Planner\Backend\БД` is 2/3 and that of `Planner\Frontend\Звіти` and the first is 1/3.
 
-### Worked example (`ok_typical`)
+`z = (√αT·x₁, √αL·x₂, √αA·x₃) / ‖…‖`. With three blocks present on both sides and weights that add up to 1 the dot product of two such vectors is
+`αT·cos₁ + αL·cos₂ + αA·cos₃`; an empty block takes no part and the others are rescaled. Vocabularies are sorted (ordinal), vectors sparse.
 
-Request: `story`, component `export`, label `csv`, complexity 5, tokens `{csv, export, files, large, report}`, estimate 300 min.
-History: 42 issues in three themes (export, auth, billing), `k = 10`, `nMin = 20`, default `ω = (type 1, labels 1, components 1, complexity 1, text 2)`.
+## Clusters (formulas 6.5–6.8), for every type separately
 
-*Distance of `P-007`* (story, `export`, `csv`, complexity 4, tokens `csv export files large report w06`): type `0`, labels `0`, components `0`,
-complexity `|5 − 4| / 9 = 0.1111`, text `1 − 5/6 = 0.1667`. `num = 0 + 0 + 0 + 0.1111 + 2·0.1667 = 0.4444`, `den = 1+1+1+1+2 = 6`,
-`d = 0.0741`, `similarity = 0.9259`; contributions `type 0, labels 0, components 0, complexity 0.0185, text 0.0556`.
-The ten nearest (`P-007`, `P-003`, `P-011`, `P-005`, `P-008`, `P-013`, `P-009`, `P-014`, `P-002`, `P-012`) have `d` from 0.0741 to 0.1971.
+Let `Nθ` be the number of issues of the type with a non-zero vector (issues with a zero vector are in the model but in no cluster).
 
-*Weights.* `raw = 1 − d` for each (0.9259 … 0.8029), `Σ raw = 8.4114`, `n_eff = 9.9710`, `ŵ` from 0.0955 to 0.1101.
+- `Nθ < nCl`: one cluster.
+- Otherwise **spherical k-means** (the centre is the normalized sum of the cluster, an issue goes to the centre with the largest `z·μ`, ties to the
+  smaller index, `J = Σ(1 − z·μ)`), seeded by **k-means++ in its cosine form**; an empty cluster takes the issue farthest from its own centre;
+  at most 50 iterations, stop when the partition does not change. `J` never grows between iterations (a test hook: `ObjectiveTrace`).
+- The number of clusters is `K* = argmax` of the **mean silhouette** (distance `1 − s`) over `2 ≤ K ≤ ⌊√(Nθ/2)⌋`, chosen on a deterministic sample of
+  at most 1 000 issues of the type (ties to the smaller K); the final clustering with `K*` runs on all the issues of the type.
 
-*Quantiles.* Times sorted by `(t, rank)`: 306 (`P-011`), 306 (`P-002`), 324 (`P-003`), 324 (`P-012`), 342, 360, 360, 396, 414, 432 with
-mid-cumulative positions `c` = 0.0512, 0.1503, 0.2532, 0.3560, 0.4521, 0.5501, 0.6475, 0.7504, 0.8543, 0.9516.
-`q = 0.15` is between `c₀`, `c₁` where both times are 306 → 306. `q = 0.50` lies between `c₄ = 0.4521` (342) and `c₅ = 0.5501` (360):
-`342 + (0.50 − 0.4521)/(0.5501 − 0.4521) · 18 = 350.80` → 351. `q = 0.85` lies between `c₇ = 0.7504` (396) and `c₈ = 0.8543` (414):
-413.25 → 413. **P15 / P50 / P85 = 306 / 351 / 413**, spread `413 / 306 = 1.35 ≤ 20`: no refusal.
+Every use of randomness has its own seed derived from the project's `seed`, the type and the purpose, so that the model of one type does not
+depend on the others.
 
-*Confidence.* `meanSim = 0.8436`, `n_eff = 9.97 ≥ 6` → **high**.
-*Risk.* All ten analogs took more than 300 minutes, so `P(T > 300) ≈ 1.0` → level **high**.
+## The forecast (formulas 6.9–6.14)
+
+1. **The type is a hard filter.** No usable completed issue of the type → refusal `noHistory`.
+2. The vector `z₀` of the new issue (the idf comes from the model). Zero vector, or no cluster → `noSimilar`.
+3. The nearest cluster, `s₁ = max z₀·μ`, the second value `s₂`. `s₁ < sMin` → `noSimilar`. `s₁ − s₂ < epsBorder` → the analogs are the union of the two
+   clusters (`merged`).
+4. `A` = the cluster **minus the excluded plus the added by hand** (an added issue must be of the same type and completed before `as_of`). `n = |A|`;
+   `n < nMin` → `tooFewIssues`, with the five nearest issues of the type.
+5. Percentiles of the sorted times by linear interpolation (`h = (n − 1)·q + 1`), `q ∈ {0.15, 0.5, 0.85}`; rounded half away from zero, at least
+   1 minute, `P15 ≤ P50 ≤ P85`.
+6. `P85 / P15 > wMax` → `spreadTooLarge`.
+7. **Confidence:** `High` for `n ≥ trustHighN` and `P85/P15 ≤ trustHighRatio`; `Medium` for `n ≥ trustMediumN` and `P85/P15 ≤ trustMediumRatio`; else `Low`.
+8. **Risk** of exceeding the user's estimate `e`: `ρ = |{y > e}| / n` (strictly greater; a tie is not an overrun), `Low` below `riskMediumFrom`, `Medium` below
+   `riskHighFrom`, else `High`.
+9. **What is shown:** up to `analogsShown` issues of `A` by cosine (ties: newer, then key, then id); the excluded ones that would have been among them
+   are shown with a flag; the added ones are always shown. Each has `similarity` (the cosine) and `whySimilar {text, labels, area}`.
+
+`nominalCoverage` of the range is 0.70 (a property of the method, not a parameter). Engine `cluster`, version `cluster-1.0`.
+
+## Parameters (docs/DATABASE.md 4.3.1)
+
+| Key | Default | Bounds |
+|---|---|---|
+| `alphaText`, `alphaLabels`, `alphaArea` | 0.6; 0.2; 0.2 | [0, 1], sum 1 (±1e-6) |
+| `nMin` | 5 | 3..500 |
+| `sMin` | 0.2 | 0..1 |
+| `wMax` | 10 | 2..1000 |
+| `epsBorder` | 0.05 | 0..0.5 |
+| `nCl` | 10 | 4..1000 |
+| `analogsShown` | 10 | 1..50 |
+| `riskMediumFrom`, `riskHighFrom` | 0.3; 0.6 | (0, 1), medium below high |
+| `trustHighN`, `trustHighRatio` | 15; 3 | 1..1000; 1..100 |
+| `trustMediumN`, `trustMediumRatio` | 8; 5 | the same |
+| `textMode` | `words` | `words`, `claude` |
+| `seed` | 42 | integer, `\|seed\| ≤ 2⁵³ − 1` |
+| `kMinGroup` | 5 | 3..20 (the privacy threshold of the analytics, not a parameter of the method) |
+
+## Two ways to compare text
+
+`words` (the default) uses the words of the issue. `claude` asks a language model for up to eight normalized concepts per issue
+(`authentication`, `payment`, `excel export`) and runs the same TF-IDF, cosine and clustering over the concepts. Claude has no embeddings API, so
+the concepts are what it gives; the choice is made per project (`PATCH forecast-parameters`, `textMode`), is available only when the server has a
+key, and sends the title and the description of the issues to a third party: [privacy.md](privacy.md).
+
+- The concepts of the history are extracted in the background (`ExtractConceptsJob`, after a successful sync and when the mode is switched on) and kept in
+  `issue_features.concepts`. The model is built from concepts only when **at least 95 %** of the usable issues have them; otherwise the whole forecast
+  falls back to words (`textMode.fallbackReason: indexIncomplete`).
+- A new issue gets its concepts from one synchronous request; they are stored with the forecast (`prediction.concepts`) and a recalculation uses them
+  without asking again. When the request fails the forecast is made by words with the reason (`noKey`, `apiUnavailable`, `invalidResponse`).
+- **The spaces are never mixed**: the vector of the new issue and the model are in the same one, and the engine refuses a request that is not.
+
+## The model is cached
+
+The model is built **in the background** (see below) or, when the job has not got there first, **lazily** by the first forecast after a change of `project.index_version`, and kept (`CachedForecastModelProvider`), keyed by
+`(project, index version, the parameters the model depends on, text mode)`; concurrent forecasts wait for one build; a newer version evicts the
+older models of its project. A cached model holds the whole history, so it serves only moments **after** the newest completed issue; a
+recalculation of an old forecast builds a model of its own (that is how it keeps its moment). The log has the time of a build, the number of issues
+and the number of clusters per type (never the content of an issue).
+
+### The background build
+
+`BuildForecastModelJob` (Hangfire, no retries) builds the model for the project's **current** parameters and leaves it in the cache, so that the first forecast after a change
+does not wait for the build. It is queued (`IForecastModelWarmer`, after the commit) when a **sync run succeeds**, after the **extraction of concepts** has raised the index version,
+and after **any change of the parameters** (every change raises the index version, so the cached model is no longer the one a forecast needs; a change of a parameter the model does
+not read, such as `epsBorder`, still costs a build, because the key holds the version). It is idempotent (a model that is cached is a hit), it never blocks a sync (it is queued after
+the run is committed and a failure to queue is only logged), and a failure is logged with the type of the exception, never with the content of an issue. In the mode `claude` it also
+builds the model of words, which a forecast falls back to. **Single flight:** a forecast and the job that ask for the same model share one build (the provider keeps one task per key).
+**The lazy build stays as the fallback:** a forecast that comes before the job is done, or after the job failed, builds the model itself, as it always could.
+
+### What the build costs, and what was done about it
+
+Measured by phases on synthetic histories ([perf.md](perf.md)): the vocabulary and idf, the vectors of every issue, the choice of K (k-means and a silhouette for every K on a sample of at
+most 1000 issues of the type, up to `√(n/2)` values of K) and the final clustering of the whole type. The choice of K was the largest part. Optimisations that **change no number**
+(the checksum of every cluster, centre and silhouette is the same bit by bit, and the golden scenarios of the Python reference pass): the runs for the different K are made in parallel (every K
+has its own generator derived from the seed, the type and K, and the choice goes through the scores in the order of K); the vectors are made in parallel; the similarity matrix of the sample and
+the k-means++ seeding lay the seed out densely once; the assignment step is split between threads for long lists and takes the centres one after the other over a block of points; the hot loops are
+compiled optimized at once (`AggressiveOptimization`), which matters for a build that runs once in a fresh process. Parallelism uses the thread pool, so a build takes the cores of the machine for its
+duration.
 
 ## What is stored
 
-`planner.prediction` holds the input, the result (`status`, `abstainReason`, `p15/50/85`, `source`, `confidence`, risk, `effectiveAnalogCount`,
-`usableIssueCount`), `engine`, `modelVersion`, a **snapshot of the forecast parameters** with its hash, `asOf`, `indexVersion` and, after a
-recalculation, `previous_result` (*was → now*); `planner.prediction_analog` holds every analog **including excluded ones** (with a snapshot
-of their time, estimate and completion date, so the display does not change when the history is recomputed) and, for a refusal, up to 5
-`nearest` issues. Columns for later plans (`z`, `breakdown`, `calibrated`, the link to an issue of the tracker and the actual time)
-exist and stay empty.
+The forecast stores its input, its result, the **parameter snapshot with its hash**, the model version, the index version, the text mode used (and why
+not the requested one), the concepts of the new issue, the cluster (`size`, `similarity`, `merged`) and the analogs with their times, sources and
+cosines. The cluster model itself is **not** stored: it is a deterministic function of what is stored, so it can be rebuilt. Forecasts of the earlier
+engine (`engine = simple`) stay readable, with the new fields empty.
 
-A forecast is private to its author: not even a team lead reads it (`forecast.not_found`).
+## Known limits
 
-## Recalculation
-
-`POST …/forecasts/{id}/recalculate` carries the **complete** state of the user's actions (`excluded`, `weightHints`, `forced`,
-`userEstimateMinutes`); a missing field is an empty list. It uses the **stored `asOf` and the stored parameter snapshot** together with the
-**current** history, so that a team lead changing the parameters afterwards does not distort *was → now*: the difference between two revisions
-comes only from the user's actions and from the history that was updated. `forced` ids that are not in the history (`not_found`) or were
-completed at or after `asOf` (`completed_after_as_of`) are rejected; unknown ids in `excluded` and `weightHints` are ignored.
-The exclusion `reason` is written like every enumeration of the API, in camelCase: `otherTechnology`, `anomaly`, `tooOld`, `other`
-(the database keeps `other_technology`, `too_old`); the snake_case spelling is `validation.failed` (`excluded: ["invalid"]`).
-Known limitation: when a recalculation ends in a refusal the user's actions are **not** stored (only the `nearest` issues are); the client keeps
-its own state and may cancel an exclusion by sending the full state again.
-
-## History cache
-
-`IHistoryProvider` returns an immutable snapshot of the usable history of a project (eligible, not deleted in the tracker, ordered by
-completion), cached by `(projectId, index_version)` (`Forecasting:HistoryCache:SlidingMinutes`, 30). The version is read **before** the
-data, so a stale key can at worst hold newer data. Concurrent requests for one key share one load; loading a new version evicts the old one.
-The snapshot holds the features of the snapshot table (`issue_features`: type, labels, components, complexity, **distinct** tokens), never the
-current fields of the issue, and the filter `completedAt < asOf` is applied in memory, so one snapshot serves both "now" and a walk-forward
-evaluation.
-
-## The stable contract and what replaces it
-
-Stays: `IForecastEngine`, the shape of `ForecastResult` (already has `z`, `breakdown`, `calibration`), `ForecastDto`, the tables and the
-endpoints. Real mathematics (a later plan) adds new engines and the values `combined` / `methodA` of `source`, takes calibration as an
-optional fourth parameter of `Run` (default `null`, so three-argument calls keep working) and fills `z`, `breakdown` and `calibration`.
-It replaces: the Jaccard over distinct tokens (by weighted TF-IDF), the weights `max(1 − d, minWeight)` (by kernels), the weighted quantiles
-(by a model with a calibrated interval), the thresholds of confidence (by credibility). The primitive engine stays as a fallback and a baseline.
+- The model of the type is rebuilt for the whole history after every import (a few seconds at most for ten thousand issues, [perf.md](perf.md)).
+- Clusters are hard: an issue on the border is handled by the merge rule, not by soft membership.
+- An issue of a type with fewer than `nMin` usable issues never gets a forecast; types are never merged.
+- The seed makes a model reproducible; a different seed may cluster a type differently when its groups are not well separated.

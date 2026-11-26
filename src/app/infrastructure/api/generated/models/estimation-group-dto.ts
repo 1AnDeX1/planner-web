@@ -15,6 +15,8 @@ export class EstimationGroupDto {
     personCount!: number | undefined;
     medianActualToEstimate!: number | undefined;
     withinFactorShare!: number | undefined;
+    overrunShare!: number | undefined;
+    systematicUnderestimation!: boolean | undefined;
 
     [key: string]: any;
 
@@ -31,6 +33,8 @@ export class EstimationGroupDto {
             this.personCount = _data["personCount"];
             this.medianActualToEstimate = _data["medianActualToEstimate"];
             this.withinFactorShare = _data["withinFactorShare"];
+            this.overrunShare = _data["overrunShare"];
+            this.systematicUnderestimation = _data["systematicUnderestimation"];
         }
     }
 
@@ -54,6 +58,8 @@ export class EstimationGroupDto {
         data["personCount"] = this.personCount;
         data["medianActualToEstimate"] = this.medianActualToEstimate;
         data["withinFactorShare"] = this.withinFactorShare;
+        data["overrunShare"] = this.overrunShare;
+        data["systematicUnderestimation"] = this.systematicUnderestimation;
         return data;
     }
 }

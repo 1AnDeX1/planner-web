@@ -34,6 +34,7 @@ interface EstimationRow {
   readonly issues: string;
   readonly people: string;
   readonly lowData: boolean;
+  readonly underestimated: boolean;
 }
 
 /**
@@ -60,6 +61,9 @@ export class EstimationReportComponent {
   /** There is at least one hidden group: say so (without a number). */
   protected readonly anyHidden = computed(() => this.report().groups.some((group) => group.hidden));
 
+  protected readonly teamUnderestimates = computed(
+    () => this.report().systematicUnderestimation === true,
+  );
   protected readonly overlaps = computed(() => this.report().groupBy === 'component');
 
   /** The bars of the chart: the shown groups that have a share (the same rule as the option). */
@@ -87,6 +91,7 @@ export class EstimationReportComponent {
           issues: '',
           people: '',
           lowData: false,
+          underestimated: false,
         };
       }
       return {
@@ -98,6 +103,7 @@ export class EstimationReportComponent {
         issues: group.issueCount === null ? '' : numberFormat.format(group.issueCount),
         people: group.personCount === null ? '' : numberFormat.format(group.personCount),
         lowData: group.lowData,
+        underestimated: group.systematicUnderestimation,
       };
     }),
   );

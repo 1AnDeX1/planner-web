@@ -73,8 +73,8 @@ export class AddAnalogDialogComponent {
       item,
       inList: this.existing().has(item.issueId),
       completed: formatDate(item.completedAt),
-      activeTime: this.durations.format(
-        item.activeMinutes,
+      targetTime: this.durations.format(
+        item.targetMinutes,
         this.data.unit,
         this.data.workdayMinutes,
       ),

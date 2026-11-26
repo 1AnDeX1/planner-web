@@ -26,6 +26,7 @@ const FALLBACK_RETRY_SECONDS = 60;
 
 @Component({
   selector: 'app-login-page',
+<<<<<<< Updated upstream
   imports: [
     MatButton,
     MatCard,
@@ -38,6 +39,9 @@ const FALLBACK_RETRY_SECONDS = 60;
     RouterLink,
     TranslocoPipe,
   ],
+=======
+  imports: [MatIcon, ReactiveFormsModule, RetryCountdownComponent, RouterLink, TranslocoPipe],
+>>>>>>> Stashed changes
   templateUrl: './login.page.html',
   styleUrl: '../auth-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -27,26 +27,22 @@
     <dl class="times">
       <div class="time">
         <dt>
-          <app-term-tooltip term="activeTime">{{
-            'analogs.panel.activeTime' | transloco
+          <app-term-tooltip term="targetTime">{{
+            'analogs.panel.targetTime' | transloco
           }}</app-term-tooltip>
         </dt>
-        <dd>{{ activeTime() }}</dd>
+        <dd>{{ targetTime() }} ({{ sourceText() }})</dd>
       </div>
+      @if (spent(); as spentText) {
+        <div class="time">
+          <dt>{{ 'analogs.panel.spent' | transloco }}</dt>
+          <dd>{{ spentText }}</dd>
+        </div>
+      }
       @if (estimate(); as estimateText) {
         <div class="time">
           <dt>{{ 'analogs.panel.estimate' | transloco }}</dt>
           <dd>{{ estimateText }}</dd>
-        </div>
-      }
-      @if (calendar(); as calendarText) {
-        <div class="time">
-          <dt>
-            <app-term-tooltip term="calendarDuration">{{
-              'analogs.panel.calendar' | transloco
-            }}</app-term-tooltip>
-          </dt>
-          <dd>{{ calendarText }}</dd>
         </div>
       }
       <div class="time">
@@ -69,11 +65,6 @@
           <p class="muted">{{ 'analogs.panel.truncated' | transloco }}</p>
         }
       }
-    </section>
-
-    <section class="section">
-      <h3>{{ 'analogs.panel.statuses' | transloco }}</h3>
-      <app-status-timeline [intervals]="issue.timeline" />
     </section>
   } @else if (failure(); as error) {
     <app-error-state [error]="error" (retry)="retry()" />

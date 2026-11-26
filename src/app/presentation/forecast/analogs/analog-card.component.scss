@@ -130,33 +130,29 @@
   font: var(--mat-sys-label-medium);
 }
 
-.weight-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.weight-label {
+.source {
+  margin-inline-start: 6px;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-medium);
 }
 
-.weight-bar {
-  display: inline-block;
-  flex: 1;
-  max-width: 240px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container-highest);
-  overflow: hidden;
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
 }
 
-.weight-fill {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--mat-sys-primary);
-  transition: width 0.3s ease;
+.why-part {
+  display: flex;
+  gap: 6px;
+}
+
+.why-part dt,
+.why-part dd {
+  margin: 0;
 }
 
 .actions,
@@ -173,8 +169,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .weight-fill {
+  .card {
     transition: none;
   }
 }

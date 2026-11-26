@@ -7,9 +7,8 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
-import { ContributionDto } from '../models/contribution-dto';
 import { ExclusionReason2 } from '../models/exclusion-reason2';
-import { WeightHint } from '../models/weight-hint';
+import { TargetSource } from '../models/target-source';
 import { WhySimilarDto } from '../models/why-similar-dto';
 
 export class AnalogDto {
@@ -19,19 +18,16 @@ export class AnalogDto {
     url!: string;
     issueType!: string | undefined;
     rank!: number;
-    distance!: number;
     similarity!: number;
-    weight!: number;
-    activeMinutes!: number;
+    targetMinutes!: number;
+    targetSource!: TargetSource;
     originalEstimateMinutes!: number | undefined;
     completedAt!: Date;
     excluded!: boolean;
     exclusionReason!: ExclusionReason2 | undefined;
     exclusionNote!: string | undefined;
     addedManually!: boolean;
-    hint!: WeightHint;
-    whySimilar!: WhySimilarDto[];
-    contribution!: ContributionDto | undefined;
+    whySimilar!: WhySimilarDto | undefined;
 
     [key: string]: any;
 
@@ -47,23 +43,16 @@ export class AnalogDto {
             this.url = _data["url"];
             this.issueType = _data["issueType"];
             this.rank = _data["rank"];
-            this.distance = _data["distance"];
             this.similarity = _data["similarity"];
-            this.weight = _data["weight"];
-            this.activeMinutes = _data["activeMinutes"];
+            this.targetMinutes = _data["targetMinutes"];
+            this.targetSource = _data["targetSource"];
             this.originalEstimateMinutes = _data["originalEstimateMinutes"];
             this.completedAt = _data["completedAt"] ? new Date(_data["completedAt"].toString()) : undefined as any;
             this.excluded = _data["excluded"];
             this.exclusionReason = _data["exclusionReason"];
             this.exclusionNote = _data["exclusionNote"];
             this.addedManually = _data["addedManually"];
-            this.hint = _data["hint"];
-            if (Array.isArray(_data["whySimilar"])) {
-                this.whySimilar = [] as any;
-                for (let item of _data["whySimilar"])
-                    this.whySimilar!.push(WhySimilarDto.fromJS(item));
-            }
-            this.contribution = _data["contribution"] ? ContributionDto.fromJS(_data["contribution"]) : undefined as any;
+            this.whySimilar = _data["whySimilar"] ? WhySimilarDto.fromJS(_data["whySimilar"]) : undefined as any;
         }
     }
 
@@ -86,23 +75,16 @@ export class AnalogDto {
         data["url"] = this.url;
         data["issueType"] = this.issueType;
         data["rank"] = this.rank;
-        data["distance"] = this.distance;
         data["similarity"] = this.similarity;
-        data["weight"] = this.weight;
-        data["activeMinutes"] = this.activeMinutes;
+        data["targetMinutes"] = this.targetMinutes;
+        data["targetSource"] = this.targetSource;
         data["originalEstimateMinutes"] = this.originalEstimateMinutes;
         data["completedAt"] = this.completedAt ? this.completedAt.toISOString() : undefined as any;
         data["excluded"] = this.excluded;
         data["exclusionReason"] = this.exclusionReason;
         data["exclusionNote"] = this.exclusionNote;
         data["addedManually"] = this.addedManually;
-        data["hint"] = this.hint;
-        if (Array.isArray(this.whySimilar)) {
-            data["whySimilar"] = [];
-            for (let item of this.whySimilar)
-                data["whySimilar"].push(item ? item.toJSON() : undefined as any);
-        }
-        data["contribution"] = this.contribution ? this.contribution.toJSON() : undefined as any;
+        data["whySimilar"] = this.whySimilar ? this.whySimilar.toJSON() : undefined as any;
         return data;
     }
 }

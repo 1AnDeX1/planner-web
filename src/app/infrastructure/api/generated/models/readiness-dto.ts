@@ -8,11 +8,13 @@
 // ReSharper disable InconsistentNaming
 
 import { ReadinessLevel } from '../models/readiness-level';
+import { SourceCountsDto } from '../models/source-counts-dto';
 
 export class ReadinessDto {
     level!: ReadinessLevel;
     eligibleCount!: number;
     nMin!: number;
+    targetSources!: SourceCountsDto;
 
     [key: string]: any;
 
@@ -25,6 +27,7 @@ export class ReadinessDto {
             this.level = _data["level"];
             this.eligibleCount = _data["eligibleCount"];
             this.nMin = _data["nMin"];
+            this.targetSources = _data["targetSources"] ? SourceCountsDto.fromJS(_data["targetSources"]) : new SourceCountsDto();
         }
     }
 
@@ -44,6 +47,7 @@ export class ReadinessDto {
         data["level"] = this.level;
         data["eligibleCount"] = this.eligibleCount;
         data["nMin"] = this.nMin;
+        data["targetSources"] = this.targetSources ? this.targetSources.toJSON() : undefined as any;
         return data;
     }
 }

@@ -1,12 +1,11 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AppError, asAppError } from '../../domain/common/app-error';
 import { DurationUnit, FALLBACK_WORKDAY_MINUTES } from '../../domain/common/duration';
 import { Forecast } from '../../domain/forecasts/forecast';
 import { ForecastRequest } from '../../domain/forecasts/forecast-request';
 import { resetOnUserChange } from '../auth/reset-on-user-change';
 import { SessionStore } from '../auth/session.store';
-import { ProjectCalendarPort } from '../projects/project-calendar.port';
-import { CalendarChanges } from '../projects/calendar-changes';
+import { ProjectWorkdayPort } from '../projects/project-workday.port';
 import { ForecastsPort } from './forecasts.port';
 import { UnitPreferenceStore } from './unit-preference.store';
 
@@ -29,12 +28,12 @@ const FALLBACK_WORKDAY: Workday = { minutes: FALLBACK_WORKDAY_MINUTES, approxima
 @Injectable({ providedIn: 'root' })
 export class ForecastStore {
   private readonly port = inject(ForecastsPort);
-  private readonly calendar = inject(ProjectCalendarPort);
+  private readonly workdayPort = inject(ProjectWorkdayPort);
   private readonly preference = inject(UnitPreferenceStore);
   private readonly workdays = new Map<string, Workday>();
   private requestCounter = 0;
   private workdayCounter = 0;
-  /** The project whose working day was asked for last (asked again after a calendar change). */
+  /** The project whose working day was asked for last. */
   private workdayProjectId: string | null = null;
 
   private readonly currentState = signal<Forecast | null>(null);
@@ -50,22 +49,6 @@ export class ForecastStore {
 
   constructor() {
     resetOnUserChange(inject(SessionStore), () => this.reset());
-    // A saved calendar changes the length of a working day: forget what was cached and ask again.
-    const calendarChanges = inject(CalendarChanges);
-    let seenVersion = calendarChanges.version();
-    effect(() => {
-      const version = calendarChanges.version();
-      untracked(() => {
-        if (version === seenVersion) {
-          return;
-        }
-        seenVersion = version;
-        this.workdays.clear();
-        if (this.workdayProjectId !== null) {
-          void this.loadWorkday(this.workdayProjectId);
-        }
-      });
-    });
   }
 
   setUnit(unit: DurationUnit): void {
@@ -159,7 +142,7 @@ export class ForecastStore {
     const requestId = ++this.workdayCounter;
     this.workdayState.set(FALLBACK_WORKDAY);
     try {
-      const minutes = await this.calendar.getWorkdayMinutes(projectId);
+      const minutes = await this.workdayPort.getWorkdayMinutes(projectId);
       if (requestId !== this.workdayCounter || !(minutes > 0)) {
         return;
       }

@@ -9,15 +9,15 @@ export type Term =
   | 'p50'
   | 'p85'
   | 'confidence'
-  | 'activeTime'
-  | 'effectiveAnalogs'
-  | 'calendarDuration'
+  | 'targetTime'
+  | 'similarity'
+  | 'cluster'
+  | 'risk'
   | 'coverage'
   | 'actualToP50'
   | 'actualToEstimate'
   | 'withinFactor'
-  | 'hiddenGroups'
-  | 'inactiveParameter';
+  | 'hiddenGroups';
 
 /**
  * A term with a "what is this?" button next to it. The explanation opens on hover and on keyboard

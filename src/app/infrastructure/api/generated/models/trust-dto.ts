@@ -7,6 +7,7 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
+import { HistoricalCoverageDto } from '../models/historical-coverage-dto';
 import { TrustGroupDto } from '../models/trust-group-dto';
 import { TrustMonthDto } from '../models/trust-month-dto';
 
@@ -18,6 +19,7 @@ export class TrustDto {
     overallExcludesHiddenGroups!: boolean;
     hiddenGroupCount!: number;
     months!: TrustMonthDto[];
+    historicalCoverage!: HistoricalCoverageDto;
 
     [key: string]: any;
 
@@ -38,6 +40,7 @@ export class TrustDto {
                 for (let item of _data["months"])
                     this.months!.push(TrustMonthDto.fromJS(item));
             }
+            this.historicalCoverage = _data["historicalCoverage"] ? HistoricalCoverageDto.fromJS(_data["historicalCoverage"]) : new HistoricalCoverageDto();
         }
     }
 
@@ -65,6 +68,7 @@ export class TrustDto {
             for (let item of this.months)
                 data["months"].push(item ? item.toJSON() : undefined as any);
         }
+        data["historicalCoverage"] = this.historicalCoverage ? this.historicalCoverage.toJSON() : undefined as any;
         return data;
     }
 }

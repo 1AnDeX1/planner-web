@@ -8,11 +8,9 @@
 // ReSharper disable InconsistentNaming
 
 import { CapabilitiesDto } from '../models/capabilities-dto';
-import { ComplexityMappingDto } from '../models/complexity-mapping-dto';
 import { ForecastParametersDto } from '../models/forecast-parameters-dto';
 import { ReadinessDto } from '../models/readiness-dto';
 import { TrackerType } from '../models/tracker-type';
-import { WorkCalendarDto } from '../models/work-calendar-dto';
 
 export class ProjectDto {
     id!: string;
@@ -21,11 +19,8 @@ export class ProjectDto {
     externalKey!: string;
     trackerType!: TrackerType;
     workDayMinutes!: number;
-    workCalendar!: WorkCalendarDto;
-    mappingVersion!: number;
     readiness!: ReadinessDto;
     forecastParameters!: ForecastParametersDto;
-    complexityMapping!: ComplexityMappingDto;
     capabilities!: CapabilitiesDto;
 
     [key: string]: any;
@@ -42,11 +37,8 @@ export class ProjectDto {
             this.externalKey = _data["externalKey"];
             this.trackerType = _data["trackerType"];
             this.workDayMinutes = _data["workDayMinutes"];
-            this.workCalendar = _data["workCalendar"] ? WorkCalendarDto.fromJS(_data["workCalendar"]) : new WorkCalendarDto();
-            this.mappingVersion = _data["mappingVersion"];
             this.readiness = _data["readiness"] ? ReadinessDto.fromJS(_data["readiness"]) : new ReadinessDto();
             this.forecastParameters = _data["forecastParameters"] ? ForecastParametersDto.fromJS(_data["forecastParameters"]) : new ForecastParametersDto();
-            this.complexityMapping = _data["complexityMapping"] ? ComplexityMappingDto.fromJS(_data["complexityMapping"]) : new ComplexityMappingDto();
             this.capabilities = _data["capabilities"] ? CapabilitiesDto.fromJS(_data["capabilities"]) : new CapabilitiesDto();
         }
     }
@@ -70,11 +62,8 @@ export class ProjectDto {
         data["externalKey"] = this.externalKey;
         data["trackerType"] = this.trackerType;
         data["workDayMinutes"] = this.workDayMinutes;
-        data["workCalendar"] = this.workCalendar ? this.workCalendar.toJSON() : undefined as any;
-        data["mappingVersion"] = this.mappingVersion;
         data["readiness"] = this.readiness ? this.readiness.toJSON() : undefined as any;
         data["forecastParameters"] = this.forecastParameters ? this.forecastParameters.toJSON() : undefined as any;
-        data["complexityMapping"] = this.complexityMapping ? this.complexityMapping.toJSON() : undefined as any;
         data["capabilities"] = this.capabilities ? this.capabilities.toJSON() : undefined as any;
         return data;
     }

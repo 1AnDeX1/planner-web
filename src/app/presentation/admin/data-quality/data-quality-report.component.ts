@@ -89,15 +89,15 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
             </table>
           }
 
-          @if (report.unconfirmedStatuses.length > 0) {
-            <h2>{{ 'dataQuality.unconfirmed.title' | transloco }}</h2>
-            <p class="caption">{{ 'dataQuality.unconfirmed.text' | transloco }}</p>
+          @if (report.targetSources.length > 0) {
+            <h2>{{ 'dataQuality.sources.title' | transloco }}</h2>
+            <p class="caption">{{ 'dataQuality.sources.text' | transloco }}</p>
             <ul class="list">
-              @for (status of report.unconfirmedStatuses; track status.statusId) {
+              @for (item of report.targetSources; track item.source) {
                 <li>
                   {{
-                    'dataQuality.unconfirmed.item'
-                      | transloco: { name: status.name, count: status.issueCount }
+                    'dataQuality.sources.item.' + item.source
+                      | transloco: { completed: item.completedCount, eligible: item.eligibleCount }
                   }}
                 </li>
               }

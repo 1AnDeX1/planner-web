@@ -244,25 +244,7 @@
     </ng-template>
   </mat-step>
 
-  <!-- 5. Statuses -->
-  <mat-step [completed]="wizard.done().statuses">
-    <ng-template matStepLabel>{{ 'wizard.step.statuses' | transloco }}</ng-template>
-    <ng-template matStepContent>
-      <app-status-mapping-editor (retry)="reloadStatuses()" />
-      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
-    </ng-template>
-  </mat-step>
-
-  <!-- 6. Calendar -->
-  <mat-step [completed]="wizard.done().calendar">
-    <ng-template matStepLabel>{{ 'wizard.step.calendar' | transloco }}</ng-template>
-    <ng-template matStepContent>
-      <app-calendar-form (retry)="reloadCalendar()" />
-      <ng-container *ngTemplateOutlet="navigation; context: { first: false }" />
-    </ng-template>
-  </mat-step>
-
-  <!-- 7. Import -->
+  <!-- 5. Import -->
   <mat-step [completed]="wizard.done().import">
     <ng-template matStepLabel>{{ 'wizard.step.import' | transloco }}</ng-template>
     <ng-template matStepContent>
@@ -271,7 +253,7 @@
     </ng-template>
   </mat-step>
 
-  <!-- 8. Readiness -->
+  <!-- 6. Readiness -->
   <mat-step [completed]="false">
     <ng-template matStepLabel>{{ 'wizard.step.ready' | transloco }}</ng-template>
     <ng-template matStepContent>
@@ -282,7 +264,7 @@
         </button>
         <a mat-flat-button routerLink="/forecast">{{ 'wizard.toForecast' | transloco }}</a>
         @if (wizard.project(); as project) {
-          <a mat-stroked-button [routerLink]="['/admin', 'projects', project.id, 'statuses']">
+          <a mat-stroked-button [routerLink]="['/admin', 'projects', project.id, 'parameters']">
             {{ 'wizard.toSettings' | transloco }}
           </a>
         }

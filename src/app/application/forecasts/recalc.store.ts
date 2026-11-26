@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AppError, asAppError } from '../../domain/common/app-error';
 import { applyRecalcState } from '../../domain/forecasts/analog';
-import { Analog, ExclusionReason, Forecast, WeightHint } from '../../domain/forecasts/forecast';
+import { Analog, ExclusionReason, Forecast } from '../../domain/forecasts/forecast';
 import {
   ForecastDiff,
   ForecastSnapshot,
@@ -18,7 +18,6 @@ import {
   recalcStateEquals,
   restoreAnalog,
   setEstimate,
-  setHint,
 } from '../../domain/forecasts/recalc-state';
 import { ForecastStore } from './forecast.store';
 import { ForecastsPort } from './forecasts.port';
@@ -124,10 +123,6 @@ export class RecalcStore {
 
   restore(issueId: string): void {
     this.act(restoreAnalog(this.stateSignal(), issueId), issueId);
-  }
-
-  setHint(issueId: string, hint: WeightHint): void {
-    this.act(setHint(this.stateSignal(), issueId, hint), issueId);
   }
 
   addForced(issueId: string): void {

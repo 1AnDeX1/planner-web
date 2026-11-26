@@ -44,8 +44,11 @@
 
   <dl class="facts">
     <div class="fact">
-      <dt>{{ 'analogs.activeTime' | transloco }}</dt>
-      <dd>{{ activeTime() }}</dd>
+      <dt>{{ 'analogs.targetTime' | transloco }}</dt>
+      <dd>
+        {{ targetTime() }}
+        <span class="source">{{ sourceText() }}</span>
+      </dd>
     </div>
     @if (estimate(); as estimateText) {
       <div class="fact">
@@ -58,14 +61,6 @@
     </div>
   </dl>
 
-  @if (chips().length > 0) {
-    <ul class="chips">
-      @for (chip of chips(); track $index) {
-        <li class="chip">{{ chip }}</li>
-      }
-    </ul>
-  }
-
   @if (analog().excluded) {
     <div class="excluded-row">
       @if (reasonText(); as reason) {
@@ -77,29 +72,17 @@
       </button>
     </div>
   } @else {
-    <div class="weight-row">
-      <span class="weight-label">{{ 'analogs.weightLabel' | transloco }}</span>
-      <span
-        class="weight-bar"
-        role="img"
-        [attr.aria-label]="'analogs.weightBar' | transloco: { percent: weightText() }"
-      >
-        <span class="weight-fill" [style.width.%]="weightPercent()"></span>
-      </span>
-    </div>
-    <div class="actions">
-      <mat-button-toggle-group
-        class="hints"
-        [value]="analog().hint"
-        [attr.aria-label]="'analogs.hints.label' | transloco: { key: analog().key }"
-        (change)="hintChange.emit($event.value)"
-      >
-        @for (hint of hints; track hint) {
-          <mat-button-toggle [value]="hint">{{
-            'analogs.hints.' + hint | transloco
-          }}</mat-button-toggle>
+    @if (breakdown(); as parts) {
+      <dl class="why" [attr.aria-label]="'analogs.why.label' | transloco">
+        @for (part of parts; track part.key) {
+          <div class="why-part">
+            <dt>{{ 'analogs.why.' + part.key | transloco }}</dt>
+            <dd>{{ part.percent }}</dd>
+          </div>
         }
-      </mat-button-toggle-group>
+      </dl>
+    }
+    <div class="actions">
       <button mat-stroked-button type="button" class="exclude" (click)="exclude.emit()">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">block</mat-icon>
         {{ 'analogs.exclude' | transloco }}

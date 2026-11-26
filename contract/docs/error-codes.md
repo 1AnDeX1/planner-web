@@ -29,6 +29,7 @@ Codes are stable and have the form `<area>.<reason>` (snake_case). Add every new
 | `tracker.unavailable` | ExternalService | 502 | The tracker did not answer (5xx, timeout, network) or no adapter for the connection's tracker is registered. |
 | `tracker.bad_response` | ExternalService | 502 | The tracker answered with something that cannot be used. |
 | `connection.credentials_unreadable` | Conflict | 409 | The stored credentials of a tracker connection cannot be decrypted: the Data Protection keys that encrypted them are gone (a lost `/keys` volume, a restore without the key ring). Returned by the calls that need the tracker (`GET /connections/{id}/projects`, `POST /projects`, the tracker calls of forecasts and links); for `POST /connections/{id}/test` it is the `errorCode` of the body (`ok: false`, nothing recorded); an import ends `failed` with it. **The owner sends the credentials again** (`PUT /connections/{id}/credentials`); nothing else is lost ([operations.md](operations.md)). |
+| `project.text_mode_unavailable` | Validation | 400 | `PATCH /projects/{id}/forecast-parameters` with `textMode: "claude"` while the server has no key for the concept service (`Anthropic__ApiKey`): the mode cannot work, so it is not switched on. The field error is `textMode: ["unavailable"]`. Going back to `words` is always possible. |
 | `rate.limited` | (middleware) | 429 | A rate limit was exceeded (see [operations.md](operations.md)). The `Retry-After` header says in how many seconds to try again. Not a use-case error: it is answered before any use case runs. |
 | `request.too_large` | (middleware) | 413 | The request body is larger than the endpoint accepts (1024 KB; 256 KB for creating and recalculating a forecast). Answered before the body is read. |
 | `common.concurrency_conflict` | Conflict | 409 | Someone else changed the same project or connection after it was read; reload and retry. |
@@ -67,49 +68,42 @@ make the client end the user's session (see [ADR 0006](adr/0006-tracker-port.md)
 
 | Code | Meaning |
 |---|---|
-| `required` | The field is missing, null or empty (for a forecast: `title`). |
+| `required` | The field is missing, null or empty (for a forecast: `title` and `issueType`). |
 | `too_long` | The value exceeds the maximum length (email 254, password 128, display name 100; forecast `title` 300, `description` 20 000, `issueType` 100; `note` of an excluded analog 500; search `q` 100). |
 | `invalid_format` | The value is not of the expected form (for example not an email address, or a value of the wrong JSON type). |
 | `password_too_short` | The password has fewer than 10 characters. |
-| `out_of_range` | A number is outside its allowed range (for example `pageSize` above 100; forecast `complexity` 1..10, `userEstimateMinutes` 1..600 000; search `limit` 1..20). |
+| `out_of_range` | A number is outside its allowed range (for example `pageSize` above 100; forecast `userEstimateMinutes` 1..600 000; search `limit` 1..20). |
 | `not_available` | `trackerType`: no adapter for that tracker is available in this deployment (Azure DevOps, the demo tracker when disabled). |
 | `must_be_https` | `baseUrl`: a Jira address must use `https`. |
 | `host_not_allowed` | `baseUrl`: the host is not under an allowed suffix (`Trackers:Jira:AllowedHostSuffixes`). |
 | `unsupported_auth_mode` | `authMode`: not usable with that tracker (only `apiToken` is implemented; `none` is for the demo tracker). |
-| `invalid` | `kind` of `POST /projects/{id}/sync`: not `full`, `incremental` or `recompute`. In a recalculation: an exclusion `reason` that is not `otherTechnology`, `anomaly`, `tooOld` or `other` (camelCase only: `other_technology` is rejected), or a weight `hint` that is not `less`, `normal` or `more` (the field is `excluded` or `weightHints`). `role` of a member: not `developer` or `teamLead` (camelCase only). `rules` of the complexity mapping: a range whose `from` is above its `to`, or a rule with a missing part. A forecast parameter (the field is its key, for example `k` or `omega.text`) whose value has the wrong type (not a whole number where one is expected, `null` where it is not allowed, a non-object `omega`). `action` of `GET /projects/{id}/audit`: not one of the actions the journal shows. |
+| `invalid` | `kind` of `POST /projects/{id}/sync`: not `full`, `incremental` or `recompute`. In a recalculation: an exclusion `reason` that is not `otherTechnology`, `anomaly`, `tooOld` or `other` (camelCase only: `other_technology` is rejected), (the field is `excluded`). `role` of a member: not `developer` or `teamLead` (camelCase only). `rules` of the complexity mapping: a range whose `from` is above its `to`, or a rule with a missing part. A forecast parameter (the field is its key, for example `nMin` or `textMode`) whose value has the wrong type (not a whole number where one is expected, `null`, a `textMode` that is not exactly `words` or `claude`). `action` of `GET /projects/{id}/audit`: not one of the actions the journal shows. |
 | `full_required` | `kind` of `POST /projects/{id}/sync`: an incremental import needs a completed full import first. |
 | `not_applicable` | `credentials`: the connection has no credentials to replace. |
 | `not_found` | `externalProjectId`: the tracker has no project with that id. `forced` of a recalculation: the issue is not in the usable history of the project. |
-| `unknown_status` | `statuses`: a status id does not belong to the project. |
-| `no_in_work_status` | `statuses`: the change would leave the project without any status that counts as work (`inWork`). |
-| `duplicate_status` | `statuses`: the same status appears twice in one request. |
-| `invalid_time_zone` | `timeZone`: not an IANA time zone known to the server. |
-| `invalid_work_days` | `workDays`: a day outside 1 (Monday) .. 7 (Sunday). |
-| `invalid_work_hours` | `workHours`: an interval that is not `HH:mm`, or whose start is not before its end (an interval cannot end at 24:00). |
-| `overlap` | `workHours`: two intervals overlap. `rules` of the complexity mapping: two ranges share a story-point value (the ends are included). |
-| `invalid_holiday` | `holidays`: not a `yyyy-MM-dd` date between 1970 and 2100. |
-| `too_many` | A list has more items than allowed (`components`, `labels`: 20; `excluded`, `weightHints`, `forced`: 200; `rules` of the complexity mapping: 50). |
+| `overlap` | `rules` of the complexity mapping: two ranges share a story-point value (the ends are included). |
+| `too_many` | A list has more items than allowed (`components`, `labels`: 20; `excluded`, `forced`: 200; `rules` of the complexity mapping: 50). |
 | `item_too_long` | `components`, `labels`: an item is longer than 100 characters. |
-| `duplicate` | `excluded`, `weightHints`, `forced`: the same issue appears twice in one request. |
+| `duplicate` | `excluded`, `forced`: the same issue appears twice in one request. |
 | `too_short` | `q` of `GET /projects/{id}/issues/search` has fewer than 2 characters. |
 | `completed_after_as_of` | `forced`: the issue was completed at or after the moment of the forecast (`asOf`); a forecast never looks at the future. |
-| `unknown` | `PATCH /projects/{id}/forecast-parameters`: the key is not a forecast parameter (the field is the key as sent, for a nested one `omega.<key>`). Keys are case-sensitive camelCase. |
-| `must_be_less_than_high` | `trustMediumFrom` or `riskMediumFrom`: not below `trustHighFrom` / `riskHighFrom`. Reported on the `…MediumFrom` field, also when only the high one was in the request. |
-| `must_not_exceed_window` | `calibrationMin`: above `calibrationWindow` (the stored one when the request does not change it). |
+| `unknown` | `PATCH /projects/{id}/forecast-parameters`: the key is not a forecast parameter (the field is the key as sent). Keys are case-sensitive camelCase; the keys of the earlier engine (`k`, `tauDays`, `omega`, …) are unknown. |
+| `must_be_less_than_high` | `riskMediumFrom`: not below `riskHighFrom`. Reported on `riskMediumFrom`, also when only the high one was in the request. |
+| `must_sum_to_one` | `alphaText`: the three weights `alphaText`, `alphaLabels`, `alphaArea` do not add up to 1 (within 1e-6; the stored ones count for what the request does not change). Reported on `alphaText` once the weights are individually valid. |
 | `mismatch` | `confirmKey` of `DELETE /projects/{id}`: not the tracker key of the project (case does not matter). |
 
-Validators set them with `.WithErrorCode(...)`; the codes of the working calendar come from the domain's `WorkCalendar.TryCreate`.
+Validators set them with `.WithErrorCode(...)`.
 Codes the domain reports for later plans (`invalid`) are listed here when an endpoint first returns them.
 
 Fields of the administration endpoints (plan 09), see [projects-admin.md](projects-admin.md): `email` (`required`, `invalid_format`, `too_long` ≤ 254)
 and `role` (`required`, `invalid`) of the members; `rules` of the complexity mapping (`required` for a missing or empty list, `too_many`,
 `invalid`, `out_of_range` for a level outside 1..10 or a negative `from`, `overlap`; the codes are all reported on the field `rules`, not on
-the rule); the key of a forecast parameter (`unknown`, `invalid`, `out_of_range`, `must_be_less_than_high`, `must_not_exceed_window`; all the
+the rule); the key of a forecast parameter (`unknown`, `invalid`, `out_of_range`, `must_be_less_than_high`, `must_sum_to_one`; all the
 problems of one request come together); `action`, `page`, `pageSize` of the journal; `confirmKey` (`required`, `mismatch`) of the deletion.
 
 Fields of the forecast endpoints (plan 07) that carry field errors: `title`, `description`, `issueType`, `components`, `labels`,
-`complexity`, `userEstimateMinutes` (creating and recalculating a forecast), `excluded`, `weightHints`, `forced` (recalculating), `q` and
-`limit` (searching issues). A refusal to forecast (`tooFewIssues`, `spreadTooLarge`, `noHistory`) is **not** an error: it is a `200`/`201`
+`userEstimateMinutes` (creating and recalculating a forecast), `excluded`, `forced` (recalculating), `q` and
+`limit` (searching issues). A refusal to forecast (`noHistory`, `noSimilar`, `tooFewIssues`, `spreadTooLarge`) is **not** an error: it is a `200`/`201`
 answer with `status: "abstained"`.
 
 Fields of the feedback and analytics endpoints (plan 10), see [analytics.md](analytics.md) and [privacy.md](privacy.md):

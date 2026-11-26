@@ -35,14 +35,11 @@ interface SettingsLink {
   readonly labelKey: string;
 }
 
-/** Sections of "Project settings": F05 built the first four, F08 builds the rest (their links lead to a stub page until then). */
+/** Sections of "Project settings": of the project of the address. */
 const SETTINGS_LINKS: readonly SettingsLink[] = [
-  { segment: 'statuses', labelKey: 'shell.nav.settings.statuses' },
-  { segment: 'calendar', labelKey: 'shell.nav.settings.calendar' },
   { segment: 'data-quality', labelKey: 'shell.nav.settings.dataQuality' },
   { segment: 'sync', labelKey: 'shell.nav.settings.sync' },
   { segment: 'members', labelKey: 'shell.nav.settings.members' },
-  { segment: 'complexity', labelKey: 'shell.nav.settings.complexity' },
   { segment: 'parameters', labelKey: 'shell.nav.settings.parameters' },
   { segment: 'audit', labelKey: 'shell.nav.settings.audit' },
   { segment: 'settings', labelKey: 'shell.nav.settings.project' },

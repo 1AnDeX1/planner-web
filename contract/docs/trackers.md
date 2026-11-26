@@ -6,7 +6,7 @@ Planner reads task history from an issue tracker. Everything that is specific to
 
 | Adapter | Project | Status |
 |---|---|---|
-| Demo tracker (`fake`) | `Planner.Infrastructure.Trackers.Fake` | projects and statuses (plan 03); completed issues with history (plan 05, [fake-dataset.md](fake-dataset.md)) |
+| Demo tracker (`fake`) | `Planner.Infrastructure.Trackers.Fake` | projects (plan 03); completed issues (plan 05, reworked by plan 13, [fake-dataset.md](fake-dataset.md)) |
 | Jira Cloud (`jira`) | `Planner.Infrastructure.Trackers.Jira` | all methods of the port, read only, API token (plan 08, [below](#jira-plan-08), [jira-smoke.md](jira-smoke.md)); **not yet run against a live site** |
 | Azure DevOps (`azureDevOps`) | — | later (L4); `GET /meta` reports it as `available: false` |
 
@@ -19,7 +19,6 @@ TrackerType Type { get; }
 TrackerCapabilities Capabilities { get; }
 Task<Result<ConnectionCheck>>               TestConnectionAsync(ConnectionInfo c, CancellationToken ct);
 Task<Result<IReadOnlyList<TrackerProject>>> ListProjectsAsync(ConnectionInfo c, CancellationToken ct);
-Task<Result<IReadOnlyList<TrackerStatus>>>  ListStatusesAsync(ConnectionInfo c, string projectKey, CancellationToken ct);
 Task<Result<TrackerIdPage>>                 ListCompletedIssueIdsAsync(ConnectionInfo c, string projectKey,
                                                 DateTimeOffset? updatedSince, string? pageToken, CancellationToken ct);
 Task<Result<IReadOnlyList<TrackerIssue>>>   GetIssuesWithHistoryAsync(ConnectionInfo c, string projectKey,
@@ -31,21 +30,26 @@ Uri BuildIssueUrl(ConnectionInfo c, string projectKey, string issueKey);
 
 ### Reading issues
 
-- `ListCompletedIssueIdsAsync` returns the ids of the issues whose **current** status has the `Done` category and whose `UpdatedAt` is not before
+There is no method that lists statuses: since plan 13 ([ADR 0014](adr/0014-target-time-from-worklog.md)) Planner does not follow statuses, and the only
+thing it asks of a tracker about progress is the done flag.
+
+- `ListCompletedIssueIdsAsync` returns the ids of the issues that are **done** (for Jira the status category `done`) and whose `UpdatedAt` is not before
   `updatedSince` (when given), in the stable order `(UpdatedAt, ExternalId)` (ids compared as ordinal strings). A page holds at most
   `Capabilities.MaxPageSize` ids; `TrackerIdPage.NextPageToken` is opaque to the caller and `null` on the last page. An unknown project is `tracker.not_found`.
 - `GetIssuesWithHistoryAsync` returns only the issues that exist (a missing id is skipped), in no particular order, completed and not completed alike
   (the import asks for open ones to notice a reopening). Any number of ids is accepted; the adapter splits them into batches itself.
 
-`TrackerIssue` (`Application/Abstractions/Trackers/Models`) is the normalized issue: current fields (`Summary`, `Components`, `Labels` ...), the creation
-`Snapshot` with its `SnapshotQuality`, the `InitialStatus`, `InitialAssigneeId`, `InitialStoryPoints`, the accounts of bots (`BotAccountIds`) and the whole
-history as `Changes`. The rules of `Changes` (checked by the contract tests, relied on by the import):
+`TrackerIssue` (`Application/Abstractions/Trackers/Models`) is the normalized issue: current fields (`Summary`, `Components`, `Labels` ...), `IsDone` and
+`CompletedAt` (the tracker's own completion date: the resolution date, else the date the status category became done, **never the last update**;
+a date earlier than `CreatedAt` is not given and `CompletionBeforeCreated` says so), the **two fields about time**, `OriginalEstimateMinutes` and
+`TimeSpentMinutes` (the *total* logged time, nothing by author), the creation `Snapshot` with its `SnapshotQuality`, `InitialAssigneeId`,
+`InitialStoryPoints` (`null` when the history cannot be read: the current value is never taken for it), the accounts of bots (`BotAccountIds`) and the
+history of the followed fields as `Changes`. There are no statuses in the model and no entry of a worklog. The rules of `Changes` (checked by the
+contract tests, relied on by the import):
 
 - Chronological order (ascending `At`, UTC); nothing before `CreatedAt`.
-- `Field` is a normalized name (`TrackerFields`): `status`, `assignee`, `storyPoints`, `summary`, `description`, `labels`, `components`, `issueType`,
-  `priority`, `resolution`. `FieldId` is the tracker's raw id of the field (the same as `Field` for `fake`).
-- `status`: `FromId`/`ToId` are the ids of the statuses, `From`/`To` their names. The chain is consistent: the first `FromId` is `InitialStatus.ExternalId`,
-  then `FromId[i] = ToId[i-1]`, and the last `ToId` is `CurrentStatus.ExternalId` (an issue without status changes is still in its initial status).
+- `Field` is a normalized name (`TrackerFields`): `assignee`, `storyPoints`, `summary`, `description`, `labels`, `components`, `issueType`.
+  `FieldId` is the tracker's raw id of the field (the same as `Field` for `fake`). Changes of a status, a priority or a resolution are not reported.
 - `assignee`: `ToId` is an account id, or `null` for "unassigned"; `storyPoints`: `To` is a number in the invariant culture, or `null`.
 - List fields (`labels`, `components`): `From`/`To` hold the values separated by commas (used by an adapter to rebuild the creation snapshot).
 - No names or emails of people: only `AuthorId` / `ToId` (opaque account ids).
@@ -131,7 +135,6 @@ snapshot, bulk history, no sprints or links, pages of 100.
 |---|---|
 | `TestConnectionAsync` | `GET /myself` (authentication; of the answer only the time zone is kept, in memory), `GET /serverInfo` (`serverTitle` is the site name), `GET {site}/_edge/tenant_info` (unauthenticated, the `cloudId`; **not** in the public API reference, a failure only leaves the id empty) |
 | `ListProjectsAsync` | `GET /project/search?startAt=&maxResults=50` until `isLast` or an empty page |
-| `ListStatusesAsync` | `GET /project/{key}/statuses`: the statuses of all issue types united by id, in the order of first appearance; `new`, `indeterminate`, `done` are to do, in progress, done, anything else unknown |
 | `ListCompletedIssueIdsAsync` | `POST /search/jql` with `project = "KEY" AND statusCategory = Done [AND updated >= "…"] ORDER BY updated ASC, key ASC`; the token of Jira is the page token; at most 100 per page |
 | `GetIssuesWithHistoryAsync` | `POST /issue/bulkfetch` in batches of `IssueBatchSize`, then `POST /changelog/bulkfetch` (never `expand=changelog`), the mapping of 8.5–8.8 of the plan |
 | `GetIssueByKeyAsync` | the same with `issueIdsOrKeys: [key]`; a key that now belongs to another project is `Ok(null)` |
@@ -143,15 +146,20 @@ project that does not exist is only a JQL error). The mapping of failures is the
 `X-Seraph-LoginReason: AUTHENTICATION_DENIED` is `credentials_rejected`; `408` and every `5xx` are `unavailable`; any other status is `bad_response`.
 An error never carries the body of the answer.
 
-**What is read and what is not.** The current state of an issue comes from `bulkfetch`, its history from `changelog/bulkfetch` for
-ten fields (`status`, `assignee`, `summary`, `description`, `labels`, `components`, `issuetype`, `priority`, `resolution` and the Story Points field, found on
-the site by its name `Story point estimate` or `Story Points`, or given as `Trackers:Jira:StoryPointsFieldId`). Of the people fields only `assignee`
+**What is read and what is not (plan 13).** The current state of an issue comes from `bulkfetch`, with the two fields about time, `timespent`
+(the total logged time in seconds, turned into minutes: half away from zero, 29 s is 0 and 30 s is 1) and `timeoriginalestimate`, and the two dates
+of completion, `resolutiondate` and `statuscategorychangedate` (the date is the first of them that is not earlier than the creation; `updated` is never
+used). The status itself is read only for its category (`done` or not). **No worklog is read**: no `/worklog` path and no `worklog` or `aggregate*` field
+is ever requested (a worklog entry names the person who logged it; an architecture test checks the source of the adapter). The history comes from
+`changelog/bulkfetch` for six fields (`assignee`, `summary`, `description`, `labels`, `components`, `issuetype`) and the Story Points field, found on
+the site by its name `Story point estimate` or `Story Points`, or given as `Trackers:Jira:StoryPointsFieldId`. Of the people fields only `assignee`
 is requested, and only its `accountId` and `accountType` are read (the type only to tell a bot, `app`, from a person: a flag, not stored; the assignee since creation of an issue that has no assignee change in its history, because Jira does not log
 an assignment made at creation; with assignee changes the first one's `from` is the initial assignee and the field is ignored: D11 in
 [jira-smoke.md](jira-smoke.md)); `creator` and `reporter` are not requested. The display name and e-mail address of an author or an assignee, and the names Jira writes into
 an assignee change, are never read. Persons exist in the model only as account ids. The state of an issue at its creation is rebuilt backwards from the current one and checked forwards
 (`SnapshotQuality`: `Reliable` without edits, `Reconstructed` when the check agrees, `Inconsistent` when the history contradicts the issue, `Unknown`
-when the history cannot be read or the status chain has a gap); the description is never part of the check.
+when the history cannot be read); the description is never part of the check. Story points at creation are rebuilt from the changes of the field
+the same way; when the history cannot be read the adapter gives none (`InitialStoryPoints = null`) rather than the current value.
 
 **Resilience.** One named `HttpClient` with a retry (4 attempts at most) for `429`, `502`, `503`, `504` and network failures, a timeout per attempt
 (`RequestTimeoutSeconds`), the pause `Retry-After` names (at most 60 s) else 0.5 s, 1 s, 2 s with jitter (30 s at most), and at most
@@ -172,9 +180,8 @@ registered only when `Trackers:EnableFake` is `true` (Development and the compos
 `StandardFakeDataSource`); tests give it small sources of their own.
 
 - Projects: `10001` / `DEMO` / "Demo Shop" (700 completed + 15 open issues) and `10002` / `SMALL` / "Small Project" (15 + 3).
-- Statuses of every project (ids `1`-`6`, positions `1`-`6`): `To Do` (to do), `In Progress`, `Code Review`, `QA`, `Blocked` (all in
-  progress) and `Done` (done). The suggested roles are `In Progress` = in work; `Code Review`, `QA`, `Blocked` = waiting; `To Do`, `Done` = not counted.
-  The historical status `7` / `In Testing` appears in the history of some issues but is not listed.
+- No statuses and no workflow: an issue is done or not, with a completion date, a logged time (`TimeSpentMinutes`) and an estimate (see
+  [fake-dataset.md](fake-dataset.md) for how many issues have which).
 - `ListCompletedIssueIdsAsync` pages of 100 (`MaxPageSize`); the token is the Base64 of the offset. A token the adapter did not issue gives `tracker.bad_response`.
 - `BuildIssueUrl` gives `{baseUrl}/browse/{issueKey}`.
 - `GetIssueByKeyAsync` looks in the issues of the project (open and completed), the key compared without regard to case; another project's key,
@@ -183,14 +190,6 @@ registered only when `Trackers:EnableFake` is `true` (Development and the compos
   "Andrii Shevchenko", "Maryna Tkachenko", "Dmytro Lysenko") and the bot `bot-automation` ("Automation", `IsBot`). The match is a substring of the
   name or of the account id, the result is in the order of the roster. The names exist only here: the issue data carries account ids, so a test
   can tell that a name never reaches an answer or a log.
-
-### Suggested status roles
-
-`StatusRoleSuggester` proposes how a status counts towards active time; the stored role stays `auto` until a team lead confirms it.
-Categories `toDo`, `done` and `unknown` are `notCounted`. For `inProgress` the name (case-insensitive) decides: a word that
-**starts** with `block`, `wait`, `hold`, `pending`, `review`, `qa` or `test`, or with `очіку`, `блок`, `ревʼю`, `рев'ю`, `ревью`, `тест`
-(the Ukrainian ones with an optional prefix `за`) makes it `waiting`; anything else is `inWork`. The match is anchored at the start of a
-word: `Latest`, `Contest` and `Розблоковано` do not match, `Заблоковано` and `Заблокований` do.
 
 ### Scenario hosts
 
@@ -205,5 +204,4 @@ The host of the connection's address selects a failure; every call of the adapte
 | `ratelimited.fake.local` | `tracker.rate_limited` (HTTP 502) |
 | `flaky.fake.local` | the **second** `GetIssuesWithHistoryAsync` call of the adapter instance gives `tracker.unavailable` (HTTP 502); every other call works. `ResetScenarios()` resets the count |
 
-The first four apply to every method, the new ones included. An unknown project key gives `tracker.not_found` in `ListStatusesAsync`,
-`ListCompletedIssueIdsAsync` and `GetIssuesWithHistoryAsync`.
+The first four apply to every method, the new ones included. An unknown project key gives `tracker.not_found` in `ListCompletedIssueIdsAsync`, `GetIssuesWithHistoryAsync` and `GetIssueByKeyAsync`.

@@ -13,6 +13,8 @@ export interface ShownEstimationGroup extends GroupStat {
   readonly medianActualToEstimate: number | null;
   /** The share of issues whose actual time is within the factor of the estimate, 0..1. */
   readonly withinFactorShare: number | null;
+  /** The team often takes longer than estimated in this group (the API's verdict). */
+  readonly systematicUnderestimation: boolean;
 }
 
 export type EstimationGroup = ShownEstimationGroup | HiddenGroup;
@@ -27,6 +29,9 @@ export interface EstimationReport {
   /** "Close to the estimate" means within this factor, e.g. 1.5. */
   readonly factor: number;
   readonly groups: readonly EstimationGroup[];
+  /** The same verdict for the whole team; 
+ull when the team is too small to say. */
+  readonly systematicUnderestimation: boolean | null;
 }
 
 export function isEstimationEmpty(report: EstimationReport): boolean {

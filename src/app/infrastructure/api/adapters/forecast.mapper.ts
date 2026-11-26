@@ -1,33 +1,40 @@
 import { AppError, CLIENT_UNEXPECTED } from '../../../domain/common/app-error';
 import {
   AbstainReason,
+  ActualStatus,
+  ActualUnavailableReason,
   Analog,
-  AnalogContribution,
   Confidence,
   ExclusionReason,
   Forecast,
   ForecastAbstain,
+  ForecastCluster,
   ForecastInput,
   ForecastPrevious,
   ForecastRange,
   ForecastRisk,
   ForecastStatus,
+  ForecastTextMode,
   NearestIssue,
   RiskLevel,
-  WeightHint,
-  WhySimilar,
+  SimilarityBreakdown,
+  TargetSource,
+  TargetSourceCounts,
+  TextFallbackReason,
+  TextMode,
 } from '../../../domain/forecasts/forecast';
 import { ForecastLink } from '../../../domain/feedback/forecast-link';
 import { safeTrackerUrl } from '../../../domain/forecasts/analog';
-import { KNOWN_SIMILARITY_CODES } from '../../../domain/forecasts/why-similar';
 import {
   AnalogDto,
-  ContributionDto,
+  AnalogSourcesDto,
   ForecastAbstainDto,
+  ForecastClusterDto,
   ForecastDto,
   ForecastInputDto,
   ForecastPreviousDto,
   ForecastRiskDto,
+  ForecastTextModeDto,
   NearestIssueDto,
   WhySimilarDto,
 } from '../generated/api';
@@ -36,8 +43,27 @@ import { toDateOrNull } from './mapper-utils';
 const STATUSES: readonly ForecastStatus[] = ['ok', 'abstained'];
 const CONFIDENCES: readonly Confidence[] = ['low', 'medium', 'high'];
 const RISK_LEVELS: readonly RiskLevel[] = ['low', 'medium', 'high'];
-const ABSTAIN_REASONS: readonly AbstainReason[] = ['noHistory', 'tooFewIssues', 'spreadTooLarge'];
-const WEIGHT_HINTS: readonly WeightHint[] = ['less', 'normal', 'more'];
+const ABSTAIN_REASONS: readonly AbstainReason[] = [
+  'noHistory',
+  'noSimilar',
+  'tooFewIssues',
+  'spreadTooLarge',
+];
+const TARGET_SOURCES: readonly TargetSource[] = ['worklog', 'estimate'];
+const TEXT_MODES: readonly TextMode[] = ['words', 'claude'];
+const FALLBACK_REASONS: readonly TextFallbackReason[] = [
+  'indexIncomplete',
+  'noKey',
+  'apiUnavailable',
+  'invalidResponse',
+];
+export const ACTUAL_STATUSES: readonly ActualStatus[] = [
+  'notLinked',
+  'pending',
+  'available',
+  'unavailable',
+];
+export const ACTUAL_REASONS: readonly ActualUnavailableReason[] = ['noWorklog', 'notUsable'];
 const EXCLUSION_REASONS: readonly ExclusionReason[] = [
   'otherTechnology',
   'anomaly',
@@ -74,7 +100,13 @@ export function mapForecast(dto: ForecastDto): Forecast {
     input: mapInput(dto.input),
     model: { engine: dto.model.engine, version: dto.model.version },
     nominalCoverage: dto.nominalCoverage,
-    effectiveAnalogCount: dto.effectiveAnalogCount,
+    analogCount: dto.analogCount,
+    cluster: dto.cluster === undefined || dto.cluster === null ? null : mapCluster(dto.cluster),
+    textMode:
+      dto.textMode === undefined || dto.textMode === null ? null : mapTextMode(dto.textMode),
+    analogSources: mapSources(dto.analogSources),
+    actualStatus: required(oneOf(dto.actualStatus, ACTUAL_STATUSES)),
+    actualUnavailableReason: oneOf(dto.actualUnavailableReason, ACTUAL_REASONS),
     analogs: dto.analogs.map(mapAnalog),
     previous: dto.previous === undefined ? null : mapPrevious(dto.previous),
     link: mapForecastLink(dto),
@@ -135,7 +167,9 @@ export function mapForecastLink(dto: ForecastDto): ForecastLink | null {
     issueTitle: issue?.title ?? null,
     issueUrl: issue === null ? null : safeTrackerUrl(issue.url),
     state: actual === null ? 'open' : 'completed',
-    actualMinutes: actual === null ? null : actual.activeMinutes,
+    actualStatus: required(oneOf(dto.actualStatus, ACTUAL_STATUSES)),
+    unavailableReason: oneOf(dto.actualUnavailableReason, ACTUAL_REASONS),
+    actualMinutes: actual === null ? null : actual.effortMinutes,
     filledAt: actual === null ? null : toDateOrNull(actual.filledAt),
     withinRange:
       actual !== null && typeof actual.withinRange === 'boolean' ? actual.withinRange : null,
@@ -149,7 +183,6 @@ function mapInput(dto: ForecastInputDto): ForecastInput {
     issueType: dto.issueType ?? null,
     components: [...dto.components],
     labels: [...dto.labels],
-    complexity: dto.complexity ?? null,
     userEstimateMinutes: dto.userEstimateMinutes ?? null,
   };
 }
@@ -173,8 +206,9 @@ function mapPrevious(dto: ForecastPreviousDto): ForecastPrevious {
 function mapAbstain(dto: ForecastAbstainDto): ForecastAbstain {
   return {
     reason: required(oneOf(dto.reason, ABSTAIN_REASONS)),
-    usableIssueCount: dto.usableIssueCount,
+    analogCount: dto.analogCount,
     requiredIssueCount: dto.requiredIssueCount,
+    nearestSources: mapSources(dto.nearestSources),
     nearest: dto.nearest.map(mapNearest),
   };
 }
@@ -187,8 +221,25 @@ function mapNearest(dto: NearestIssueDto): NearestIssue {
     url: dto.url,
     rank: dto.rank,
     similarity: dto.similarity,
-    activeMinutes: dto.activeMinutes,
+    targetMinutes: dto.targetMinutes,
+    targetSource: required(oneOf(dto.targetSource, TARGET_SOURCES)),
     completedAt: dto.completedAt,
+  };
+}
+
+function mapSources(dto: AnalogSourcesDto): TargetSourceCounts {
+  return { worklog: dto.worklog, estimate: dto.estimate };
+}
+
+function mapCluster(dto: ForecastClusterDto): ForecastCluster {
+  return { size: dto.size, similarity: dto.similarity, merged: dto.merged };
+}
+
+function mapTextMode(dto: ForecastTextModeDto): ForecastTextMode {
+  return {
+    requested: required(oneOf(dto.requested, TEXT_MODES)),
+    used: required(oneOf(dto.used, TEXT_MODES)),
+    fallbackReason: oneOf(dto.fallbackReason, FALLBACK_REASONS),
   };
 }
 
@@ -200,37 +251,21 @@ function mapAnalog(dto: AnalogDto): Analog {
     url: dto.url,
     issueType: dto.issueType ?? null,
     rank: dto.rank,
-    distance: dto.distance,
     similarity: dto.similarity,
-    weight: dto.weight,
-    activeMinutes: dto.activeMinutes,
+    targetMinutes: dto.targetMinutes,
+    targetSource: required(oneOf(dto.targetSource, TARGET_SOURCES)),
     originalEstimateMinutes: dto.originalEstimateMinutes ?? null,
     completedAt: dto.completedAt,
     excluded: dto.excluded,
     exclusionReason: oneOf(dto.exclusionReason, EXCLUSION_REASONS),
     exclusionNote: dto.exclusionNote ?? null,
     addedManually: dto.addedManually,
-    hint: oneOf(dto.hint, WEIGHT_HINTS) ?? 'normal',
-    whySimilar: dto.whySimilar.flatMap(mapWhySimilar),
-    contribution: dto.contribution === undefined ? null : mapContribution(dto.contribution),
+    whySimilar:
+      dto.whySimilar === undefined || dto.whySimilar === null ? null : mapBreakdown(dto.whySimilar),
   };
 }
 
-/**
- * A reason code this client does not know becomes `unknown` (shown as a generic chip) rather than
- * failing the whole forecast or silently disappearing.
- */
-function mapWhySimilar(dto: WhySimilarDto): WhySimilar[] {
-  const code = oneOf(dto.code, KNOWN_SIMILARITY_CODES);
-  return code === null ? [{ code: 'unknown', value: null }] : [{ code, value: dto.value ?? null }];
-}
-
-function mapContribution(dto: ContributionDto): AnalogContribution {
-  return {
-    type: dto.type ?? null,
-    labels: dto.labels ?? null,
-    components: dto.components ?? null,
-    complexity: dto.complexity ?? null,
-    text: dto.text ?? null,
-  };
+/** The three cosines as the API gave them (nothing is worked out here). */
+function mapBreakdown(dto: WhySimilarDto): SimilarityBreakdown {
+  return { text: dto.text, labels: dto.labels, area: dto.area };
 }

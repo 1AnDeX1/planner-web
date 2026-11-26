@@ -7,7 +7,7 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
-import { IssueTimelineItemDto } from '../models/issue-timeline-item-dto';
+import { TargetSource } from '../models/target-source';
 
 export class IssueDetailsDto {
     id!: string;
@@ -22,14 +22,13 @@ export class IssueDetailsDto {
     complexity!: number | undefined;
     storyPoints!: number | undefined;
     originalEstimateMinutes!: number | undefined;
-    activeMinutes!: number;
-    episodes!: number;
-    reopened!: boolean;
+    timeSpentMinutes!: number | undefined;
+    targetMinutes!: number;
+    targetSource!: TargetSource;
     createdAt!: Date;
     completedAt!: Date;
     url!: string;
     resolution!: string | undefined;
-    timeline!: IssueTimelineItemDto[];
 
     [key: string]: any;
 
@@ -59,18 +58,13 @@ export class IssueDetailsDto {
             this.complexity = _data["complexity"];
             this.storyPoints = _data["storyPoints"];
             this.originalEstimateMinutes = _data["originalEstimateMinutes"];
-            this.activeMinutes = _data["activeMinutes"];
-            this.episodes = _data["episodes"];
-            this.reopened = _data["reopened"];
+            this.timeSpentMinutes = _data["timeSpentMinutes"];
+            this.targetMinutes = _data["targetMinutes"];
+            this.targetSource = _data["targetSource"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.completedAt = _data["completedAt"] ? new Date(_data["completedAt"].toString()) : undefined as any;
             this.url = _data["url"];
             this.resolution = _data["resolution"];
-            if (Array.isArray(_data["timeline"])) {
-                this.timeline = [] as any;
-                for (let item of _data["timeline"])
-                    this.timeline!.push(IssueTimelineItemDto.fromJS(item));
-            }
         }
     }
 
@@ -107,18 +101,13 @@ export class IssueDetailsDto {
         data["complexity"] = this.complexity;
         data["storyPoints"] = this.storyPoints;
         data["originalEstimateMinutes"] = this.originalEstimateMinutes;
-        data["activeMinutes"] = this.activeMinutes;
-        data["episodes"] = this.episodes;
-        data["reopened"] = this.reopened;
+        data["timeSpentMinutes"] = this.timeSpentMinutes;
+        data["targetMinutes"] = this.targetMinutes;
+        data["targetSource"] = this.targetSource;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["completedAt"] = this.completedAt ? this.completedAt.toISOString() : undefined as any;
         data["url"] = this.url;
         data["resolution"] = this.resolution;
-        if (Array.isArray(this.timeline)) {
-            data["timeline"] = [];
-            for (let item of this.timeline)
-                data["timeline"].push(item ? item.toJSON() : undefined as any);
-        }
         return data;
     }
 }

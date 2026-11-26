@@ -9,10 +9,8 @@ import { formatDate } from '../../../domain/common/date-format';
 import { DurationUnit } from '../../../domain/common/duration';
 import { safeTrackerUrl } from '../../../domain/forecasts/analog';
 import { Analog } from '../../../domain/forecasts/forecast';
-import { calendarMinutesBetween } from '../../../domain/forecasts/issue';
 import { DurationText } from '../../shared/duration-text';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
-import { StatusTimelineComponent } from '../../shared/status-timeline/status-timeline.component';
 import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
 
 export interface AnalogPanelData {
@@ -23,7 +21,7 @@ export interface AnalogPanelData {
 }
 
 /**
- * The side panel of an analog: the full description and the statuses the issue went through.
+ * The side panel of an analog: the full description and the times the forecast took from the issue.
  * The issue is fetched when the panel opens (once per issue: the store keeps it). Closes on Esc and
  * hands the focus back to whatever opened it.
  */
@@ -36,7 +34,6 @@ export interface AnalogPanelData {
     MatIcon,
     MatIconButton,
     MatProgressSpinner,
-    StatusTimelineComponent,
     TermTooltipComponent,
     TranslocoPipe,
   ],
@@ -62,21 +59,22 @@ export class AnalogPanelComponent {
   });
 
   protected readonly trackerUrl = computed(() => safeTrackerUrl(this.data.analog.url));
-  protected readonly activeTime = computed(() =>
-    this.duration(this.details()?.activeMinutes ?? this.data.analog.activeMinutes),
+  protected readonly targetTime = computed(() =>
+    this.duration(this.details()?.targetMinutes ?? this.data.analog.targetMinutes),
   );
+  protected readonly sourceText = computed(() =>
+    this.transloco.translate(
+      `analogs.source.${this.details()?.targetSource ?? this.data.analog.targetSource}`,
+    ),
+  );
+  protected readonly spent = computed(() => {
+    const minutes = this.details()?.timeSpentMinutes;
+    return minutes === null || minutes === undefined ? null : this.duration(minutes);
+  });
   protected readonly estimate = computed(() => {
     const minutes =
       this.details()?.originalEstimateMinutes ?? this.data.analog.originalEstimateMinutes;
     return minutes === null || minutes === undefined ? null : this.duration(minutes);
-  });
-  protected readonly calendar = computed(() => {
-    const details = this.details();
-    if (details === null) {
-      return null;
-    }
-    const minutes = calendarMinutesBetween(details.createdAt, details.completedAt);
-    return minutes === null ? null : this.durations.format(minutes, 'hours');
   });
   protected readonly completed = computed(() =>
     formatDate(this.details()?.completedAt ?? this.data.analog.completedAt),

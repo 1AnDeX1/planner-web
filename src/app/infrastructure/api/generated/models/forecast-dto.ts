@@ -7,17 +7,20 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
+import { ActualStatus } from '../models/actual-status';
+import { ActualUnavailableReason2 } from '../models/actual-unavailable-reason2';
 import { AnalogDto } from '../models/analog-dto';
+import { AnalogSourcesDto } from '../models/analog-sources-dto';
 import { Confidence2 } from '../models/confidence2';
 import { ForecastAbstainDto } from '../models/forecast-abstain-dto';
 import { ForecastActualDto } from '../models/forecast-actual-dto';
-import { ForecastBreakdownDto } from '../models/forecast-breakdown-dto';
-import { ForecastCalibrationDto } from '../models/forecast-calibration-dto';
+import { ForecastClusterDto } from '../models/forecast-cluster-dto';
 import { ForecastInputDto } from '../models/forecast-input-dto';
 import { ForecastModelDto } from '../models/forecast-model-dto';
 import { ForecastPreviousDto } from '../models/forecast-previous-dto';
 import { ForecastRiskDto } from '../models/forecast-risk-dto';
 import { ForecastStatus } from '../models/forecast-status';
+import { ForecastTextModeDto } from '../models/forecast-text-mode-dto';
 import { LinkedIssueDto } from '../models/linked-issue-dto';
 import { Source } from '../models/source';
 
@@ -34,11 +37,10 @@ export class ForecastDto {
     p85Minutes!: number | undefined;
     source!: Source | undefined;
     confidence!: Confidence2 | undefined;
-    z!: number | undefined;
     risk!: ForecastRiskDto | undefined;
-    effectiveAnalogCount!: number;
-    calibration!: ForecastCalibrationDto;
-    breakdown!: ForecastBreakdownDto | undefined;
+    analogCount!: number;
+    cluster!: ForecastClusterDto | undefined;
+    textMode!: ForecastTextModeDto | undefined;
     model!: ForecastModelDto;
     asOf!: Date;
     nominalCoverage!: number;
@@ -48,6 +50,9 @@ export class ForecastDto {
     linkedExternalKey!: string | undefined;
     linkedIssue!: LinkedIssueDto | undefined;
     actual!: ForecastActualDto | undefined;
+    actualStatus!: ActualStatus;
+    actualUnavailableReason!: ActualUnavailableReason2 | undefined;
+    analogSources!: AnalogSourcesDto;
 
     [key: string]: any;
 
@@ -69,11 +74,10 @@ export class ForecastDto {
             this.p85Minutes = _data["p85Minutes"];
             this.source = _data["source"];
             this.confidence = _data["confidence"];
-            this.z = _data["z"];
             this.risk = _data["risk"] ? ForecastRiskDto.fromJS(_data["risk"]) : undefined as any;
-            this.effectiveAnalogCount = _data["effectiveAnalogCount"];
-            this.calibration = _data["calibration"] ? ForecastCalibrationDto.fromJS(_data["calibration"]) : new ForecastCalibrationDto();
-            this.breakdown = _data["breakdown"] ? ForecastBreakdownDto.fromJS(_data["breakdown"]) : undefined as any;
+            this.analogCount = _data["analogCount"];
+            this.cluster = _data["cluster"] ? ForecastClusterDto.fromJS(_data["cluster"]) : undefined as any;
+            this.textMode = _data["textMode"] ? ForecastTextModeDto.fromJS(_data["textMode"]) : undefined as any;
             this.model = _data["model"] ? ForecastModelDto.fromJS(_data["model"]) : new ForecastModelDto();
             this.asOf = _data["asOf"] ? new Date(_data["asOf"].toString()) : undefined as any;
             this.nominalCoverage = _data["nominalCoverage"];
@@ -87,6 +91,9 @@ export class ForecastDto {
             this.linkedExternalKey = _data["linkedExternalKey"];
             this.linkedIssue = _data["linkedIssue"] ? LinkedIssueDto.fromJS(_data["linkedIssue"]) : undefined as any;
             this.actual = _data["actual"] ? ForecastActualDto.fromJS(_data["actual"]) : undefined as any;
+            this.actualStatus = _data["actualStatus"];
+            this.actualUnavailableReason = _data["actualUnavailableReason"];
+            this.analogSources = _data["analogSources"] ? AnalogSourcesDto.fromJS(_data["analogSources"]) : new AnalogSourcesDto();
         }
     }
 
@@ -115,11 +122,10 @@ export class ForecastDto {
         data["p85Minutes"] = this.p85Minutes;
         data["source"] = this.source;
         data["confidence"] = this.confidence;
-        data["z"] = this.z;
         data["risk"] = this.risk ? this.risk.toJSON() : undefined as any;
-        data["effectiveAnalogCount"] = this.effectiveAnalogCount;
-        data["calibration"] = this.calibration ? this.calibration.toJSON() : undefined as any;
-        data["breakdown"] = this.breakdown ? this.breakdown.toJSON() : undefined as any;
+        data["analogCount"] = this.analogCount;
+        data["cluster"] = this.cluster ? this.cluster.toJSON() : undefined as any;
+        data["textMode"] = this.textMode ? this.textMode.toJSON() : undefined as any;
         data["model"] = this.model ? this.model.toJSON() : undefined as any;
         data["asOf"] = this.asOf ? this.asOf.toISOString() : undefined as any;
         data["nominalCoverage"] = this.nominalCoverage;
@@ -133,6 +139,9 @@ export class ForecastDto {
         data["linkedExternalKey"] = this.linkedExternalKey;
         data["linkedIssue"] = this.linkedIssue ? this.linkedIssue.toJSON() : undefined as any;
         data["actual"] = this.actual ? this.actual.toJSON() : undefined as any;
+        data["actualStatus"] = this.actualStatus;
+        data["actualUnavailableReason"] = this.actualUnavailableReason;
+        data["analogSources"] = this.analogSources ? this.analogSources.toJSON() : undefined as any;
         return data;
     }
 }

@@ -3,15 +3,18 @@ import { ForecastLink } from '../feedback/forecast-link';
 export type ForecastStatus = 'ok' | 'abstained';
 export type Confidence = 'low' | 'medium' | 'high';
 export type RiskLevel = 'low' | 'medium' | 'high';
-export type AbstainReason = 'noHistory' | 'tooFewIssues' | 'spreadTooLarge';
-export type WeightHint = 'less' | 'normal' | 'more';
+export type AbstainReason = 'noHistory' | 'noSimilar' | 'tooFewIssues' | 'spreadTooLarge';
 export type ExclusionReason = 'otherTechnology' | 'anomaly' | 'tooOld' | 'other';
-export type KnownSimilarityReasonCode =
-  'sameType' | 'sharedComponent' | 'sharedLabel' | 'similarComplexity' | 'sharedTerms';
-/** `unknown` stands for a code added to the API after this client was written. */
-export type SimilarityReasonCode = KnownSimilarityReasonCode | 'unknown';
+/** Where the time of an issue comes from: its logged time, else its original estimate. */
+export type TargetSource = 'worklog' | 'estimate';
+/** How the texts of the issues are compared: by their words, or by concepts a language model gave. */
+export type TextMode = 'words' | 'claude';
+export type TextFallbackReason = 'indexIncomplete' | 'noKey' | 'apiUnavailable' | 'invalidResponse';
+/** Whether the actual time of the linked issue is known (`unavailable`: see the reason). */
+export type ActualStatus = 'notLinked' | 'pending' | 'available' | 'unavailable';
+export type ActualUnavailableReason = 'noWorklog' | 'notUsable';
 
-/** P15 / P50 / P85 of the active time, in minutes (as the API returned them). */
+/** P15 / P50 / P85 of the target time, in minutes (as the API returned them). */
 export interface ForecastRange {
   readonly p15Minutes: number;
   readonly p50Minutes: number;
@@ -25,12 +28,11 @@ export interface ForecastInput {
   readonly issueType: string | null;
   readonly components: readonly string[];
   readonly labels: readonly string[];
-  readonly complexity: number | null;
   readonly userEstimateMinutes: number | null;
 }
 
 export interface ForecastRisk {
-  /** 0..1, as the API returned it. */
+  /** 0..1, as the API returned it: the share of similar issues that took longer than the estimate. */
   readonly exceedProbability: number;
   readonly level: RiskLevel;
 }
@@ -40,18 +42,33 @@ export interface ForecastModel {
   readonly version: string;
 }
 
-export interface WhySimilar {
-  readonly code: SimilarityReasonCode;
-  readonly value: string | null;
+/** The cluster of similar issues the forecast is made from. */
+export interface ForecastCluster {
+  readonly size: number;
+  /** 0..1: how close the new issue is to the middle of the cluster. */
+  readonly similarity: number;
+  /** The issue lay between two clusters, so both were used. */
+  readonly merged: boolean;
 }
 
-/** Share of each feature in the distance to an analog; `null` when the feature was skipped. */
-export interface AnalogContribution {
-  readonly type: number | null;
-  readonly labels: number | null;
-  readonly components: number | null;
-  readonly complexity: number | null;
-  readonly text: number | null;
+export interface ForecastTextMode {
+  readonly requested: TextMode;
+  readonly used: TextMode;
+  /** Why `used` is not `requested`; `null` when it is. */
+  readonly fallbackReason: TextFallbackReason | null;
+}
+
+/** How many analogs rest on a logged time and how many on an estimate. */
+export interface TargetSourceCounts {
+  readonly worklog: number;
+  readonly estimate: number;
+}
+
+/** How alike an analog is to the new issue in each of the three blocks, 0..1 (as the API gave it). */
+export interface SimilarityBreakdown {
+  readonly text: number;
+  readonly labels: number;
+  readonly area: number;
 }
 
 /** A completed issue the forecast is based on. The API gives no assignee, so there is none here. */
@@ -62,19 +79,18 @@ export interface Analog {
   readonly url: string;
   readonly issueType: string | null;
   readonly rank: number;
-  readonly distance: number;
+  /** 0..1, the cosine similarity, as the API gave it. */
   readonly similarity: number;
-  readonly weight: number;
-  readonly activeMinutes: number;
+  readonly targetMinutes: number;
+  readonly targetSource: TargetSource;
   readonly originalEstimateMinutes: number | null;
   readonly completedAt: Date;
   readonly excluded: boolean;
   readonly exclusionReason: ExclusionReason | null;
   readonly exclusionNote: string | null;
   readonly addedManually: boolean;
-  readonly hint: WeightHint;
-  readonly whySimilar: readonly WhySimilar[];
-  readonly contribution: AnalogContribution | null;
+  /** `null` for a forecast of the earlier engine. */
+  readonly whySimilar: SimilarityBreakdown | null;
 }
 
 /** One of the closest issues shown when there is no forecast. */
@@ -85,14 +101,16 @@ export interface NearestIssue {
   readonly url: string;
   readonly rank: number;
   readonly similarity: number;
-  readonly activeMinutes: number;
+  readonly targetMinutes: number;
+  readonly targetSource: TargetSource;
   readonly completedAt: Date;
 }
 
 export interface ForecastAbstain {
   readonly reason: AbstainReason;
-  readonly usableIssueCount: number;
+  readonly analogCount: number;
   readonly requiredIssueCount: number;
+  readonly nearestSources: TargetSourceCounts;
   readonly nearest: readonly NearestIssue[];
 }
 
@@ -115,11 +133,19 @@ interface ForecastBase {
   readonly model: ForecastModel;
   /** Share of the history the range is meant to cover (0.70 for P15-P85). */
   readonly nominalCoverage: number;
-  readonly effectiveAnalogCount: number;
+  /** The cluster minus the excluded analogs plus the ones added by hand. */
+  readonly analogCount: number;
+  /** `null` for a refusal and for a forecast of the earlier engine. */
+  readonly cluster: ForecastCluster | null;
+  /** `null` for a forecast of the earlier engine. */
+  readonly textMode: ForecastTextMode | null;
+  readonly analogSources: TargetSourceCounts;
   readonly analogs: readonly Analog[];
   readonly previous: ForecastPrevious | null;
   /** The issue of the tracker the forecast is linked to, with the actual time once it is known. */
   readonly link: ForecastLink | null;
+  readonly actualStatus: ActualStatus;
+  readonly actualUnavailableReason: ActualUnavailableReason | null;
 }
 
 export interface OkForecast extends ForecastBase {
@@ -141,7 +167,7 @@ export interface AbstainedForecast extends ForecastBase {
 
 export type Forecast = OkForecast | AbstainedForecast;
 
-/** The primitive engine's numbers are rough: the UI says so while this is true. */
+/** A forecast saved by the earlier, primitive engine: its numbers are rough, and the UI says so. */
 export function isSimpleModel(model: ForecastModel): boolean {
   return model.engine === 'simple';
 }

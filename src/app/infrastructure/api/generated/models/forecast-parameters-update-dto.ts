@@ -7,33 +7,27 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
-import { OmegaDto } from '../models/omega-dto';
+import { TextMode } from '../models/text-mode';
 
 export class ForecastParametersUpdateDto {
-    activeInCurrentEngine!: string[];
-    tauDays?: number | undefined;
-    kappa?: number;
-    k?: number;
-    omega?: OmegaDto;
-    kernelMinBandwidth?: number;
-    nEffMin?: number;
+    alphaText?: number;
+    alphaLabels?: number;
+    alphaArea?: number;
     nMin?: number;
+    sMin?: number;
     wMax?: number;
-    nominalCoverage?: number;
-    calibrationWindow?: number;
-    calibrationMin?: number;
-    trustHighFrom?: number;
-    trustMediumFrom?: number;
+    epsBorder?: number;
+    nCl?: number;
+    analogsShown?: number;
     riskMediumFrom?: number;
     riskHighFrom?: number;
-    rhoDefault?: number;
-    rhoMinGroups?: number;
-    rhoWindow?: number;
-    mcRuns?: number;
-    lambda?: number;
+    trustHighN?: number;
+    trustHighRatio?: number;
+    trustMediumN?: number;
+    trustMediumRatio?: number;
+    textMode?: TextMode;
+    seed?: number;
     kMinGroup?: number;
-    minTypeCount?: number;
-    ridge?: number;
 
     [key: string]: any;
 
@@ -43,34 +37,24 @@ export class ForecastParametersUpdateDto {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            if (Array.isArray(_data["activeInCurrentEngine"])) {
-                this.activeInCurrentEngine = [] as any;
-                for (let item of _data["activeInCurrentEngine"])
-                    this.activeInCurrentEngine!.push(item);
-            }
-            this.tauDays = _data["tauDays"];
-            this.kappa = _data["kappa"];
-            this.k = _data["k"];
-            this.omega = _data["omega"] ? OmegaDto.fromJS(_data["omega"]) : undefined as any;
-            this.kernelMinBandwidth = _data["kernelMinBandwidth"];
-            this.nEffMin = _data["nEffMin"];
+            this.alphaText = _data["alphaText"];
+            this.alphaLabels = _data["alphaLabels"];
+            this.alphaArea = _data["alphaArea"];
             this.nMin = _data["nMin"];
+            this.sMin = _data["sMin"];
             this.wMax = _data["wMax"];
-            this.nominalCoverage = _data["nominalCoverage"];
-            this.calibrationWindow = _data["calibrationWindow"];
-            this.calibrationMin = _data["calibrationMin"];
-            this.trustHighFrom = _data["trustHighFrom"];
-            this.trustMediumFrom = _data["trustMediumFrom"];
+            this.epsBorder = _data["epsBorder"];
+            this.nCl = _data["nCl"];
+            this.analogsShown = _data["analogsShown"];
             this.riskMediumFrom = _data["riskMediumFrom"];
             this.riskHighFrom = _data["riskHighFrom"];
-            this.rhoDefault = _data["rhoDefault"];
-            this.rhoMinGroups = _data["rhoMinGroups"];
-            this.rhoWindow = _data["rhoWindow"];
-            this.mcRuns = _data["mcRuns"];
-            this.lambda = _data["lambda"];
+            this.trustHighN = _data["trustHighN"];
+            this.trustHighRatio = _data["trustHighRatio"];
+            this.trustMediumN = _data["trustMediumN"];
+            this.trustMediumRatio = _data["trustMediumRatio"];
+            this.textMode = _data["textMode"];
+            this.seed = _data["seed"];
             this.kMinGroup = _data["kMinGroup"];
-            this.minTypeCount = _data["minTypeCount"];
-            this.ridge = _data["ridge"];
         }
     }
 
@@ -87,34 +71,24 @@ export class ForecastParametersUpdateDto {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        if (Array.isArray(this.activeInCurrentEngine)) {
-            data["activeInCurrentEngine"] = [];
-            for (let item of this.activeInCurrentEngine)
-                data["activeInCurrentEngine"].push(item);
-        }
-        data["tauDays"] = this.tauDays;
-        data["kappa"] = this.kappa;
-        data["k"] = this.k;
-        data["omega"] = this.omega ? this.omega.toJSON() : undefined as any;
-        data["kernelMinBandwidth"] = this.kernelMinBandwidth;
-        data["nEffMin"] = this.nEffMin;
+        data["alphaText"] = this.alphaText;
+        data["alphaLabels"] = this.alphaLabels;
+        data["alphaArea"] = this.alphaArea;
         data["nMin"] = this.nMin;
+        data["sMin"] = this.sMin;
         data["wMax"] = this.wMax;
-        data["nominalCoverage"] = this.nominalCoverage;
-        data["calibrationWindow"] = this.calibrationWindow;
-        data["calibrationMin"] = this.calibrationMin;
-        data["trustHighFrom"] = this.trustHighFrom;
-        data["trustMediumFrom"] = this.trustMediumFrom;
+        data["epsBorder"] = this.epsBorder;
+        data["nCl"] = this.nCl;
+        data["analogsShown"] = this.analogsShown;
         data["riskMediumFrom"] = this.riskMediumFrom;
         data["riskHighFrom"] = this.riskHighFrom;
-        data["rhoDefault"] = this.rhoDefault;
-        data["rhoMinGroups"] = this.rhoMinGroups;
-        data["rhoWindow"] = this.rhoWindow;
-        data["mcRuns"] = this.mcRuns;
-        data["lambda"] = this.lambda;
+        data["trustHighN"] = this.trustHighN;
+        data["trustHighRatio"] = this.trustHighRatio;
+        data["trustMediumN"] = this.trustMediumN;
+        data["trustMediumRatio"] = this.trustMediumRatio;
+        data["textMode"] = this.textMode;
+        data["seed"] = this.seed;
         data["kMinGroup"] = this.kMinGroup;
-        data["minTypeCount"] = this.minTypeCount;
-        data["ridge"] = this.ridge;
         return data;
     }
 }

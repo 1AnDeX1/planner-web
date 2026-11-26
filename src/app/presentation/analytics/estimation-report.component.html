@@ -6,6 +6,12 @@
         <span>{{ 'analytics.hidden.estimation' | transloco }}</span>
       </p>
     }
+    @if (teamUnderestimates()) {
+      <p class="note" data-test="team-underestimate">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">warning</mat-icon>
+        <span>{{ 'analytics.estimation.teamUnderestimate' | transloco }}</span>
+      </p>
+    }
     @if (overlaps()) {
       <p class="note" data-test="overlap-note">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
@@ -72,6 +78,11 @@
                   <td>{{ row.people }}</td>
                   <td>
                     {{ row.lowData ? ('analytics.estimation.table.lowData' | transloco) : '' }}
+                    @if (row.underestimated) {
+                      <span class="warn">{{
+                        'analytics.estimation.table.underestimate' | transloco
+                      }}</span>
+                    }
                   </td>
                 }
               </tr>

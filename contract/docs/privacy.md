@@ -7,11 +7,12 @@ What Planner collects about people, what it keeps, who can see what, and the one
 
 | Data | Source | Stored as | Never stored or logged |
 |---|---|---|---|
-| Who worked on an issue (assignee, authors of changes) | the tracker, at import | `tracker_person` rows: the tracker's **account id** (an opaque string, no name, no e-mail), a bot flag; issues point to the row (`primary_person_id`, intervals, raw history) | names, e-mail addresses |
+| Who worked on an issue (assignee, authors of changes) | the tracker, at import | `tracker_person` rows: the tracker's **account id** (an opaque string, no name, no e-mail), a bot flag; issues point to the row (`primary_person_id`: the assignee at the moment of completion) | names, e-mail addresses |
 | Which tracker account is which user | the user, by hand (`PUT /me/tracker-links/{projectId}`) | `tracker_person.linked_user_id` | the proof of identity (there is none, see below) |
 | People found by the search "pick yourself" | the tracker, on request (`GET /me/tracker-links/{projectId}/candidates`) | **nothing**: the names are passed to the user and forgotten | the names, and the text that was typed (the request is logged by path only) |
 | Forecasts of a user and what they linked them to | the user | `prediction`: the text of the new issue, the result, the key of the linked issue, the actual time | — |
-| Actual time of a linked issue | the import (it is the active time of the issue, already stored) | `prediction.actual_active_minutes` | — |
+| Actual time of a linked issue | the import: the **total** logged time of the issue (`timespent`), already stored; an estimate is never taken for it | `prediction.actual_effort_minutes` | — |
+| Time logged by people | the tracker, at import | only the **total** of the issue (`issue.time_spent_minutes`) and the estimate (`issue.original_estimate_minutes`); **no entry of a worklog** (who logged what, when) is requested, stored or logged: the adapter never reads `worklog` or `aggregate*` | per-person logged time |
 | What users did | the application | `audit_log` | the text of forecasts, notes, names, accounts, secrets |
 
 The logs of the application (Serilog) contain no names, accounts, texts of issues or forecasts, tokens or passwords. The logging decorators
@@ -41,7 +42,7 @@ A team lead who calls it gets their own numbers; extra parameters (`userId`, `pe
 
 ## Small groups
 
-`kMinGroup` is a forecast parameter of the project (3 to 20, 3 by default). Both anonymous pages use `max(3, kMinGroup)`:
+`kMinGroup` is a forecast parameter of the project (3 to 20, **5 by default** since plan 14; a project made earlier keeps the value it has). Both anonymous pages use `max(3, kMinGroup)`, so 3 is a floor that no setting goes below:
 
 - **trust:** a group (a month, or the whole window) is shown when at least that many **different authors** made its forecasts;
 - **team analytics:** a group (a type, a component) is shown when at least that many **different people** worked on its issues.
@@ -50,6 +51,12 @@ A group below the bar is `hidden` and comes back **without a single number**: no
 would tell that the group was small, which is what the rule hides. A total next to the groups (the trust page's `overall`) is made of the
 shown groups only, and says how many groups were left out (`hiddenGroupCount`). In the profile, fewer than 5 samples gives
 `insufficientData` and no numbers.
+
+**Nested groups (checked in plan 14, nothing to do):** a rule such as "hide a group that differs from a wider group by fewer than `k` people" is **not implemented and not needed here**:
+the only groupings are flat. A Jira project has components and types, not a tree; the groups of one grouping do not contain each other, there is no total next to them
+(team analytics) and the trust page's `overall` is made of the shown months only. The groups of `component` overlap (an issue is in each of its components), but two groups that overlap
+are never shown as "a group and its subset" with a number for the difference. If a tracker with nested areas is added, the rule must be added with it. Flags added in plan 14
+(`systematicUnderestimation` of the team) follow the same bar as the numbers they come from.
 
 ## The accepted risk: a tracker account is claimed, not proved
 
@@ -106,6 +113,15 @@ Two answers disclose a little, knowingly, and are rate limited so that they cann
 - A tracker account is claimed, not proved (*The accepted risk* above, [ADR 0011](adr/0011-analytics-privacy.md)).
 - The Data Protection key ring that encrypts the tracker credentials is not encrypted at rest ([operations.md](operations.md)).
 
+## The demo forecasts (plan 12)
+
+With `Seed:DemoFeedback=true` the demo project `DEMO` gets forecasts of five authors ([ADR 0013](adr/0013-demo-feedback-seed.md)). Three of the
+authors are **invented** (`*.demo.local`; names that are not those of the demo tracker's directory) and **cannot sign in**: each is created with a
+random password that is kept nowhere and never logged. Their forecasts follow the same rules as everybody's: only the author sees a forecast, the
+pages show k-anonymous groups, and no answer, log line or journal entry carries a name, an address, a key of an issue or the text of a forecast (the seed
+logs numbers only; a test searches the log of the whole start for the names, addresses and titles). The journal of the project shows the adding of the
+invented authors as members (`member.added`) and nothing of their forecasts. The flag is refused in Production.
+
 ## Deleting data
 
 - A **project** is deleted by `DELETE /projects/{id}` (team lead, plan 09): its issues, history, forecasts, runs and members go with it. The
@@ -114,3 +130,27 @@ Two answers disclose a little, knowingly, and are rate limited so that they cann
 - A **forecast** is not deleted by users (there is no endpoint); it goes with its project, and its link goes with `DELETE .../link`.
 - A tracker account that must be erased (a report that an account was closed) is anonymized in one row: the account id becomes a hash and the
   link to a user is cut (`TrackerPerson.Anonymize`; docs/DATABASE.md, section 7).
+
+## Whose time it is (plan 13, [ADR 0014](adr/0014-target-time-from-worklog.md))
+
+The system takes only the **total** logged time of an issue; Jira does not tell it who logged how much, and the system does not ask (an entry of a
+worklog names its author, which this system never reads). The profile of accuracy ("my accuracy") compares the estimate with the logged time of
+the issues whose **assignee at completion** is the caller's confirmed account. The total of an issue may include time logged by other people
+(a colleague helped, the assignee changed), so the profile can be biased toward or away from the person; it is not a measurement of one person's
+work, and the interface must not present it as one. The profile stays private to its owner, and the team analytics keep their group size.
+
+## The concept service (plan 14, [ADR 0015](adr/0015-cluster-forecast-engine.md))
+
+By default a forecast compares the **words** of issues, entirely inside the system. A project may switch the text mode to `claude` (`PATCH
+/projects/{id}/forecast-parameters`, `textMode: "claude"`, a team lead's explicit action; it is refused with `project.text_mode_unavailable` while the
+server has no key). Then **the title and the description of the project's issues** (the description cut at 1 500 characters) and **of every new issue a user
+forecasts** are sent to Anthropic's Messages API to extract up to eight normalized concepts per issue. What that means:
+
+- It is a third party. The text leaves the system in a request to `api.anthropic.com` (or the configured `Anthropic:BaseUrl`). Whatever the project's own agreement with that
+  vendor allows or forbids applies; the team lead should decide with that in mind. Nothing is sent while the mode is `words`.
+- **Only the title and the description** are sent, with a position in a batch as the id: no issue key, no tracker id, no person, no project name, no component or label, no estimate.
+- What comes back (the concepts) is stored in `issue_features.concepts` and, for a new issue, in `prediction.concepts`: eight short words, never the text.
+- **The key** (`Anthropic__ApiKey`, an environment variable or user secrets) is never in a settings file, a log, a response or an audit entry. The client logs the status code and the attempt number
+  and nothing else: no text, no answer, no header (`ClaudeConceptExtractorTests` searches every log it writes for the key and the text).
+- A failure of the service never fails a sync or a forecast: the forecast is made by words and says why (`textMode.fallbackReason`).
+- Switching back to `words` stops sending anything; the stored concepts stay (they are short and carry no text) and are used again if the mode is switched on again.

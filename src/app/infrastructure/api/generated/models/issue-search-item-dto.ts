@@ -7,13 +7,16 @@
 /* eslint-disable */
 // ReSharper disable InconsistentNaming
 
+import { TargetSource } from '../models/target-source';
+
 export class IssueSearchItemDto {
     issueId!: string;
     key!: string;
     title!: string;
     issueType!: string;
     completedAt!: Date;
-    activeMinutes!: number;
+    targetMinutes!: number;
+    targetSource!: TargetSource;
     url!: string;
 
     [key: string]: any;
@@ -29,7 +32,8 @@ export class IssueSearchItemDto {
             this.title = _data["title"];
             this.issueType = _data["issueType"];
             this.completedAt = _data["completedAt"] ? new Date(_data["completedAt"].toString()) : undefined as any;
-            this.activeMinutes = _data["activeMinutes"];
+            this.targetMinutes = _data["targetMinutes"];
+            this.targetSource = _data["targetSource"];
             this.url = _data["url"];
         }
     }
@@ -52,7 +56,8 @@ export class IssueSearchItemDto {
         data["title"] = this.title;
         data["issueType"] = this.issueType;
         data["completedAt"] = this.completedAt ? this.completedAt.toISOString() : undefined as any;
-        data["activeMinutes"] = this.activeMinutes;
+        data["targetMinutes"] = this.targetMinutes;
+        data["targetSource"] = this.targetSource;
         data["url"] = this.url;
         return data;
     }

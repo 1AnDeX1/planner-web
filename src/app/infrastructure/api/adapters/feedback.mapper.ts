@@ -10,7 +10,7 @@ import {
   TrackerLinkDto,
   TrackerPersonCandidateDto,
 } from '../generated/api';
-import { mapRange } from './forecast.mapper';
+import { ACTUAL_REASONS, ACTUAL_STATUSES, mapRange } from './forecast.mapper';
 import { oneOf, required } from './mapper-utils';
 
 const STATUSES: readonly ForecastStatus[] = ['ok', 'abstained'];
@@ -26,12 +26,14 @@ function mapListLink(dto: ForecastListItemDto): ForecastLink | null {
   if (typeof dto.linkedExternalKey !== 'string' || dto.linkedExternalKey === '') {
     return null;
   }
-  const actual = numberOrNull(dto.actualActiveMinutes);
+  const actual = numberOrNull(dto.actualEffortMinutes);
   return {
     issueKey: dto.linkedExternalKey,
     issueTitle: null,
     issueUrl: null,
     state: actual === null ? 'open' : 'completed',
+    actualStatus: required(oneOf(dto.actualStatus, ACTUAL_STATUSES)),
+    unavailableReason: oneOf(dto.actualUnavailableReason, ACTUAL_REASONS),
     actualMinutes: actual,
     filledAt: null,
     withinRange: actual !== null && typeof dto.withinRange === 'boolean' ? dto.withinRange : null,
@@ -70,7 +72,7 @@ export function mapCandidate(dto: TrackerPersonCandidateDto): TrackerAccountCand
 
 /**
  * Copies the forecast part of the profile as the API gave it: no field is added or worked out, and
- * a `null` stays `null`. The part about the user's estimates (`estimates`) is left out.
+ * a `null` stays `null`.
  */
 export function mapAccuracy(dto: AccuracyProfileDto): AccuracyProfile {
   return {
@@ -81,6 +83,14 @@ export function mapAccuracy(dto: AccuracyProfileDto): AccuracyProfile {
       count: numberOrNull(dto.forecasts.count),
       withinRangeShare: numberOrNull(dto.forecasts.withinRangeShare),
       nominalCoverage: dto.forecasts.nominalCoverage,
+    },
+    factor: dto.factor,
+    estimates: {
+      status: required(oneOf(dto.estimates.status, ACCURACY_STATUSES)),
+      issueCount: numberOrNull(dto.estimates.issueCount),
+      medianActualToEstimate: numberOrNull(dto.estimates.medianActualToEstimate),
+      overrunShare: numberOrNull(dto.estimates.overrunShare),
+      withinFactorShare: numberOrNull(dto.estimates.withinFactorShare),
     },
   };
 }

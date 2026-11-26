@@ -19,10 +19,12 @@ export function adviceFor(reason: AbstainReason, context: AdviceContext): readon
           ? 'forecast.abstain.advice.checkImportAndMapping'
           : 'forecast.abstain.advice.askTeamLead',
       ];
-    case 'tooFewIssues':
-      // Adding an analog by hand is not advised: a forced issue is part of the history already
-      // counted, so it does not raise the number of usable issues (forecasting.md, step 3).
+    case 'noSimilar':
       return ['forecast.abstain.advice.fillFields'];
+    case 'tooFewIssues':
+      // Adding an analog by hand is not advised: an added issue must be of the same type and is
+      // taken from the history already counted, so it does not lift the number needed.
+      return ['forecast.abstain.advice.otherType'];
     case 'spreadTooLarge':
       return ['forecast.abstain.advice.refineDescription'];
   }

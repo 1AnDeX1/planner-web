@@ -14,10 +14,11 @@ export interface IneligibleReasonCount {
   readonly count: number;
 }
 
-export interface UnconfirmedStatus {
-  readonly statusId: string;
-  readonly name: string;
-  readonly issueCount: number;
+/** Where the time of the completed issues comes from: a logged time, an estimate, or neither. */
+export interface TargetSourceCount {
+  readonly source: 'worklog' | 'estimate' | 'none';
+  readonly completedCount: number;
+  readonly eligibleCount: number;
 }
 
 /** What the data-quality report returns, limited to what the page shows. */
@@ -25,15 +26,15 @@ export interface DataQuality {
   readonly completedCount: number;
   readonly eligibleCount: number;
   readonly ineligible: readonly IneligibleReasonCount[];
-  readonly unconfirmedStatuses: readonly UnconfirmedStatus[];
+  readonly targetSources: readonly TargetSourceCount[];
   readonly staleIssueCount: number;
   readonly readiness: Readiness;
 }
 
 const KNOWN_REASONS: readonly string[] = [
   'notCompleted',
-  'noHistory',
-  'noInWorkTime',
+  'noCompletedAt',
+  'noTarget',
   'belowMinThreshold',
   'excludedResolution',
   'snapshotInconsistent',

@@ -11,9 +11,11 @@ import { CompletedRangeDto } from '../models/completed-range-dto';
 import { EligibleGroupDto } from '../models/eligible-group-dto';
 import { IneligibleReasonCountDto } from '../models/ineligible-reason-count-dto';
 import { LastSyncDto } from '../models/last-sync-dto';
+import { NoCompletedAtDto } from '../models/no-completed-at-dto';
 import { ReadinessDto } from '../models/readiness-dto';
 import { SnapshotQualityCountDto } from '../models/snapshot-quality-count-dto';
-import { UnconfirmedStatusDto } from '../models/unconfirmed-status-dto';
+import { StoryPointsOriginCountDto } from '../models/story-points-origin-count-dto';
+import { TargetSourceCountDto } from '../models/target-source-count-dto';
 
 export class DataQualityDto {
     completedCount!: number;
@@ -22,13 +24,14 @@ export class DataQualityDto {
     snapshotQuality!: SnapshotQualityCountDto[];
     completedRange!: CompletedRangeDto | undefined;
     complexityCoverage!: number;
-    unconfirmedStatuses!: UnconfirmedStatusDto[];
+    targetSources!: TargetSourceCountDto[];
+    storyPointsOrigins!: StoryPointsOriginCountDto[];
+    noCompletedAt!: NoCompletedAtDto;
     eligibleByType!: EligibleGroupDto[];
     eligibleByComponent!: EligibleGroupDto[];
     readiness!: ReadinessDto;
     lastSync!: LastSyncDto | undefined;
     staleIssueCount!: number;
-    rawHistoryCoverage!: number;
 
     [key: string]: any;
 
@@ -52,11 +55,17 @@ export class DataQualityDto {
             }
             this.completedRange = _data["completedRange"] ? CompletedRangeDto.fromJS(_data["completedRange"]) : undefined as any;
             this.complexityCoverage = _data["complexityCoverage"];
-            if (Array.isArray(_data["unconfirmedStatuses"])) {
-                this.unconfirmedStatuses = [] as any;
-                for (let item of _data["unconfirmedStatuses"])
-                    this.unconfirmedStatuses!.push(UnconfirmedStatusDto.fromJS(item));
+            if (Array.isArray(_data["targetSources"])) {
+                this.targetSources = [] as any;
+                for (let item of _data["targetSources"])
+                    this.targetSources!.push(TargetSourceCountDto.fromJS(item));
             }
+            if (Array.isArray(_data["storyPointsOrigins"])) {
+                this.storyPointsOrigins = [] as any;
+                for (let item of _data["storyPointsOrigins"])
+                    this.storyPointsOrigins!.push(StoryPointsOriginCountDto.fromJS(item));
+            }
+            this.noCompletedAt = _data["noCompletedAt"] ? NoCompletedAtDto.fromJS(_data["noCompletedAt"]) : new NoCompletedAtDto();
             if (Array.isArray(_data["eligibleByType"])) {
                 this.eligibleByType = [] as any;
                 for (let item of _data["eligibleByType"])
@@ -70,7 +79,6 @@ export class DataQualityDto {
             this.readiness = _data["readiness"] ? ReadinessDto.fromJS(_data["readiness"]) : new ReadinessDto();
             this.lastSync = _data["lastSync"] ? LastSyncDto.fromJS(_data["lastSync"]) : undefined as any;
             this.staleIssueCount = _data["staleIssueCount"];
-            this.rawHistoryCoverage = _data["rawHistoryCoverage"];
         }
     }
 
@@ -101,11 +109,17 @@ export class DataQualityDto {
         }
         data["completedRange"] = this.completedRange ? this.completedRange.toJSON() : undefined as any;
         data["complexityCoverage"] = this.complexityCoverage;
-        if (Array.isArray(this.unconfirmedStatuses)) {
-            data["unconfirmedStatuses"] = [];
-            for (let item of this.unconfirmedStatuses)
-                data["unconfirmedStatuses"].push(item ? item.toJSON() : undefined as any);
+        if (Array.isArray(this.targetSources)) {
+            data["targetSources"] = [];
+            for (let item of this.targetSources)
+                data["targetSources"].push(item ? item.toJSON() : undefined as any);
         }
+        if (Array.isArray(this.storyPointsOrigins)) {
+            data["storyPointsOrigins"] = [];
+            for (let item of this.storyPointsOrigins)
+                data["storyPointsOrigins"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["noCompletedAt"] = this.noCompletedAt ? this.noCompletedAt.toJSON() : undefined as any;
         if (Array.isArray(this.eligibleByType)) {
             data["eligibleByType"] = [];
             for (let item of this.eligibleByType)
@@ -119,7 +133,6 @@ export class DataQualityDto {
         data["readiness"] = this.readiness ? this.readiness.toJSON() : undefined as any;
         data["lastSync"] = this.lastSync ? this.lastSync.toJSON() : undefined as any;
         data["staleIssueCount"] = this.staleIssueCount;
-        data["rawHistoryCoverage"] = this.rawHistoryCoverage;
         return data;
     }
 }

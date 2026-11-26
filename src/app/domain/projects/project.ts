@@ -1,8 +1,7 @@
 import { TrackerType } from './connection';
-import { ProjectCalendar } from './calendar';
 import { Readiness } from './data-quality';
 
-/** A project as the API describes it, limited to what F05 needs (parameters and mappings: F08). */
+/** A project as the API describes it, limited to what the wizard and the settings need. */
 export interface Project {
   readonly id: string;
   readonly connectionId: string;
@@ -10,7 +9,5 @@ export interface Project {
   readonly externalKey: string;
   readonly trackerType: TrackerType;
   readonly workDayMinutes: number;
-  readonly calendar: ProjectCalendar;
-  readonly mappingVersion: number;
   readonly readiness: Readiness;
 }

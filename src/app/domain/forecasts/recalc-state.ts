@@ -1,4 +1,4 @@
-import { ExclusionReason, Forecast, WeightHint } from './forecast';
+import { ExclusionReason, Forecast } from './forecast';
 
 export interface ExcludedEntry {
   readonly issueId: string;
@@ -12,8 +12,6 @@ export interface ExcludedEntry {
  */
 export interface RecalcState {
   readonly excluded: readonly ExcludedEntry[];
-  /** Never holds `normal`: that is the absence of a hint. */
-  readonly weightHints: Readonly<Record<string, WeightHint>>;
   /** Issues added by hand. An excluded issue stays excluded (exclusion wins over forcing). */
   readonly forced: readonly string[];
   readonly userEstimateMinutes: number | null;
@@ -21,14 +19,9 @@ export interface RecalcState {
 
 export const EMPTY_RECALC_STATE: RecalcState = {
   excluded: [],
-  weightHints: {},
   forced: [],
   userEstimateMinutes: null,
 };
-
-function has(record: Readonly<Record<string, unknown>>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(record, key);
-}
 
 /** Excludes an analog with a reason; excluding it again only changes the reason. */
 export function excludeAnalog(
@@ -45,14 +38,6 @@ export function restoreAnalog(state: RecalcState, issueId: string): RecalcState 
     return state;
   }
   return { ...state, excluded: state.excluded.filter((entry) => entry.issueId !== issueId) };
-}
-
-/** `normal` removes the entry: the API treats a missing hint as "normal". */
-export function setHint(state: RecalcState, issueId: string, hint: WeightHint): RecalcState {
-  const rest = Object.fromEntries(
-    Object.entries(state.weightHints).filter(([key]) => key !== issueId),
-  );
-  return { ...state, weightHints: hint === 'normal' ? rest : { ...rest, [issueId]: hint } };
 }
 
 export function addForced(state: RecalcState, issueId: string): RecalcState {
@@ -80,24 +65,16 @@ export function recalcStateEquals(a: RecalcState, b: RecalcState): boolean {
   ) {
     return false;
   }
-  const hintKeys = Object.keys(a.weightHints);
-  return (
-    hintKeys.length === Object.keys(b.weightHints).length &&
-    hintKeys.every((key) => has(b.weightHints, key) && a.weightHints[key] === b.weightHints[key])
-  );
+  return true;
 }
 
-/** The state a forecast already reflects: what is excluded, hinted or added in its analogs. */
+/** The state a forecast already reflects: what is excluded or added in its analogs. */
 export function fromForecast(forecast: Forecast): RecalcState {
   const excluded = forecast.analogs
     .filter((analog) => analog.excluded)
     .map((analog) => ({ issueId: analog.issueId, reason: analog.exclusionReason ?? 'other' }));
-  const hints = forecast.analogs
-    .filter((analog) => analog.hint !== 'normal')
-    .map((analog): [string, WeightHint] => [analog.issueId, analog.hint]);
   return {
     excluded,
-    weightHints: Object.fromEntries(hints),
     forced: forecast.analogs.filter((analog) => analog.addedManually).map((a) => a.issueId),
     userEstimateMinutes: forecast.input.userEstimateMinutes,
   };

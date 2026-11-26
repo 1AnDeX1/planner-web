@@ -1,18 +1,14 @@
 import { AuditEntry, AuditPage } from '../../../domain/admin/audit';
-import { ComplexityMapping, ComplexitySource } from '../../../domain/admin/complexity-mapping';
 import {
   ForecastParameterSettings,
-  ParameterValues,
-  flattenParameters,
-  parseActiveMap,
+  SavedParameters,
   parseBoundsMap,
   parseParameterValues,
 } from '../../../domain/admin/forecast-parameters';
 import { Member } from '../../../domain/admin/member';
 import { ProjectRole } from '../../../domain/auth/role';
+import { TextMode } from '../../../domain/forecasts/forecast';
 import {
-  ComplexityMappingDto,
-  ComplexityMappingUpdateDto,
   ForecastParametersSettingsDto,
   ForecastParametersUpdateDto,
   MemberDto,
@@ -21,7 +17,7 @@ import {
 import { oneOf, required, toDateOrNull, unexpected } from './mapper-utils';
 
 const ROLES: readonly ProjectRole[] = ['developer', 'teamLead'];
-const SOURCES: readonly ComplexitySource[] = ['auto', 'manual'];
+const TEXT_MODES: readonly TextMode[] = ['words', 'claude'];
 
 export function mapMember(dto: MemberDto): Member {
   return {
@@ -33,18 +29,7 @@ export function mapMember(dto: MemberDto): Member {
   };
 }
 
-/** Maps the mapping of the project and the answer of its update (they have the same fields). */
-export function mapComplexity(
-  dto: ComplexityMappingDto | ComplexityMappingUpdateDto,
-): ComplexityMapping {
-  return {
-    source: required(oneOf(dto.source, SOURCES)),
-    builtAt: toDateOrNull(dto.builtAt),
-    rules: (dto.rules ?? []).map((rule) => ({ from: rule.from, to: rule.to, level: rule.level })),
-  };
-}
-
-/** `GET .../forecast-parameters`: values, defaults, which keys the engine reads and their bounds. */
+/** `GET .../forecast-parameters`: values, defaults, bounds, the text mode and the concept index. */
 export function mapParameterSettings(
   dto: ForecastParametersSettingsDto,
 ): ForecastParameterSettings {
@@ -52,16 +37,25 @@ export function mapParameterSettings(
     engine: dto.engine,
     values: parseParameterValues(dto.parameters ?? {}),
     defaults: parseParameterValues(dto.defaults ?? {}),
-    active: parseActiveMap(dto.activeInCurrentEngine ?? {}),
     bounds: parseBoundsMap(dto.bounds ?? {}),
+    textMode: required(oneOf(dto.textMode, TEXT_MODES)),
+    defaultTextMode: required(oneOf(dto.defaultTextMode, TEXT_MODES)),
+    availableTextModes: dto.availableTextModes.flatMap((mode) => oneOf(mode, TEXT_MODES) ?? []),
+    textIndex: {
+      mode: dto.textIndex.mode,
+      extracted: dto.textIndex.extracted,
+      eligible: dto.textIndex.eligible,
+    },
   };
 }
 
-/** The answer of the partial update: every parameter, flattened (`omega` nested in the DTO). */
-export function mapPatchedValues(dto: ForecastParametersUpdateDto): ParameterValues {
-  return flattenParameters(dto);
+/** The answer of the partial update: every numeric parameter and the text mode. */
+export function mapSavedParameters(dto: ForecastParametersUpdateDto): SavedParameters {
+  return {
+    values: parseParameterValues({ ...dto }),
+    textMode: required(oneOf(dto.textMode, TEXT_MODES)),
+  };
 }
-
 /**
  * `details` is passed on as the server sent it; what may be shown is decided in the domain
  * (`renderableDetails`), not here.

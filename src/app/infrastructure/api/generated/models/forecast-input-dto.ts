@@ -13,7 +13,6 @@ export class ForecastInputDto {
     issueType!: string | undefined;
     components!: string[];
     labels!: string[];
-    complexity!: number | undefined;
     userEstimateMinutes!: number | undefined;
 
     [key: string]: any;
@@ -37,7 +36,6 @@ export class ForecastInputDto {
                 for (let item of _data["labels"])
                     this.labels!.push(item);
             }
-            this.complexity = _data["complexity"];
             this.userEstimateMinutes = _data["userEstimateMinutes"];
         }
     }
@@ -68,7 +66,6 @@ export class ForecastInputDto {
             for (let item of this.labels)
                 data["labels"].push(item);
         }
-        data["complexity"] = this.complexity;
         data["userEstimateMinutes"] = this.userEstimateMinutes;
         return data;
     }

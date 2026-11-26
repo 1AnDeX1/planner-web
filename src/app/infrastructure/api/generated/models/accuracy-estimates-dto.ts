@@ -14,6 +14,7 @@ export class AccuracyEstimatesDto {
     issueCount!: number | undefined;
     medianActualToEstimate!: number | undefined;
     withinFactorShare!: number | undefined;
+    overrunShare!: number | undefined;
 
     [key: string]: any;
 
@@ -27,6 +28,7 @@ export class AccuracyEstimatesDto {
             this.issueCount = _data["issueCount"];
             this.medianActualToEstimate = _data["medianActualToEstimate"];
             this.withinFactorShare = _data["withinFactorShare"];
+            this.overrunShare = _data["overrunShare"];
         }
     }
 
@@ -47,6 +49,7 @@ export class AccuracyEstimatesDto {
         data["issueCount"] = this.issueCount;
         data["medianActualToEstimate"] = this.medianActualToEstimate;
         data["withinFactorShare"] = this.withinFactorShare;
+        data["overrunShare"] = this.overrunShare;
         return data;
     }
 }

@@ -12,9 +12,7 @@ export class ParameterBoundsDto {
     max!: number;
     minExclusive!: boolean;
     maxExclusive!: boolean;
-    nullable!: boolean;
     mustBeLessThan!: string | undefined;
-    mustNotExceed!: string | undefined;
 
     [key: string]: any;
 
@@ -28,9 +26,7 @@ export class ParameterBoundsDto {
             this.max = _data["max"];
             this.minExclusive = _data["minExclusive"];
             this.maxExclusive = _data["maxExclusive"];
-            this.nullable = _data["nullable"];
             this.mustBeLessThan = _data["mustBeLessThan"];
-            this.mustNotExceed = _data["mustNotExceed"];
         }
     }
 
@@ -51,9 +47,7 @@ export class ParameterBoundsDto {
         data["max"] = this.max;
         data["minExclusive"] = this.minExclusive;
         data["maxExclusive"] = this.maxExclusive;
-        data["nullable"] = this.nullable;
         data["mustBeLessThan"] = this.mustBeLessThan;
-        data["mustNotExceed"] = this.mustNotExceed;
         return data;
     }
 }

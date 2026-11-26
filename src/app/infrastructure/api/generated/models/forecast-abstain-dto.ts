@@ -8,12 +8,14 @@
 // ReSharper disable InconsistentNaming
 
 import { AbstainReason } from '../models/abstain-reason';
+import { AnalogSourcesDto } from '../models/analog-sources-dto';
 import { NearestIssueDto } from '../models/nearest-issue-dto';
 
 export class ForecastAbstainDto {
     reason!: AbstainReason;
-    usableIssueCount!: number;
+    analogCount!: number;
     requiredIssueCount!: number;
+    nearestSources!: AnalogSourcesDto;
     nearest!: NearestIssueDto[];
 
     [key: string]: any;
@@ -25,8 +27,9 @@ export class ForecastAbstainDto {
                     this[property] = _data[property];
             }
             this.reason = _data["reason"];
-            this.usableIssueCount = _data["usableIssueCount"];
+            this.analogCount = _data["analogCount"];
             this.requiredIssueCount = _data["requiredIssueCount"];
+            this.nearestSources = _data["nearestSources"] ? AnalogSourcesDto.fromJS(_data["nearestSources"]) : new AnalogSourcesDto();
             if (Array.isArray(_data["nearest"])) {
                 this.nearest = [] as any;
                 for (let item of _data["nearest"])
@@ -49,8 +52,9 @@ export class ForecastAbstainDto {
                 data[property] = this[property];
         }
         data["reason"] = this.reason;
-        data["usableIssueCount"] = this.usableIssueCount;
+        data["analogCount"] = this.analogCount;
         data["requiredIssueCount"] = this.requiredIssueCount;
+        data["nearestSources"] = this.nearestSources ? this.nearestSources.toJSON() : undefined as any;
         if (Array.isArray(this.nearest)) {
             data["nearest"] = [];
             for (let item of this.nearest)
