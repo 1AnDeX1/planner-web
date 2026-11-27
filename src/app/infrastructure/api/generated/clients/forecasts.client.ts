@@ -13,6 +13,8 @@ import { Injectable, Inject, Optional } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpResponse, HttpResponseBase } from '@angular/common/http';
 import { API_BASE_URL, blobToText, throwException } from '../runtime';
 import { CreateForecastRequest } from '../models/create-forecast-request';
+import { CreateTrackerIssueRequest } from '../models/create-tracker-issue-request';
+import { CreatedTrackerIssueDto } from '../models/created-tracker-issue-dto';
 import { ForecastDto } from '../models/forecast-dto';
 import { LinkForecastRequest } from '../models/link-forecast-request';
 import { PagedResultOfForecastListItemDto } from '../models/paged-result-of-forecast-list-item-dto';
@@ -538,6 +540,104 @@ export class ForecastsClient {
             let resultData404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result404 = ProblemDetails.fromJS(resultData404);
             return throwException("The resource does not exist or is not visible to you (`*.not_found`); a project you are not a member of does not exist for you.", status, _responseText, _headers, result404);
+            }));
+        } else {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let resultdefault: any = null;
+            let resultDatadefault = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            resultdefault = ProblemDetails.fromJS(resultDatadefault);
+            return throwException("Error (problem details with a stable `code`).", status, _responseText, _headers, resultdefault);
+            }));
+        }
+    }
+
+    /**
+     * @return Created
+     */
+    createForecastTrackerIssue(projectId: string, forecastId: string, body: CreateTrackerIssueRequest): Observable<CreatedTrackerIssueDto> {
+        let url_ = this.baseUrl + "/api/v1/projects/{projectId}/forecasts/{forecastId}/tracker-issue";
+        if (projectId === undefined || projectId === null)
+            throw new globalThis.Error("The parameter 'projectId' must be defined.");
+        url_ = url_.replace("{projectId}", encodeURIComponent("" + projectId));
+        if (forecastId === undefined || forecastId === null)
+            throw new globalThis.Error("The parameter 'forecastId' must be defined.");
+        url_ = url_.replace("{forecastId}", encodeURIComponent("" + forecastId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateForecastTrackerIssue(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateForecastTrackerIssue(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CreatedTrackerIssueDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CreatedTrackerIssueDto>;
+        }));
+    }
+
+    protected processCreateForecastTrackerIssue(response: HttpResponseBase): Observable<CreatedTrackerIssueDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreatedTrackerIssueDto.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = ProblemDetails.fromJS(resultData400);
+            return throwException("The request is not valid (`validation.failed`; `errors` names the fields and the codes).", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            let resultData401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result401 = ProblemDetails.fromJS(resultData401);
+            return throwException("Not signed in, or the access token is missing or expired (`auth.unauthorized`).", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            let resultData404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result404 = ProblemDetails.fromJS(resultData404);
+            return throwException("The resource does not exist or is not visible to you (`*.not_found`); a project you are not a member of does not exist for you.", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 413) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result413: any = null;
+            let resultData413 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result413 = ProblemDetails.fromJS(resultData413);
+            return throwException("The body is larger than this operation accepts (`request.too_large`).", status, _responseText, _headers, result413);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            let resultData429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result429 = ProblemDetails.fromJS(resultData429);
+            return throwException("Too many requests (`rate.limited`); the `Retry-After` header says in how many seconds to try again.", status, _responseText, _headers, result429);
             }));
         } else {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {

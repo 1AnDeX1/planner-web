@@ -21,6 +21,7 @@ import { ForecastPreviousDto } from '../models/forecast-previous-dto';
 import { ForecastRiskDto } from '../models/forecast-risk-dto';
 import { ForecastStatus } from '../models/forecast-status';
 import { ForecastTextModeDto } from '../models/forecast-text-mode-dto';
+import { LinkSource } from '../models/link-source';
 import { LinkedIssueDto } from '../models/linked-issue-dto';
 import { Source } from '../models/source';
 
@@ -48,6 +49,7 @@ export class ForecastDto {
     abstain!: ForecastAbstainDto | undefined;
     previous!: ForecastPreviousDto | undefined;
     linkedExternalKey!: string | undefined;
+    linkedSource!: LinkSource;
     linkedIssue!: LinkedIssueDto | undefined;
     actual!: ForecastActualDto | undefined;
     actualStatus!: ActualStatus;
@@ -89,6 +91,7 @@ export class ForecastDto {
             this.abstain = _data["abstain"] ? ForecastAbstainDto.fromJS(_data["abstain"]) : undefined as any;
             this.previous = _data["previous"] ? ForecastPreviousDto.fromJS(_data["previous"]) : undefined as any;
             this.linkedExternalKey = _data["linkedExternalKey"];
+            this.linkedSource = _data["linkedSource"];
             this.linkedIssue = _data["linkedIssue"] ? LinkedIssueDto.fromJS(_data["linkedIssue"]) : undefined as any;
             this.actual = _data["actual"] ? ForecastActualDto.fromJS(_data["actual"]) : undefined as any;
             this.actualStatus = _data["actualStatus"];
@@ -137,6 +140,7 @@ export class ForecastDto {
         data["abstain"] = this.abstain ? this.abstain.toJSON() : undefined as any;
         data["previous"] = this.previous ? this.previous.toJSON() : undefined as any;
         data["linkedExternalKey"] = this.linkedExternalKey;
+        data["linkedSource"] = this.linkedSource;
         data["linkedIssue"] = this.linkedIssue ? this.linkedIssue.toJSON() : undefined as any;
         data["actual"] = this.actual ? this.actual.toJSON() : undefined as any;
         data["actualStatus"] = this.actualStatus;

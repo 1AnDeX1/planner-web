@@ -21,10 +21,79 @@
           }}</a>
         </app-empty-state>
       } @else {
+        <section class="summary" [attr.aria-label]="'forecasts.list.summary.label' | transloco">
+          <dl class="figures">
+            <div class="figure">
+              <dt>{{ 'forecasts.list.summary.total' | transloco }}</dt>
+              <dd>{{ store.total() }}</dd>
+            </div>
+            @if (figures(); as value) {
+              @if (value.enough) {
+                <div class="figure">
+                  <dt>{{ 'forecasts.list.summary.withFact' | transloco }}</dt>
+                  <dd>{{ value.count }}</dd>
+                </div>
+                <div class="figure">
+                  <dt>{{ 'forecasts.list.summary.within' | transloco }}</dt>
+                  <dd>
+                    {{ value.within }}
+                    <span class="muted">{{
+                      'forecasts.list.summary.nominal' | transloco: { percent: value.nominal }
+                    }}</span>
+                  </dd>
+                </div>
+              }
+            }
+          </dl>
+          @if (figures()?.enough === false) {
+            <p class="note">{{ 'forecasts.list.summary.insufficient' | transloco }}</p>
+          }
+        </section>
+
+        <div class="controls">
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>{{ 'forecasts.list.search' | transloco }}</mat-label>
+            <input
+              matInput
+              type="search"
+              autocomplete="off"
+              [value]="store.query().search"
+              (input)="store.setQuery({ search: searchInput.value })"
+              #searchInput
+            />
+          </mat-form-field>
+          <mat-form-field class="day" subscriptSizing="dynamic">
+            <mat-label>{{ 'forecasts.list.period.from' | transloco }}</mat-label>
+            <input
+              matInput
+              type="date"
+              [value]="store.query().fromDay"
+              (change)="store.setQuery({ fromDay: fromInput.value })"
+              #fromInput
+            />
+          </mat-form-field>
+          <mat-form-field class="day" subscriptSizing="dynamic">
+            <mat-label>{{ 'forecasts.list.period.to' | transloco }}</mat-label>
+            <input
+              matInput
+              type="date"
+              [value]="store.query().toDay"
+              (change)="store.setQuery({ toDay: toInput.value })"
+              #toInput
+            />
+          </mat-form-field>
+          @if (csvExport) {
+            <button mat-stroked-button type="button" disabled>
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">download</mat-icon>
+              {{ 'forecasts.list.exportCsv' | transloco }}
+            </button>
+          }
+        </div>
+
         <div class="controls">
           <mat-button-toggle-group
             class="filters"
-            [value]="store.filter()"
+            [value]="store.query().filter"
             [aria-label]="'forecasts.list.filters.label' | transloco"
             (change)="setFilter($event.value)"
           >
@@ -58,62 +127,115 @@
           </p>
         }
 
+        <p class="visually-hidden" role="status">
+          {{ 'forecasts.list.found' | transloco: { count: store.matching().length } }}
+        </p>
+
         @if (rows().length === 0) {
-          <p class="note">{{ 'forecasts.list.emptyFilter' | transloco }}</p>
+          <app-empty-state icon="search_off" [message]="'forecasts.list.nothingFound' | transloco">
+            <button mat-stroked-button type="button" (click)="store.resetQuery()">
+              {{ 'forecasts.list.resetQuery' | transloco }}
+            </button>
+          </app-empty-state>
         } @else {
-          <table class="table">
-            <caption class="visually-hidden">
-              {{
-                'forecasts.list.caption' | transloco
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ 'forecasts.list.columns.date' | transloco }}</th>
-                <th scope="col">{{ 'forecasts.list.columns.forecast' | transloco }}</th>
-                <th scope="col">{{ 'forecasts.list.columns.issue' | transloco }}</th>
-                <th scope="col">{{ 'forecasts.list.columns.range' | transloco }}</th>
-                <th scope="col">{{ 'forecasts.list.columns.estimate' | transloco }}</th>
-                <th scope="col">{{ 'forecasts.list.columns.result' | transloco }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.id) {
-                <tr class="row" (click)="open(row.id, $event)">
-                  <td>{{ row.date }}</td>
-                  <td class="title">
-                    <a
-                      [routerLink]="['/forecasts', row.id]"
-                      [attr.aria-label]="'forecasts.list.open' | transloco: { title: row.title }"
-                      >{{ row.title }}</a
-                    >
-                  </td>
-                  <td>
-                    @if (row.issueKey; as key) {
-                      <span class="key">{{ key }}</span>
-                    } @else {
-                      <span class="muted">{{ 'forecasts.list.unlinked' | transloco }}</span>
-                    }
-                  </td>
-                  <td>
-                    @if (row.range; as range) {
-                      {{ range }}
-                    } @else {
-                      <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
-                    }
-                  </td>
-                  <td>
-                    @if (row.estimate; as estimate) {
-                      {{ estimate }}
-                    } @else {
-                      <span class="muted">{{ 'forecasts.list.noEstimate' | transloco }}</span>
-                    }
-                  </td>
-                  <td><app-outcome-chip [kind]="row.kind" /></td>
+          <div class="table-wrap">
+            <table
+              class="table"
+              matSort
+              matSortDisableClear
+              [matSortActive]="store.sort().column"
+              [matSortDirection]="store.sort().direction"
+              (matSortChange)="setSort($event)"
+            >
+              <caption class="visually-hidden">
+                {{
+                  'forecasts.list.caption' | transloco
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" mat-sort-header="date">
+                    {{ 'forecasts.list.columns.date' | transloco }}
+                  </th>
+                  <th scope="col">{{ 'forecasts.list.columns.forecast' | transloco }}</th>
+                  <th scope="col">{{ 'forecasts.list.columns.issue' | transloco }}</th>
+                  <th scope="col" mat-sort-header="range">
+                    {{ 'forecasts.list.columns.range' | transloco }}
+                  </th>
+                  <th scope="col">{{ 'forecasts.list.columns.estimate' | transloco }}</th>
+                  <th scope="col" mat-sort-header="result">
+                    {{ 'forecasts.list.columns.result' | transloco }}
+                  </th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id) {
+                  <tr class="row" (click)="open(row.id, $event)">
+                    <td>{{ row.date }}</td>
+                    <td class="title">
+                      <a
+                        [routerLink]="['/forecasts', row.id]"
+                        [attr.aria-label]="'forecasts.list.open' | transloco: { title: row.title }"
+                        >{{ row.title }}</a
+                      >
+                    </td>
+                    <td>
+                      @if (row.issueKey; as key) {
+                        <span class="key">{{ key }}</span>
+                      } @else {
+                        <span class="muted">{{ 'forecasts.list.unlinked' | transloco }}</span>
+                        @if (row.canLink) {
+                          <a
+                            mat-button
+                            class="quick"
+                            [routerLink]="['/forecasts', row.id]"
+                            fragment="fact"
+                            [attr.aria-label]="
+                              'forecasts.list.quickLinkOf' | transloco: { title: row.title }
+                            "
+                            >{{ 'forecasts.list.quickLink' | transloco }}</a
+                          >
+                        }
+                      }
+                    </td>
+                    <td>
+                      @if (row.range; as range) {
+                        {{ range }}
+                      } @else {
+                        <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
+                      }
+                    </td>
+                    <td>
+                      @if (row.estimate; as estimate) {
+                        {{ estimate }}
+                      } @else {
+                        <span class="muted">{{ 'forecasts.list.noEstimate' | transloco }}</span>
+                      }
+                    </td>
+                    <td>
+                      <app-outcome-chip [kind]="row.kind" />
+                      @if (row.fresh) {
+                        <span class="fresh">
+                          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                            >fiber_new</mat-icon
+                          >
+                          {{ 'forecasts.list.newResult' | transloco }}
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <mat-paginator
+            [length]="store.matching().length"
+            [pageIndex]="store.pageIndex()"
+            [pageSize]="store.pageSize()"
+            [pageSizeOptions]="pageSizes"
+            [attr.aria-label]="'forecasts.list.pager.label' | transloco"
+            (page)="setPage($event)"
+          />
         }
       }
     }

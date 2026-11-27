@@ -2,12 +2,13 @@
 
 Planner reads task history from an issue tracker. Everything that is specific to one tracker lives in its own project,
 `Planner.Infrastructure.Trackers.<Name>`; `Domain`, `Application` and `WebApi` know only the port described here
-(design decisions: [ADR 0006](adr/0006-tracker-port.md)).
+(design decisions: [ADR 0006](adr/0006-tracker-port.md) for reading, [ADR 0016](adr/0016-writing-to-the-tracker.md) for the one thing Planner
+writes: [a new issue](#creating-an-issue-plan-15)).
 
 | Adapter | Project | Status |
 |---|---|---|
 | Demo tracker (`fake`) | `Planner.Infrastructure.Trackers.Fake` | projects (plan 03); completed issues (plan 05, reworked by plan 13, [fake-dataset.md](fake-dataset.md)) |
-| Jira Cloud (`jira`) | `Planner.Infrastructure.Trackers.Jira` | all methods of the port, read only, API token (plan 08, [below](#jira-plan-08), [jira-smoke.md](jira-smoke.md)); **not yet run against a live site** |
+| Jira Cloud (`jira`) | `Planner.Infrastructure.Trackers.Jira` | all methods of the reading port (plan 08, [below](#jira-plan-08)) and the creation of an issue (plan 15), API token ([jira-smoke.md](jira-smoke.md)); **not yet run against a live site** |
 | Azure DevOps (`azureDevOps`) | — | later (L4); `GET /meta` reports it as `available: false` |
 
 ## The port
@@ -56,14 +57,15 @@ contract tests, relied on by the import):
 
 Rules for every adapter:
 
-- **Read only.** The port has no method that writes to a tracker, and an adapter must not add one. For Jira only read scopes are requested.
+- **Read only.** `ITrackerAdapter` has no method that writes to a tracker, and an adapter must not add one. Writing is the port below, a class
+  of its own; for Jira only a connection whose owner switched creation on needs a write permission.
 - **Failures are results.** Expected problems come back as `Result` errors with the codes below; only unexpected ones throw.
   Cancellation (`OperationCanceledException`) is not turned into a result.
 - **No secrets in logs.** `ConnectionInfo` and the credentials override `ToString()`; do not log the credentials, the `Authorization`
   header or a response body that may contain personal data.
 - **No people.** `ConnectionCheck` and the other models carry no names or emails.
 - **Capabilities tell the truth.** `SupportsSprints` and `SupportsLinks` are `true` only when the port has the matching methods
-  (not yet, so both are `false`).
+  (not yet, so both are `false`). `CanCreateIssues` is `true` exactly when an `ITrackerIssueCreator` of the same type is registered.
 
 ### One issue by key, and people (plan 10)
 
@@ -98,6 +100,66 @@ try to refresh it. `TrackerErrors` has a factory for each code.
 A method is added to `ITrackerAdapter` by the plan that needs it, **together with its implementation in every existing adapter and a
 contract test**. Adapters never throw `NotImplementedException`.
 
+## Creating an issue (plan 15)
+
+`ITrackerIssueCreator` (`Planner.Application/Abstractions/Trackers`) is the only way Planner writes to a tracker
+([ADR 0016](adr/0016-writing-to-the-tracker.md)):
+
+```csharp
+TrackerType Type { get; }
+Task<Result<CreatedIssue>> CreateIssueAsync(ConnectionInfo c, CreateIssueRequest request, CancellationToken ct);
+
+CreateIssueRequest(ProjectKey, Summary, Description?, IssueTypeName, Components, Labels, OriginalEstimateMinutes?)
+CreatedIssue(Key, Url?, SkippedComponents, SanitizedLabels, EstimateSkipped)
+```
+
+- Implementations are registered next to the adapter and found by `ITrackerIssueCreatorFactory`. Only `CreateTrackerIssueHandler`
+  uses the port (an architecture test).
+- **`ct` cancels only what happens before the issue is sent.** The request that creates is not cancelled, only limited in time, and **never
+  repeated**. After `tracker.unavailable` or `tracker.bad_response` of that request **the issue may exist: look in the tracker before
+  trying again.** A creator never uses those two codes for a failure before it: such a failure is `tracker.request_not_sent` (nothing was
+  created; `TrackerErrors.BeforeSending`).
+- Labels: every whitespace character becomes `_` (`TrackerLabels.Sanitize`, the same for every tracker); the changed ones are returned as
+  they were sent. Components the project does not have are left out and returned as they were asked for. Types and components are matched
+  without regard to case (a forecast stores them in lower case; **labels therefore go to the tracker in lower case**).
+- A creator logs nothing of the issue and nothing the tracker says about it.
+- Contract tests (`TrackerIssueCreatorContractTests`) run against both creators.
+
+**Who creates.** The issue is made with the credentials of the connection, so **in the name of its owner** (in Jira the owner is the reporter),
+whoever of the project asked, and also when that member could not create an issue in Jira themselves. The option
+`allowIssueCreation` of the connection is off until the owner switches it on (`PUT /connections/{id}/settings`).
+
+**Created issue and its forecast.** The forecast is linked by the key at once (`linkedSource: created`) and gets the actual time when an import
+brings the completed issue, as for a link made by hand. The features the import builds equal those of the forecast only when nothing was
+replaced, left out or changed on the way; in particular the line about the range (`includeForecastRange`) **becomes part of the description
+and so of the text features of the issue** (that is one reason it is off by default).
+
+### Jira
+
+| Step | Request | Rule |
+|---|---|---|
+| issue type | `GET /rest/api/3/issue/createmeta/{project}/issuetypes` (pages of 50) | by name, sub-task types are not offered (they need a parent); unknown → `tracker.issue_type_not_found` with the names; no type at all → `tracker.permission_denied` |
+| components | `GET /rest/api/3/project/{project}/components` (only when the forecast has components) | by name; only `id` and `name` are read |
+| create | `POST /rest/api/3/issue` with `{"fields": {...}}` | `project.key`, `issuetype.id`, `summary`, `description` (ADF: blank lines make paragraphs, single line breaks `hardBreak`; no empty text node; left out when there is no text), `components[].id`, `labels`, `timetracking.originalEstimate` (`"1h 30m"`, hours and minutes only; only when an estimate is to be written) |
+
+A refusal (`400`/`422`) that names `timetracking` or `timeoriginalestimate` is sent **once more without the estimate** (`estimateSkipped`). Any
+other refusal is `tracker.validation_failed` with Jira's messages (cleaned: one line each, no e-mail address or secret, at most 10 of 300
+characters). `401` → `tracker.credentials_rejected`, `403` → `tracker.permission_denied`, `404` → `tracker.not_found`, `429` →
+`tracker.rate_limited`, `408`/`5xx`/time-out/network → `tracker.unavailable`, anything else (a redirect, an answer without a key) →
+`tracker.bad_response`. **That mapping of `unavailable` and `bad_response` holds for the creating request only:** when a reading step
+(issue types, components) ends with either, the answer is `tracker.request_not_sent`; its other codes stay. The reading steps use the client
+with retries; the creating request uses the client `planner-jira-write`: **no retry,
+no redirect**; it first waits for a free request slot of the host (at most `RequestTimeoutSeconds`, else `tracker.request_not_sent`:
+nothing was sent), and `RequestTimeoutSeconds` then limits the request from its sending. Neither client keeps cookies. The URL of every request starts with the address of the connection (the address policy
+below). Shapes of the values inside `fields` are `TODO(verify)` ([jira-smoke.md](jira-smoke.md), "Creating an issue").
+
+### The demo tracker
+
+Answers like a tracker: the issue types and components are those of the project's data, the scenario hosts fail as for every call (except
+that `down.fake.local` gives `tracker.request_not_sent`: it fails before anything is "created"), `url` is `null`, the key is `{project}-{n}` above every key of the data. **Nothing is stored**: the issue appears in no later call, so the forecast
+stays `pending`, and linking that key again by hand answers `not_found`. The numbers are remembered in memory: **after a restart of the
+application the same numbers are given again**, so two forecasts can end up linked to one key. They never collide with the generated issues.
+
 ## Adding a new tracker
 
 1. Create `Planner.Infrastructure.Trackers.<Name>` referencing only `Planner.Application` and `Planner.Domain`, and implement
@@ -105,7 +167,8 @@ contract test**. Adapters never throw `NotImplementedException`.
 2. Register the adapter in the composition root (`Planner.WebApi/Extensions/TrackerAdapterExtensions.cs`) with a small
    `Add<Name>Tracker()` extension, switched by configuration where it should be optional. `TrackerAdapterFactory` collects every
    registered adapter; at most one per `TrackerType`.
-3. Set `Capabilities` honestly (see above).
+3. Set `Capabilities` honestly (see above). If the tracker can create issues, implement `ITrackerIssueCreator` as a class of its own, register
+   it in the same extension, set `CanCreateIssues` and add a subclass of `TrackerIssueCreatorContractTests`.
 4. Add a subclass of `TrackerAdapterContractTests` (`tests/Planner.Infrastructure.Trackers.Contract.Tests`) that supplies the adapter, a
    valid connection, the failure scenarios, a known project (with more than one page of completed issues) and the id of one of its open issues;
    the inherited tests must pass unchanged. Adapters of real trackers are tested against
@@ -126,8 +189,9 @@ only while `Trackers:EnableFake` is `true`; Azure DevOps is not available. Viola
 ## Jira (plan 08)
 
 `Planner.Infrastructure.Trackers.Jira` reads **Jira Cloud** over REST API v3 with an API token (`Authorization: Basic base64("email:token")`).
-It references only Application and Domain, offers nothing that writes and asks Jira for nothing but reads: `GET` requests and three `POST`s
-(`search/jql`, `issue/bulkfetch`, `changelog/bulkfetch`). The decisions are in [ADR 0009](adr/0009-jira-adapter.md); what has still to be checked
+It references only Application and Domain. The **adapter** offers nothing that writes and asks Jira for nothing but reads: `GET` requests and
+three `POST`s (`search/jql`, `issue/bulkfetch`, `changelog/bulkfetch`); the one writing request belongs to the issue creator
+([above](#creating-an-issue-plan-15)). The decisions are in [ADR 0009](adr/0009-jira-adapter.md); what has still to be checked
 against a live site, and where the adapter differs from the plan, is in [jira-smoke.md](jira-smoke.md). `Capabilities`: no native creation
 snapshot, bulk history, no sprints or links, pages of 100.
 
@@ -163,7 +227,8 @@ the same way; when the history cannot be read the adapter gives none (`InitialSt
 
 **Resilience.** One named `HttpClient` with a retry (4 attempts at most) for `429`, `502`, `503`, `504` and network failures, a timeout per attempt
 (`RequestTimeoutSeconds`), the pause `Retry-After` names (at most 60 s) else 0.5 s, 1 s, 2 s with jitter (30 s at most), and at most
-`MaxConcurrentRequests` requests at once per host. The log has the method, the path without its query, the status, the duration and the
+`MaxConcurrentRequests` requests at once per host. No cookies are kept or sent: one handler serves the connections of different owners.
+The log has the method, the path without its query, the status, the duration and the
 rate-limit headers; never a secret, a body or a text of an issue.
 
 **Difference from the demo tracker.** Jira's `ORDER BY updated ASC, key ASC` equals the contract order `(UpdatedAt, ExternalId)` except for

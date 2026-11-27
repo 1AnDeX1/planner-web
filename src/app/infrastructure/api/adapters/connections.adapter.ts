@@ -12,6 +12,7 @@ import {
   ConnectionsClient,
   CreateConnectionRequest,
   ReplaceCredentialsRequest,
+  UpdateConnectionSettingsRequest,
 } from '../generated/api';
 import { mapConnection, mapConnectionTest, mapTrackerProject } from './connections.mapper';
 
@@ -48,6 +49,11 @@ export class ConnectionsAdapter extends ConnectionsPort {
 
   override async remove(id: string): Promise<void> {
     await firstValueFrom(this.client.deleteConnection(id));
+  }
+
+  override async setIssueCreation(id: string, allow: boolean): Promise<Connection> {
+    const body = UpdateConnectionSettingsRequest.fromJS({ allowIssueCreation: allow });
+    return mapConnection(await firstValueFrom(this.client.updateConnectionSettings(id, body)));
   }
 
   override async test(id: string): Promise<ConnectionTest> {

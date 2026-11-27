@@ -16,6 +16,7 @@ import { ProjectContextStore } from '../../application/projects/project-context.
 import { DurationUnit } from '../../domain/common/duration';
 import { FORECAST_NOT_FOUND_MESSAGE_KEY } from '../errors/status-error.page';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
+import { ForecastPrintStylesComponent } from './forecast-print-styles.component';
 import { ForecastViewComponent } from './forecast-view/forecast-view.component';
 
 /**
@@ -24,8 +25,15 @@ import { ForecastViewComponent } from './forecast-view/forecast-view.component';
  */
 @Component({
   selector: 'app-forecast-result-page',
-  imports: [ErrorStateComponent, ForecastViewComponent, MatProgressSpinner, TranslocoPipe],
+  imports: [
+    ErrorStateComponent,
+    ForecastPrintStylesComponent,
+    ForecastViewComponent,
+    MatProgressSpinner,
+    TranslocoPipe,
+  ],
   template: `
+    <app-forecast-print-styles />
     @switch (status()) {
       @case ('ready') {
         @if (forecast(); as current) {
@@ -35,6 +43,7 @@ import { ForecastViewComponent } from './forecast-view/forecast-view.component';
             [workdayMinutes]="workday().minutes"
             [workdayApproximate]="workday().approximate"
             [role]="role()"
+            [focusFact]="focusFact"
             (unitChange)="setUnit($event)"
           />
         }
@@ -81,6 +90,8 @@ export class ForecastResultPage {
     { initialValue: this.route.snapshot.paramMap.get('id') },
   );
 
+  /** `#fact` in the address: the user came to deal with the actual result. */
+  protected readonly focusFact = this.route.snapshot.fragment === 'fact';
   protected readonly status = this.store.status;
   protected readonly forecast = this.store.current;
   protected readonly error = this.store.error;

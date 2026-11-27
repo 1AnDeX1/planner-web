@@ -131,6 +131,22 @@ export class ConnectionsStore {
     }
   }
 
+  /** Changes the owner's setting; `tracker.unsupported` and the like come back as the failure. */
+  async setIssueCreation(id: string, allow: boolean): Promise<Outcome<Connection>> {
+    this.busyIdState.set(id);
+    try {
+      const connection = await this.port.setIssueCreation(id, allow);
+      this.connectionsState.update((list) =>
+        list.map((item) => (item.id === id ? connection : item)),
+      );
+      return { ok: true, value: connection };
+    } catch (error) {
+      return { ok: false, error: asAppError(error) };
+    } finally {
+      this.busyIdState.set(null);
+    }
+  }
+
   /**
    * Asks the tracker through the server. A rejected check is `ok: false` with the tracker code;
    * a failure to ask at all (network, 404) is recorded with its own code. The result is kept per

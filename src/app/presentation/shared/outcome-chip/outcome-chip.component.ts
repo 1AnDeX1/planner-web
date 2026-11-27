@@ -42,6 +42,7 @@ import { ResultKind, outcomeIcon, outcomeLabelKey } from '../../../domain/feedba
       color: var(--mat-sys-on-secondary-container);
     }
 
+    .chip[data-kind='noFact'],
     .chip[data-kind='noForecast'],
     .chip[data-kind='unlinked'] {
       color: var(--mat-sys-on-surface-variant);

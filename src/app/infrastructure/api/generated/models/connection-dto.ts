@@ -21,6 +21,8 @@ export class ConnectionDto {
     hasCredentials!: boolean;
     lastCheckedAt!: any;
     createdAt!: Date;
+    allowIssueCreation!: boolean;
+    canCreateIssues!: boolean;
 
     [key: string]: any;
 
@@ -39,6 +41,8 @@ export class ConnectionDto {
             this.hasCredentials = _data["hasCredentials"];
             this.lastCheckedAt = _data["lastCheckedAt"] ? new Date(_data["lastCheckedAt"].toString()) : undefined as any;
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.allowIssueCreation = _data["allowIssueCreation"];
+            this.canCreateIssues = _data["canCreateIssues"];
         }
     }
 
@@ -64,6 +68,8 @@ export class ConnectionDto {
         data["hasCredentials"] = this.hasCredentials;
         data["lastCheckedAt"] = this.lastCheckedAt ? this.lastCheckedAt.toISOString() : undefined as any;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["allowIssueCreation"] = this.allowIssueCreation;
+        data["canCreateIssues"] = this.canCreateIssues;
         return data;
     }
 }

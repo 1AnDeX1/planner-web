@@ -28,6 +28,8 @@ export function mapConnection(dto: ConnectionDto): Connection {
     hasCredentials: dto.hasCredentials === true,
     lastCheckedAt: toDateOrNull(dto.lastCheckedAt),
     createdAt: dto.createdAt,
+    allowIssueCreation: dto.allowIssueCreation === true,
+    canCreateIssues: dto.canCreateIssues === true,
   };
 }
 

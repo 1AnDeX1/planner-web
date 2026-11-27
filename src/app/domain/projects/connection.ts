@@ -26,6 +26,10 @@ export interface Connection {
   readonly hasCredentials: boolean;
   readonly lastCheckedAt: Date | null;
   readonly createdAt: Date;
+  /** The owner's setting: members may create issues in the tracker from their forecasts. */
+  readonly allowIssueCreation: boolean;
+  /** The tracker of the connection is able to create issues at all. */
+  readonly canCreateIssues: boolean;
 }
 
 /**

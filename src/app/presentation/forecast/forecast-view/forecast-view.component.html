@@ -4,10 +4,16 @@
       <h1>{{ 'forecast.result.title' | transloco }}</h1>
       <p class="issue-title">{{ task().title }}</p>
     </div>
-    <a mat-stroked-button routerLink="/forecast">
-      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
-      {{ 'forecast.result.newForecast' | transloco }}
-    </a>
+    <div class="header-actions">
+      <button mat-button type="button" (click)="print()">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">print</mat-icon>
+        {{ 'forecast.result.print' | transloco }}
+      </button>
+      <a mat-stroked-button routerLink="/forecast">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+        {{ 'forecast.result.newForecast' | transloco }}
+      </a>
+    </div>
   </header>
 
   <mat-expansion-panel class="task-panel">
@@ -88,7 +94,7 @@
   }
 
   <ng-template #factCard let-current>
-    <mat-card appearance="outlined" class="card" id="fact">
+    <mat-card #factElement appearance="outlined" class="card" id="fact" tabindex="-1">
       <h2 class="card-title">{{ 'link.title' | transloco }}</h2>
       <app-fact-block [forecast]="current" [unit]="unit()" [workdayMinutes]="workdayMinutes()" />
       @if (actualNote(); as note) {

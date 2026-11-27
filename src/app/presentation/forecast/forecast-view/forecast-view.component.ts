@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -87,6 +89,7 @@ const FALLBACK_RETRY_SECONDS = 60;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForecastViewComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly transloco = inject(TranslocoService);
   private readonly durations = inject(DurationText);
   protected readonly recalc = inject(RecalcStore);
@@ -102,7 +105,13 @@ export class ForecastViewComponent {
   /** The user's role in the project; the advice for a refusal differs by it. */
   readonly role = input<ProjectRole>('developer');
 
+  /** Opened to deal with the actual result (from "My forecasts"): go to that card. */
+  readonly focusFact = input<boolean>(false);
+
   readonly unitChange = output<DurationUnit>();
+  private readonly factCardElement = viewChild('factElement', {
+    read: ElementRef<HTMLElement>,
+  });
 
   protected readonly task = computed(() => this.forecast().input);
   protected readonly simpleModel = computed(() => isSimpleModel(this.forecast().model));
@@ -175,19 +184,12 @@ export class ForecastViewComponent {
         };
   });
 
-  /** What the API says about the actual time when it is not known yet or cannot be known. */
-  protected readonly actualNote = computed(() => {
-    const forecast = this.forecast();
-    if (forecast.actualStatus === 'pending') {
-      return this.transloco.translate('forecast.result.actual.pending');
-    }
-    if (forecast.actualStatus === 'unavailable') {
-      return this.transloco.translate(
-        `forecast.result.actual.unavailable.${forecast.actualUnavailableReason ?? 'notUsable'}`,
-      );
-    }
-    return null;
-  });
+  /** When the actual time will come (why it never will is said by the fact block itself). */
+  protected readonly actualNote = computed(() =>
+    this.forecast().actualStatus === 'pending'
+      ? this.transloco.translate('forecast.result.actual.pending')
+      : null,
+  );
   protected readonly basedOn = computed(() => {
     const count = this.analogCount();
     const form = pluralUk(count, ['one', 'few', 'many']);
@@ -281,6 +283,18 @@ export class ForecastViewComponent {
       this.recalc.error();
       untracked(() => this.waitOver.set(false));
     });
+    afterNextRender(() => {
+      const element = this.factCardElement()?.nativeElement;
+      if (this.focusFact() && element !== undefined) {
+        element.scrollIntoView?.({ block: 'start' });
+        element.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  /** The browser's own dialog prints the page or saves it as PDF; the styles are in the page. */
+  protected print(): void {
+    this.document.defaultView?.print();
   }
 
   protected duration(minutes: number): string {

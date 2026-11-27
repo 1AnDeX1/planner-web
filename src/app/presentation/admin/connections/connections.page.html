@@ -11,6 +11,9 @@
   }
   @case ('ready') {
     <p class="intro">{{ 'connections.intro' | transloco }}</p>
+    <p class="intro" id="issue-creation-note">
+      {{ 'connections.issueCreation.note' | transloco }}
+    </p>
 
     @if (adding() === null && editingId() === null) {
       <div class="toolbar">
@@ -51,115 +54,143 @@
     @if (store.connections().length === 0) {
       <app-empty-state icon="cable" [message]="'connections.empty' | transloco" />
     } @else {
-      <table class="connections">
-        <caption class="visually-hidden">
-          {{
-            'connections.title' | transloco
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ 'connections.column.tracker' | transloco }}</th>
-            <th scope="col">{{ 'connections.column.name' | transloco }}</th>
-            <th scope="col">{{ 'connections.column.address' | transloco }}</th>
-            <th scope="col">{{ 'connections.column.checked' | transloco }}</th>
-            <th scope="col">{{ 'connections.column.status' | transloco }}</th>
-            <th scope="col">{{ 'connections.column.actions' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.connection.id) {
+      <div class="table-wrap">
+        <table class="connections">
+          <caption class="visually-hidden">
+            {{
+              'connections.title' | transloco
+            }}
+          </caption>
+          <thead>
             <tr>
-              <td>{{ 'trackers.' + row.connection.trackerType | transloco }}</td>
-              <th scope="row">{{ row.connection.displayName }}</th>
-              <td class="address">{{ row.connection.baseUrl }}</td>
-              <td>
-                @if (row.checkedText !== null) {
-                  {{ 'connections.checkedAt' | transloco: { time: row.checkedText } }}
-                } @else {
-                  {{ 'connections.neverChecked' | transloco }}
-                }
-              </td>
-              <td>
-                <span class="status" [attr.data-status]="row.connection.status">
-                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{
-                    row.connection.status === 'active' ? 'check_circle' : 'error'
-                  }}</mat-icon>
-                  {{ 'connections.status.' + row.connection.status | transloco }}
-                </span>
-              </td>
-              <td class="actions">
-                <button
-                  mat-stroked-button
-                  type="button"
-                  [disabled]="store.busyId() === row.connection.id"
-                  (click)="test(row.connection)"
-                >
-                  {{ 'connections.test' | transloco }}
-                </button>
-                @if (row.connection.hasCredentials) {
-                  <button mat-button type="button" (click)="startEditing(row.connection)">
-                    {{ 'connections.edit' | transloco }}
-                  </button>
-                }
-                <button
-                  mat-button
-                  type="button"
-                  [disabled]="store.busyId() === row.connection.id"
-                  (click)="remove(row.connection)"
-                >
-                  {{ 'connections.delete.action' | transloco }}
-                </button>
-              </td>
+              <th scope="col">{{ 'connections.column.tracker' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.name' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.address' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.checked' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.status' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.issueCreation' | transloco }}</th>
+              <th scope="col">{{ 'connections.column.actions' | transloco }}</th>
             </tr>
-            @if (row.passed || row.failure !== null) {
-              <tr class="result-row">
-                <td colspan="6" role="status">
-                  @if (row.passed) {
-                    <span class="result ok">
-                      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
-                        >check_circle</mat-icon
-                      >
-                      {{ 'connections.testOk' | transloco }}
-                    </span>
-                  } @else if (row.failure; as failure) {
-                    <span class="result fail">
-                      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
-                        >error</mat-icon
-                      >
-                      <span>
-                        {{ failure.text }}
-                        @if (failure.hint !== null) {
-                          {{ failure.hint }}
-                        }
-                        @if (failure.traceId !== null) {
-                          {{ 'common.traceId' | transloco: { id: failure.traceId } }}
-                        }
-                      </span>
-                    </span>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.connection.id) {
+              <tr>
+                <td>{{ 'trackers.' + row.connection.trackerType | transloco }}</td>
+                <th scope="row">{{ row.connection.displayName }}</th>
+                <td class="address">{{ row.connection.baseUrl }}</td>
+                <td>
+                  @if (row.checkedText !== null) {
+                    {{ 'connections.checkedAt' | transloco: { time: row.checkedText } }}
+                  } @else {
+                    {{ 'connections.neverChecked' | transloco }}
                   }
                 </td>
-              </tr>
-            }
-            @if (editingId() === row.connection.id) {
-              <tr class="result-row">
-                <td colspan="6">
-                  <section class="form-card" [attr.aria-label]="'connections.edit' | transloco">
-                    <h2>{{ 'connections.editTitle' | transloco }}</h2>
-                    <app-connection-form
-                      [trackerType]="row.connection.trackerType"
-                      mode="replace"
-                      [connectionId]="row.connection.id"
-                      (saved)="onSaved()"
-                      (cancelled)="closeForms()"
-                    />
-                  </section>
+                <td>
+                  <span class="status" [attr.data-status]="row.connection.status">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{
+                      row.connection.status === 'active' ? 'check_circle' : 'error'
+                    }}</mat-icon>
+                    {{ 'connections.status.' + row.connection.status | transloco }}
+                  </span>
+                </td>
+                <td>
+                  @if (row.connection.canCreateIssues) {
+                    <mat-slide-toggle
+                      [checked]="row.connection.allowIssueCreation"
+                      [disabled]="store.busyId() === row.connection.id"
+                      [aria-label]="
+                        'connections.issueCreation.toggle'
+                          | transloco: { name: row.connection.displayName }
+                      "
+                      aria-describedby="issue-creation-note"
+                      (change)="changeIssueCreation(row.connection, $event)"
+                    >
+                      {{
+                        (row.connection.allowIssueCreation
+                          ? 'connections.issueCreation.on'
+                          : 'connections.issueCreation.off'
+                        ) | transloco
+                      }}
+                    </mat-slide-toggle>
+                  } @else {
+                    <span class="muted">{{
+                      'connections.issueCreation.unsupported' | transloco
+                    }}</span>
+                  }
+                </td>
+                <td class="actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="store.busyId() === row.connection.id"
+                    (click)="test(row.connection)"
+                  >
+                    {{ 'connections.test' | transloco }}
+                  </button>
+                  @if (row.connection.hasCredentials) {
+                    <button mat-button type="button" (click)="startEditing(row.connection)">
+                      {{ 'connections.edit' | transloco }}
+                    </button>
+                  }
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="store.busyId() === row.connection.id"
+                    (click)="remove(row.connection)"
+                  >
+                    {{ 'connections.delete.action' | transloco }}
+                  </button>
                 </td>
               </tr>
+              @if (row.passed || row.failure !== null) {
+                <tr class="result-row">
+                  <td colspan="7" role="status">
+                    @if (row.passed) {
+                      <span class="result ok">
+                        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                          >check_circle</mat-icon
+                        >
+                        {{ 'connections.testOk' | transloco }}
+                      </span>
+                    } @else if (row.failure; as failure) {
+                      <span class="result fail">
+                        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                          >error</mat-icon
+                        >
+                        <span>
+                          {{ failure.text }}
+                          @if (failure.hint !== null) {
+                            {{ failure.hint }}
+                          }
+                          @if (failure.traceId !== null) {
+                            {{ 'common.traceId' | transloco: { id: failure.traceId } }}
+                          }
+                        </span>
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (editingId() === row.connection.id) {
+                <tr class="result-row">
+                  <td colspan="7">
+                    <section class="form-card" [attr.aria-label]="'connections.edit' | transloco">
+                      <h2>{{ 'connections.editTitle' | transloco }}</h2>
+                      <app-connection-form
+                        [trackerType]="row.connection.trackerType"
+                        mode="replace"
+                        [connectionId]="row.connection.id"
+                        (saved)="onSaved()"
+                        (cancelled)="closeForms()"
+                      />
+                    </section>
+                  </td>
+                </tr>
+              }
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     }
   }
 }

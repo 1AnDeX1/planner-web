@@ -33,6 +33,57 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.summary {
+  margin-bottom: 16px;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0 0 8px;
+}
+
+.figure dt {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.figure dd {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.figure dd .muted {
+  font: var(--mat-sys-body-small);
+}
+
+.search {
+  flex: 1 1 260px;
+}
+
+.day {
+  flex: 0 0 180px;
+}
+
+.quick {
+  display: block;
+  width: fit-content;
+}
+
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-medium);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;

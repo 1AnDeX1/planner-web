@@ -31,6 +31,50 @@ Clients must ignore response fields they do not know.
 
 ## Entries
 
+### 2026-11-26: creating an issue — two new error codes after the review of plan 15 (**not breaking**)
+
+`createForecastTrackerIssue` only; no new operation, field or status.
+
+- `409 forecast.creation_in_progress` — a creation for the same forecast is running. The request is refused at once and does not reach the
+  tracker. Before, it waited and answered `forecast.already_linked` after a success, or **created a second issue** after an unclear outcome of
+  the first. A client should not repeat it by itself: wait for the first answer.
+- `502 tracker.request_not_sent` — the creating request never left Planner: the issue types or components could not be read (before:
+  `tracker.unavailable` or `tracker.bad_response`), or the requests to that tracker were all busy for `RequestTimeoutSeconds`. Nothing was
+  created, asking again is safe. `tracker.unavailable` and `tracker.bad_response` of this operation now come only after the creating request
+  left (or, as before, when the connection or its tracker adapter cannot be found).
+- `tracker.permission_denied` (unchanged) is documented as also meaning that the account may not create issues.
+
+### 2026-11-26: creating an issue in the tracker from a forecast (plan 15, **not breaking**)
+
+New operations (48 in [api.md](api.md)):
+
+- `createForecastTrackerIssue` — `POST /api/v1/projects/{projectId}/forecasts/{forecastId}/tracker-issue`, the author of the forecast, rate limit
+  `forecast`, body at most 256 KB. All members optional: `summary` (default: the title; ≤ 255, line breaks become spaces), `description` (default:
+  that of the forecast; empty means none; ≤ 32 000), `issueTypeName` (default: the type of the forecast; ≤ 100), `includeEstimate`,
+  `includeForecastRange` (both `false`). Send `{}` for the defaults. Answer `201`:
+
+  ```json
+  { "key": "ACME-214", "url": "https://acme.atlassian.net/browse/ACME-214", "forecast": { "...": "the forecast, now linked" },
+    "skippedComponents": ["reports"], "sanitizedLabels": ["large_files"], "estimateSkipped": false }
+  ```
+
+  `url` is `null` for the demo tracker. `estimateSkipped` is `true` when the estimate was asked for and is not in the issue (the forecast has
+  none, or the tracker refused the field).
+- `updateConnectionSettings` — `PUT /api/v1/connections/{id}/settings`, the owner: `{ "allowIssueCreation": true }`; the answer is the connection.
+
+New fields in answers:
+
+- connections (`listConnections`, `createConnection`, `replaceConnectionCredentials`): `allowIssueCreation`, `canCreateIssues`;
+- projects: `capabilities.supportsIssueCreation` — the owner allowed it **and** the tracker can: show the button when it is `true`;
+- forecasts (`ForecastDto`): `linkedSource`, `manual` or `created` (`manual` also while there is no link). A new enum: a later plan adds a value
+  (`backlog`), so a client must not assume the list is closed.
+
+New error codes: `tracker.issue_creation_disabled` (403), `tracker.unsupported`, `tracker.issue_type_not_found`, `tracker.validation_failed` (400),
+`forecast.refused`, `forecast.already_linked`, `forecast.issue_created_not_linked` (409). Problem responses may now carry **additional members**:
+`trackerMessages` (array of strings), `availableIssueTypes` (array of strings), `issueKey` (string) — see [error-codes.md](error-codes.md).
+After `502 tracker.unavailable` / `tracker.bad_response` of this operation the issue may exist: tell the user to look in the tracker before
+trying again. The `403` of this operation is not listed in the OpenAPI document (which lists `403` for team-lead operations only).
+
 ### 2026-11-23: `getForecastInputOptions` — the values of the forecast form (new operation, not breaking)
 
 `GET /api/v1/projects/{projectId}/forecast-input-options`, any member of the project (a stranger gets `404 project.not_found`). The answer:

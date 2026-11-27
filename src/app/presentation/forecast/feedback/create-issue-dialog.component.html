@@ -1,0 +1,157 @@
+<h2 mat-dialog-title>{{ 'trackerIssue.dialog.title' | transloco }}</h2>
+<mat-dialog-content>
+  <p class="note">{{ 'trackerIssue.dialog.owner' | transloco }}</p>
+
+  <form id="create-issue-form" class="form" (ngSubmit)="submit()">
+    <mat-form-field>
+      <mat-label>{{ 'trackerIssue.dialog.summary' | transloco }}</mat-label>
+      <input
+        matInput
+        required
+        cdkFocusInitial
+        autocomplete="off"
+        [maxlength]="summaryMax"
+        [disabled]="busy()"
+        [ngModel]="draft().summary"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="change({ summary: $event })"
+      />
+    </mat-form-field>
+    @if (fieldProblems().summary; as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'trackerIssue.dialog.description' | transloco }}</mat-label>
+      <textarea
+        matInput
+        rows="5"
+        [maxlength]="descriptionMax"
+        [disabled]="busy()"
+        [ngModel]="draft().description"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="change({ description: $event })"
+      ></textarea>
+    </mat-form-field>
+    @if (fieldProblems().description; as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'trackerIssue.dialog.issueType' | transloco }}</mat-label>
+      <mat-select
+        [disabled]="busy()"
+        [value]="draft().issueTypeName"
+        (selectionChange)="change({ issueTypeName: $event.value })"
+      >
+        @for (type of types(); track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ 'trackerIssue.dialog.issueTypeHint' | transloco }}</mat-hint>
+    </mat-form-field>
+    @if (fieldProblems().issueTypeName; as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+
+    <dl class="sent">
+      <dt>{{ 'forecast.form.fields.components' | transloco }}</dt>
+      <dd>
+        {{
+          components.length > 0
+            ? components.join(', ')
+            : ('trackerIssue.dialog.nothing' | transloco)
+        }}
+      </dd>
+      <dt>{{ 'forecast.form.fields.labels' | transloco }}</dt>
+      <dd>
+        {{ labels.length > 0 ? labels.join(', ') : ('trackerIssue.dialog.nothing' | transloco) }}
+      </dd>
+    </dl>
+
+    <fieldset class="private">
+      <legend>{{ 'trackerIssue.dialog.privateTitle' | transloco }}</legend>
+      <p class="note" id="issue-privacy-note">{{ 'trackerIssue.dialog.privacy' | transloco }}</p>
+      @if (estimate(); as value) {
+        <mat-checkbox
+          aria-describedby="issue-privacy-note"
+          [disabled]="busy()"
+          [checked]="draft().includeEstimate"
+          (change)="change({ includeEstimate: $event.checked })"
+        >
+          {{ 'trackerIssue.dialog.includeEstimate' | transloco: { estimate: value } }}
+        </mat-checkbox>
+      }
+      <mat-checkbox
+        aria-describedby="issue-privacy-note"
+        [disabled]="busy()"
+        [checked]="draft().includeForecastRange"
+        (change)="change({ includeForecastRange: $event.checked })"
+      >
+        {{ 'trackerIssue.dialog.includeRange' | transloco }}
+      </mat-checkbox>
+    </fieldset>
+  </form>
+
+  <div aria-live="polite">
+    @if (busy()) {
+      <mat-progress-bar
+        mode="indeterminate"
+        [attr.aria-label]="'trackerIssue.dialog.creating' | transloco"
+      />
+      <p class="note">{{ 'trackerIssue.dialog.creating' | transloco }}</p>
+    }
+  </div>
+
+  @if (problem(); as text) {
+    <div class="problem" role="alert">
+      <p>{{ text }}</p>
+      @if (createdKey(); as key) {
+        <p>{{ 'trackerIssue.createdNotLinked' | transloco: { key } }}</p>
+      }
+      @if (trackerMessages().length > 0) {
+        <p>{{ 'trackerIssue.dialog.trackerSaid' | transloco }}</p>
+        <ul>
+          @for (message of trackerMessages(); track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      }
+      @if (failure()?.error?.extras?.availableIssueTypes; as available) {
+        <p>
+          {{ 'trackerIssue.dialog.availableTypes' | transloco: { types: available.join(', ') } }}
+        </p>
+      }
+      @if (linkProblem(); as reason) {
+        <p>{{ 'link.failed' | transloco: { reason } }}</p>
+      }
+    </div>
+  }
+  @if (rateWait(); as seconds) {
+    <app-retry-countdown [seconds]="seconds" (finished)="waited()" />
+  }
+  @if (needsCheck()) {
+    <mat-checkbox [checked]="checked()" (change)="checked.set($event.checked)">
+      {{ 'trackerIssue.dialog.checkedTracker' | transloco }}
+    </mat-checkbox>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="busy()" (click)="close()">
+    {{ (canOffer() ? 'trackerIssue.dialog.cancel' : 'common.close') | transloco }}
+  </button>
+  @if (failure()?.kind === 'inProgress') {
+    <button mat-stroked-button type="button" (click)="refresh()">
+      {{ 'trackerIssue.refresh' | transloco }}
+    </button>
+  }
+  @if (createdKey(); as key) {
+    <button mat-flat-button type="button" [disabled]="linking()" (click)="linkCreated()">
+      {{ 'trackerIssue.linkCreated' | transloco: { key } }}
+    </button>
+  } @else {
+    <button mat-flat-button type="submit" form="create-issue-form" [disabled]="!canSubmit()">
+      {{ 'trackerIssue.dialog.submit' | transloco }}
+    </button>
+  }
+</mat-dialog-actions>

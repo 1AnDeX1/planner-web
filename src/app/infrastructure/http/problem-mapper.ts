@@ -34,6 +34,12 @@ function parseFieldErrors(value: unknown): FieldErrors {
   return result;
 }
 
+function parseTexts(value: unknown): readonly string[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : undefined;
+}
+
 function parseRetryAfter(header: string | null): number | undefined {
   if (header === null || !/^\s*\d+\s*$/.test(header)) {
     return undefined;
@@ -58,6 +64,9 @@ export function mapHttpError(error: HttpErrorResponse): AppError {
     fieldErrors: parseFieldErrors(problem?.['errors']),
     retryAfterSeconds: parseRetryAfter(error.headers?.get('Retry-After') ?? null),
     traceId,
+    trackerMessages: parseTexts(problem?.['trackerMessages']),
+    availableIssueTypes: parseTexts(problem?.['availableIssueTypes']),
+    issueKey: typeof problem?.['issueKey'] === 'string' ? problem['issueKey'] : undefined,
   });
 }
 

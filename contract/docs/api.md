@@ -15,6 +15,7 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | DELETE | `/connections/{id}` | `deleteConnection` | owner of the connection | 03 | global |
 | PUT | `/connections/{id}/credentials` | `replaceConnectionCredentials` | owner of the connection | 03 | global |
 | GET | `/connections/{id}/projects` | `listConnectionProjects` | owner of the connection | 03 | global |
+| PUT | `/connections/{id}/settings` | `updateConnectionSettings` | owner of the connection | 15 | global |
 | POST | `/connections/{id}/test` | `testConnection` | owner of the connection | 03 | global |
 | GET | `/me` | `getMe` | signed-in user | 02 | global |
 | GET | `/me/accuracy` | `getMyAccuracy` | signed-in user | 10 | global |
@@ -42,6 +43,7 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | PUT | `/projects/{projectId}/forecasts/{forecastId}/link` | `linkForecast` | author of the forecast | 10 | forecast (by user) |
 | DELETE | `/projects/{projectId}/forecasts/{forecastId}/link` | `unlinkForecast` | author of the forecast | 10 | global |
 | POST | `/projects/{projectId}/forecasts/{forecastId}/recalculate` | `recalculateForecast` | author of the forecast | 07 | forecast (by user) |
+| POST | `/projects/{projectId}/forecasts/{forecastId}/tracker-issue` | `createForecastTrackerIssue` | author of the forecast | 15 | forecast (by user) |
 | GET | `/projects/{projectId}/issues/search` | `searchIssues` | project member | 07 | forecast (by user) |
 | GET | `/projects/{projectId}/issues/{issueId}` | `getIssue` | project member | 07 | global |
 | GET | `/projects/{projectId}/members` | `listMembers` | team lead | 09 | global |
@@ -53,4 +55,4 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | GET | `/projects/{projectId}/trust` | `getTrust` | project member | 10 | global |
 | GET | `/system/ping` | `getSystemPing` | anyone | 01 | global |
 
-46 operations.
+48 operations.

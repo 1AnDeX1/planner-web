@@ -1,0 +1,57 @@
+@media print {
+  // Paper is light whatever the theme of the screen is.
+  html,
+  html[data-theme='dark'] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body,
+  app-shell,
+  .shell,
+  .shell .mat-drawer-container,
+  .shell .mat-drawer-content {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+
+  // A sheet is narrower than the "screen too narrow" limit of the shell.
+  .too-narrow,
+  .shell .toolbar,
+  .shell .mat-drawer,
+  .shell .mat-drawer-backdrop {
+    display: none !important;
+  }
+
+  // Controls, and what only makes sense on a screen (the canvas chart repeats the list).
+  app-forecast-view {
+    .mat-mdc-button-base,
+    .unit-row,
+    .estimate-row,
+    .chart-block,
+    .chart-placeholder,
+    .table-toggle summary,
+    #fact {
+      display: none !important;
+    }
+
+    .view {
+      max-width: none;
+      padding: 0;
+    }
+
+    // The card of the analogs is longer than a sheet: it may break, each analog may not.
+    .card:not(#analogs),
+    app-analog-card,
+    app-range-bar {
+      break-inside: avoid;
+    }
+
+    // Backgrounds carry the range band and the badges.
+    * {
+      print-color-adjust: exact;
+    }
+  }
+}

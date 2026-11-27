@@ -14,6 +14,7 @@ What Planner collects about people, what it keeps, who can see what, and the one
 | Actual time of a linked issue | the import: the **total** logged time of the issue (`timespent`), already stored; an estimate is never taken for it | `prediction.actual_effort_minutes` | — |
 | Time logged by people | the tracker, at import | only the **total** of the issue (`issue.time_spent_minutes`) and the estimate (`issue.original_estimate_minutes`); **no entry of a worklog** (who logged what, when) is requested, stored or logged: the adapter never reads `worklog` or `aggregate*` | per-person logged time |
 | What users did | the application | `audit_log` | the text of forecasts, notes, names, accounts, secrets |
+| Creating an issue from a forecast (plan 15) | the author, on request | the key of the new issue on the forecast and in the audit entry | the texts sent, and what the tracker answered about them |
 
 The logs of the application (Serilog) contain no names, accounts, texts of issues or forecasts, tokens or passwords. The logging decorators
 of the use cases print the name of the use case and the outcome, never what was sent. A test (`FeedbackPrivacyTests`) searches the log of a whole
@@ -39,6 +40,30 @@ scenario for the names the search returned, the text typed, account ids, the tit
 **The profile has no parameter that names a user.** `GET /me/accuracy?projectId=` takes the user from the access token, in the use case
 (`ICurrentUser`) and again as a predicate of the SQL (`tracker_person.linked_user_id = @currentUser`, `prediction.created_by_user_id = @currentUser`).
 A team lead who calls it gets their own numbers; extra parameters (`userId`, `personId`, `accountId`) in the request are ignored (a test sends them).
+
+## What leaves Planner when an issue is created (plan 15)
+
+A forecast is private to its author. An issue of the tracker is seen by **everybody who can see the project there**. Creating an issue
+(`POST .../forecasts/{forecastId}/tracker-issue`, only the author, only when the owner of the connection allowed it) copies a part of the
+forecast into the tracker ([ADR 0016](adr/0016-writing-to-the-tracker.md)):
+
+| Part of the forecast | Sent | Seen there by |
+|---|---|---|
+| title (or `summary` of the request), description, type, components, labels | always | everybody with access to the issue |
+| the user's own estimate | **only** with `includeEstimate: true` (Jira "Original estimate") | the same |
+| the range P15–P85 and the median | **only** with `includeForecastRange: true` (one line at the end of the description) | the same |
+| analogs, confidence, risk, notes about excluded analogs, the author's name in Planner | **never** | — |
+
+- Both flags are **false** by default. The line about the range becomes part of the text of the issue: it also enters the text features of the
+  issue at the next import.
+- The issue is made with the token of the **owner of the connection**: in the tracker the owner appears as its creator and reporter, not the
+  author of the forecast.
+- Inside Planner nothing changes: nobody else can read the forecast. The audit entry `forecast.issue_created` (the key only) and the entries
+  about the connection's setting are not shown in the journal of the project.
+- Logs hold neither the texts nor Jira's messages about them; the one exception to "no key in the log" is the error line written when an issue
+  was created and the forecast could not be linked to it (the key, the id of the forecast, the reason), so that the link can be made by hand.
+- Messages of Jira returned to the author (`trackerMessages`) are stripped of e-mail addresses and secrets; they may still name fields,
+  projects or screens of the Jira site, which the author may not otherwise see through Planner.
 
 ## Small groups
 

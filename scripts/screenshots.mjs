@@ -2,12 +2,19 @@
 /**
  * Screenshots of the application for the diploma: `npm run screenshots`.
  *
- * Takes 18 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the light theme; with
+ * Takes 21 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the light theme; with
  * `--dark` the dark one, files get the suffix `-dark`) with stable, consecutive names:
  *   01-login 02-forecast-form 03-forecast-result 04-cluster-and-similarity 05-analogs
  *   06-exclude-dialog 07-recalc-was-now 08-abstained-small 09-my-forecasts 10-profile-accuracy
  *   11-trust 12-estimation 13-estimation-hidden-small 14-parameters-main 15-parameters-advanced
  *   16-parameters-text-mode 17-audit 18-profile-accuracy-insufficient
+ *   19-connections-issue-creation 20-fact-block 21-create-issue-dialog
+ *
+ * 20 and 21 show the creation of an issue, which the owner of the demo connection has not switched
+ * on. The script does not switch it on: for these two pictures only it replaces
+ * `capabilities.supportsIssueCreation` in the answer the page receives, and it blocks the request
+ * that would create an issue (21 is taken before "create" and the dialog is cancelled). 21 uses a
+ * taller window (1440x1200) so that the whole dialog is in the picture.
  *
  * Rules (plan F09, section 5):
  *  - only the demo data: signs in as the demo team lead (`lead@demo.local`, the password is read
@@ -23,6 +30,9 @@
  *    still photographed, and the summary at the end says which pictures are empty and why;
  *  - it changes nothing in the application or in `uk.json`; nothing secret reaches a picture
  *    (the sign-in picture is taken before anything is typed).
+ *
+ * Language and time: the context has the locale `uk-UA` and the time zone `Europe/Kiev`; an
+ * installed Chrome (else Edge) is started with `--lang=uk`, so native date fields are Ukrainian.
  *
  * Usage:  node scripts/screenshots.mjs [--dark] [--base-url http://localhost:8080]
  * The default base URL is E2E_BASE_URL, else http://localhost:4200 (start it with `npm start`; the
@@ -74,6 +84,9 @@ export const SHOT_NAMES = [
   '16-parameters-text-mode',
   '17-audit',
   '18-profile-accuracy-insufficient',
+  '19-connections-issue-creation',
+  '20-fact-block',
+  '21-create-issue-dialog',
 ];
 
 /** Parses `--dark` and `--base-url <url>` / `--base-url=<url>`. */
@@ -164,6 +177,26 @@ async function reserve(bucket, count) {
 
 const LOADING = 'mat-progress-spinner, mat-progress-bar, [aria-busy="true"], .skeleton';
 
+/**
+ * A native date field is drawn in the language of the browser itself, not in the `locale` of the
+ * context. An installed Chrome or Edge started with `--lang=uk` writes it in Ukrainian; the bundled
+ * headless Chromium has no Ukrainian words for it (only the order of day, month and year follows).
+ */
+async function launchBrowser() {
+  const args = ['--lang=uk'];
+  for (const channel of ['chrome', 'msedge']) {
+    try {
+      const browser = await chromium.launch({ channel, args });
+      console.log(`Browser: ${channel} ${browser.version()}`);
+      return browser;
+    } catch {
+      // Not installed: try the next one.
+    }
+  }
+  console.warn('WARNING: no installed Chrome or Edge; date fields will be in Latin letters.');
+  return chromium.launch({ args });
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const password = process.env.E2E_PASSWORD;
@@ -174,14 +207,14 @@ async function main() {
   }
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const newContext = () =>
     browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 2,
       colorScheme: options.dark ? 'dark' : 'light',
       locale: 'uk-UA',
-      timezoneId: 'Europe/Kyiv',
+      timezoneId: 'Europe/Kiev',
     });
   const context = await newContext();
   let page = await context.newPage();
@@ -241,14 +274,16 @@ async function main() {
     await page.getByRole('option', { name: new RegExp(name) }).click();
   };
 
-  const fillForecastForm = async (title, estimateHours) => {
+  /** `thinType`: pick a type with too little history, so the forecast is refused. */
+  const fillForecastForm = async (title, estimateHours, { thinType = false } = {}) => {
     await page.getByLabel('Заголовок').fill(title);
     await page.getByLabel('Опис').fill('Large reports time out and the export to CSV is slow.');
-    // The type is required; pick the first one that has enough history.
+    // The type is required; pick the first one with enough history (or, if asked, without).
     await page.getByLabel('Тип').click();
+    const thin = { hasText: 'замало історії' };
     await page
       .getByRole('option')
-      .filter({ hasNotText: 'замало історії' })
+      .filter(thinType ? thin : { hasNotText: thin.hasText })
       .first()
       .click();
     const components = page.getByRole('combobox', { name: 'Компоненти' });
@@ -264,6 +299,24 @@ async function main() {
     page.locator('mat-sidenav-content').evaluate((element) => element.scrollTo(0, 0));
 
   const FORECAST_URL = /\/forecasts\/[0-9a-f-]{36}$/;
+  const PROJECT_API = /\/api\/v1\/projects\/[0-9a-f-]{36}$/;
+  const CREATE_ISSUE_API = /\/tracker-issue$/;
+  /** The address of the DEMO forecast of picture 03, opened again for 20 and 21. */
+  let demoForecastPath = null;
+
+  /** Only what the page is told changes; nothing is sent to the server but the usual read. */
+  const showIssueCreation = async (route) => {
+    if (route.request().method() !== 'GET') {
+      return route.fallback();
+    }
+    const response = await route.fetch();
+    if (!response.ok()) {
+      return route.fulfill({ response });
+    }
+    const project = await response.json();
+    project.capabilities = { ...project.capabilities, supportsIssueCreation: true };
+    return route.fulfill({ response, json: project });
+  };
   const settingsLink = (label) => page.locator('.settings-links a').filter({ hasText: label });
   const cards = () => page.locator('ul[aria-labelledby="analogs-list-title"] app-analog-card');
 
@@ -293,6 +346,7 @@ async function main() {
     await shot('03-forecast-result', async () => {
       await page.getByRole('button', { name: 'Розрахувати' }).click();
       await page.waitForURL(FORECAST_URL);
+      demoForecastPath = new URL(page.url()).pathname;
       await page.locator('app-range-bar svg').waitFor();
       await page.locator('app-confidence-badge').waitFor();
       await scrollToTop();
@@ -367,7 +421,7 @@ async function main() {
       await openInApp('/forecast');
       await page.waitForURL(/\/forecast$/);
       await chooseProject(SMALL_NAME);
-      await fillForecastForm('Export the list to CSV', '');
+      await fillForecastForm('Export the list to CSV', '', { thinType: true });
       await page.getByRole('button', { name: 'Розрахувати' }).click();
       await page.waitForURL(FORECAST_URL);
       await page.getByRole('heading', { name: 'Прогноз неможливий' }).waitFor();
@@ -523,6 +577,50 @@ async function main() {
           ? 'the journal of the project has no entries (nothing was changed in it since the seed)'
           : null,
     );
+
+    // 19: the connections of the lead, with the switch of issue creation (looked at, not used).
+    await shot(
+      '19-connections-issue-creation',
+      async () => {
+        await page.getByRole('link', { name: 'Підключення' }).click();
+        await page.locator('table.connections tbody tr, app-empty-state').first().waitFor();
+        await scrollToTop();
+      },
+      async () =>
+        (await page.locator('table.connections mat-slide-toggle').count()) === 0
+          ? 'UNEXPECTED: the lead owns no connection with the switch of issue creation'
+          : null,
+    );
+
+    // 20 and 21: see the note at the top of the file.
+    await context.route(PROJECT_API, showIssueCreation);
+    await context.route(CREATE_ISSUE_API, (route) => route.abort());
+    const createButton = () => page.getByRole('button', { name: 'Створити в Jira' });
+
+    // 20: the forecast with its "actual result" card.
+    await shot('20-fact-block', async () => {
+      if (demoForecastPath === null) {
+        throw new Error('there is no DEMO forecast (picture 03 failed)');
+      }
+      await openInApp(demoForecastPath);
+      await createButton().waitFor();
+      await page
+        .locator('app-forecast-view mat-card')
+        .first()
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    });
+
+    // 21: the dialog with its defaults (both boxes empty); cancelled afterwards.
+    await shot('21-create-issue-dialog', async () => {
+      await page.setViewportSize({ width: 1440, height: 1200 });
+      await createButton().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('checkbox', { name: 'Додати діапазон прогнозу в опис' }).waitFor();
+    });
+    const cancel = page.getByRole('dialog').getByRole('button', { name: 'Скасувати' });
+    if ((await cancel.count()) > 0) {
+      await cancel.click();
+    }
 
     // 18: the accuracy section of the demo developer (too few forecasts with a result).
     // A separate browser context: the lead's session stays untouched and is closed first.

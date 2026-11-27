@@ -37,9 +37,9 @@ export interface LinkIssueDialogData {
 const ISSUE_KEY = /^[A-Za-z][A-Za-z0-9_]*-\d+$/;
 
 /**
- * Picks the issue a forecast is linked to. The search finds completed issues of the project (their
- * active time becomes the fact at once); a key that is typed in links an issue that may not be done
- * yet. The link is made here, so a refusal of the API is shown next to what was typed and the
+ * Picks the issue a forecast is linked to. The search finds completed issues of the project (for one
+ * with logged time, that time becomes the fact at once); a key that is typed in links an issue that
+ * may not be done yet. The link is made here, so a refusal of the API is shown next to what was typed and the
  * dialog stays open; success closes it.
  */
 @Component({

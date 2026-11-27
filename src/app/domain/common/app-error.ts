@@ -7,7 +7,20 @@ export type FieldErrors = Readonly<Record<string, readonly string[]>>;
 export const NETWORK_UNAVAILABLE: AppErrorCode = 'network.unavailable';
 export const CLIENT_UNEXPECTED: AppErrorCode = 'client.unexpected';
 
-export interface AppErrorInit {
+/**
+ * Extra members some problem answers carry (error-codes.md). They are for showing only: they are
+ * never logged or stored.
+ */
+export interface ProblemExtras {
+  /** `tracker.validation_failed`: what the tracker said. */
+  readonly trackerMessages?: readonly string[];
+  /** `tracker.issue_type_not_found`: the issue types the project of the tracker has. */
+  readonly availableIssueTypes?: readonly string[];
+  /** `forecast.issue_created_not_linked`: the key of the issue that does exist. */
+  readonly issueKey?: string;
+}
+
+export interface AppErrorInit extends ProblemExtras {
   readonly status: number;
   readonly code: AppErrorCode;
   readonly fieldErrors?: FieldErrors;
@@ -16,8 +29,8 @@ export interface AppErrorInit {
 }
 
 /**
- * The only error type that ports throw and stores keep.
- * It deliberately carries no user data: only a code, an HTTP status and support identifiers.
+ * The only error type that ports throw and stores keep. It carries no data of the user: a code, an
+ * HTTP status, support identifiers and, for a few codes, the extra members of `ProblemExtras`.
  */
 export class AppError extends Error {
   readonly status: number;
@@ -25,6 +38,7 @@ export class AppError extends Error {
   readonly fieldErrors: FieldErrors;
   readonly retryAfterSeconds?: number;
   readonly traceId?: string;
+  readonly extras: ProblemExtras;
 
   constructor(init: AppErrorInit) {
     super(init.code);
@@ -34,6 +48,11 @@ export class AppError extends Error {
     this.fieldErrors = init.fieldErrors ?? {};
     this.retryAfterSeconds = init.retryAfterSeconds;
     this.traceId = init.traceId;
+    this.extras = {
+      trackerMessages: init.trackerMessages,
+      availableIssueTypes: init.availableIssueTypes,
+      issueKey: init.issueKey,
+    };
   }
 }
 

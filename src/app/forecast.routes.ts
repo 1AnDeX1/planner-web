@@ -1,11 +1,18 @@
 import { Routes } from '@angular/router';
+import { AccuracyPort } from './application/feedback/accuracy.port';
+import { IssueCreationStore } from './application/feedback/issue-creation.store';
+import { SeenResultsStoragePort } from './application/feedback/seen-results-storage.port';
+import { TrackerIssuePort } from './application/feedback/tracker-issue.port';
 import { ForecastInputOptionsPort } from './application/forecasts/forecast-input-options.port';
 import { ForecastInputOptionsStore } from './application/forecasts/forecast-input-options.store';
 import { ForecastStore } from './application/forecasts/forecast.store';
 import { ForecastsPort } from './application/forecasts/forecasts.port';
 import { IssuesPort } from './application/forecasts/issues.port';
 import { ProjectWorkdayPort } from './application/projects/project-workday.port';
+import { AccuracyAdapter } from './infrastructure/api/adapters/accuracy.adapter';
 import { ForecastInputOptionsAdapter } from './infrastructure/api/adapters/forecast-input-options.adapter';
+import { TrackerIssueAdapter } from './infrastructure/api/adapters/tracker-issue.adapter';
+import { SeenResultsStorageAdapter } from './infrastructure/storage/seen-results-storage.adapter';
 import { ForecastsAdapter } from './infrastructure/api/adapters/forecasts.adapter';
 import { IssuesAdapter } from './infrastructure/api/adapters/issues.adapter';
 import { ProjectWorkdayAdapter } from './infrastructure/api/adapters/project-workday.adapter';
@@ -26,8 +33,13 @@ export const forecastRoutes: Routes = [
       { provide: IssuesPort, useClass: IssuesAdapter },
       { provide: ForecastInputOptionsPort, useClass: ForecastInputOptionsAdapter },
       { provide: ProjectWorkdayPort, useClass: ProjectWorkdayAdapter },
+      { provide: TrackerIssuePort, useClass: TrackerIssueAdapter },
+      // "My forecasts" shows the API's accuracy figures above the list and marks new results.
+      { provide: AccuracyPort, useClass: AccuracyAdapter },
+      { provide: SeenResultsStoragePort, useClass: SeenResultsStorageAdapter },
       ForecastStore,
       ForecastInputOptionsStore,
+      IssueCreationStore,
     ],
     children: [
       {

@@ -5,10 +5,11 @@ import { ForecastLink } from './forecast-link';
 export type Outcome = 'pending' | 'below' | 'within' | 'above';
 
 /**
- * What the "result" column of the list shows. Besides the four outcomes there are two states with
- * no outcome: a forecast that is not linked to anything, and a refusal (nothing to compare with).
+ * What the "result" column of the list shows. Besides the four outcomes there are three states with
+ * no outcome: the linked issue gives no actual time (`noFact`), a forecast that is not linked to
+ * anything, and a refusal (nothing to compare with).
  */
-export type ResultKind = Outcome | 'unlinked' | 'noForecast';
+export type ResultKind = Outcome | 'noFact' | 'unlinked' | 'noForecast';
 
 /**
  * The relation of the actual time to the range. `withinRange` is the API's verdict and is used as
@@ -54,6 +55,9 @@ export function resultKindOf(
   if (link === null) {
     return 'unlinked';
   }
+  if (link.actualStatus === 'unavailable') {
+    return 'noFact';
+  }
   return resolveOutcome(link, range);
 }
 
@@ -75,6 +79,8 @@ export function outcomeIcon(kind: ResultKind): string {
       return 'arrow_upward';
     case 'noForecast':
       return 'block';
+    case 'noFact':
+      return 'help';
     case 'unlinked':
       return 'link_off';
   }

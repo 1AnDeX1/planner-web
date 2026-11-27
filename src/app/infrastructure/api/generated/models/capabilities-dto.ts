@@ -10,6 +10,7 @@
 export class CapabilitiesDto {
     supportsSprints!: boolean;
     supportsLinks!: boolean;
+    supportsIssueCreation!: boolean;
 
     [key: string]: any;
 
@@ -21,6 +22,7 @@ export class CapabilitiesDto {
             }
             this.supportsSprints = _data["supportsSprints"];
             this.supportsLinks = _data["supportsLinks"];
+            this.supportsIssueCreation = _data["supportsIssueCreation"];
         }
     }
 
@@ -39,6 +41,7 @@ export class CapabilitiesDto {
         }
         data["supportsSprints"] = this.supportsSprints;
         data["supportsLinks"] = this.supportsLinks;
+        data["supportsIssueCreation"] = this.supportsIssueCreation;
         return data;
     }
 }

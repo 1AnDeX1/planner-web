@@ -37,6 +37,14 @@
   max-width: 320px;
 }
 
+.table-wrap {
+  overflow-x: auto;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .connections {
   width: 100%;
   border-collapse: collapse;

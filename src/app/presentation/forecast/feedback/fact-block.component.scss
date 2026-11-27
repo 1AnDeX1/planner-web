@@ -46,6 +46,42 @@ p {
   margin-top: 4px;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.hint {
+  margin: 12px 0 0;
+}
+
+.hint a {
+  color: var(--mat-sys-primary);
+}
+
+.notes {
+  margin: 0 0 12px;
+  padding-left: 24px;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.warning p {
+  margin: 0 0 8px;
+}
+
 .problem {
   display: flex;
   gap: 8px;
