@@ -84,8 +84,13 @@ Any member. The sample is the forecasts of the project with `status = ok` and a 
 - **`historicalCoverage`** (project level, not per author, so it has no group size): `{ status, sampleSize, evaluated, refused, coverage, nominal }`. The sample is the 50 latest completed
   typed issues of the project; each is forecast from the **current** model, from analogs completed before it (never itself), and counted as a hit when `P15 ≤ time ≤ P85`; a refusal counts in `refused`.
   `coverage = hits / evaluated`; `status: "insufficientData"` (and `coverage: null`) when the project has fewer than 50 typed issues or fewer than 20 were forecast.
+  **The variant is `creation`** (plan 20): the model and the features of every target are those at creation, whatever `confidentInTask` users choose. The
+  calculator takes the variant as a parameter; a figure in the variant `final` would be optimistic (the final text of a target holds what was learned during
+  the work) and is not shown anywhere.
   **Approximation, on purpose:** the vocabulary, the idf and the clusters of that model were made with the later issues too (a rolling-origin test with a model rebuilt per month is in
   [quality.md](quality.md)); this cheap check answers "does the range of this project hold what it promises", not "how good was the forecast on the day". Without a `textMode` change it is deterministic.
+
+Forecasts of both variants (`confidentInTask` true and false) count together in the trust page and in the personal profile; neither is split by variant.
 
 ## Team analytics: `GET /projects/{id}/analytics/estimation?groupBy=type|component`
 
@@ -103,6 +108,132 @@ without components is in no group).
   response. The groups of `component` overlap (an issue is in each of its components) and those of `type` do not; no number connects the two
   groupings.
 
+## The analytics of plan 18
+
+Four pages under `/projects/{projectId}/analytics/`, and the points of one's own profile. An empty or a withheld page is an **answer** (`200`
+with a `status`), never an error. `status`: `ok`, `noData` (nothing to count), `hidden` (`hiddenReason: "smallGroup"`), `insufficientData`
+(only `system-vs-human`). The group size is the same `g = max(3, kMinGroup)` as everywhere. Nothing here names a person, an issue or a
+forecast.
+
+| Page | Who | Made of |
+|---|---|---|
+| `calibration` | any member | forecasts (status `ok`) with a known actual time, all of them, whenever made |
+| `by-type` | any member | the same forecasts |
+| `data-coverage` | team lead | usable issues, and every forecast of the project |
+| `system-vs-human` | team lead | a backtest on completed issues |
+
+### Calibration: `GET .../analytics/calibration`
+
+How the actual times compare with the medians. Only the forecasts of the **calendar months (UTC) that at least `g` different authors made**
+take part, which are exactly the months the trust page shows; `excludesHiddenGroups` and `hiddenMonthCount` say what was left out. With no
+shown month the page is `hidden` (every number `null`, no buckets).
+
+- `forecastCount`; `lowData` below 5;
+- `withinRangeShare`: the share of them with `P15 ≤ actual ≤ P85`; `nominalCoverage` 0.7 is what it should be;
+- `medianActualToP50`: the median of `actual / P50`; **above 1 the tasks took longer than forecast** (underestimation);
+- `buckets`: the histogram of `actual / P50` on a logarithmic scale. Ten buckets, all always present: below 1/4, then steps of a factor of
+  √2 (`2^(k/2)`, k = −4 … 4: 0.25, 0.354, 0.5, 0.707, 1, 1.414, 2, 2.828, 4), then 4 and above. A ratio on an edge belongs to the bucket that
+  starts there (`from ≤ ratio < to`; a `null` bound is open).
+
+### By type: `GET .../analytics/by-type`
+
+For each issue type (as the forecast stored it, in lower case): `forecastCount`, `withinRangeShare`, `medianActualToP50`, `lowData` below 5,
+over the same forecasts as the calibration. There is no total.
+
+- a type made by fewer than `g` different authors is `hidden`, every number `null`;
+- **secondary suppression:** the calibration gives the numbers of all those forecasts, so "calibration − shown types" must itself be a group
+  of at least `g` authors, or nothing. While it is not, the smallest shown type (by count, then name) is hidden too. The reason is
+  `smallGroup` for both kinds, so the answer does not say which type was the small one;
+- order: shown types by count descending, then name; hidden ones by name. `status` is `hidden` when no type may be shown (with no shown month
+  the list is empty).
+
+### Data coverage: `GET .../analytics/data-coverage`
+
+For a team lead: which types have enough history and how often their forecasts are refused. Types are those of the usable issues (from the
+snapshot), plus a type that only forecasts have **when at least `g` authors made them** (a type typed by one person is not told). Order: by
+`eligibleCount` descending, then name.
+
+- `eligibleCount`: usable, not deleted issues of the type (the forecast form already shows it to every member);
+- `time`: `medianMinutes`, `lowerQuartileMinutes`, `upperQuartileMinutes`, `interquartileRangeMinutes` (upper − lower) of their target time.
+  Quartiles follow `percentile_cont`, rounded to whole minutes (half away from zero). Hidden when fewer than `g` different primary persons
+  worked on the issues of the type; all `null` when it has no usable issue;
+- `forecasts`: `forecastCount` (every forecast of the type, in its current state), `refusedShare` = refused / all, and `reasons[]`, the share
+  of all forecasts refused for each reason (`noHistory`, `noSimilar`, `tooFewIssues`, `spreadTooLarge`; they add up to `refusedShare`).
+  Hidden when fewer than `g` different authors made them; `forecastCount: 0` with no shares when there is none.
+
+### The system against the estimate: `GET .../analytics/system-vs-human`
+
+For a team lead, like the estimation analytics: it says how well the team estimates (a developer gets `403 project.team_lead_required`).
+
+A backtest like the historical coverage of the trust page: the sample is the **latest 200** completed typed issues (features at creation)
+whose time is a **worklog** and whose **original estimate is above zero** (an issue whose target is the estimate would compare the estimate
+with itself). Each is forecast from the current model with analogs completed before it; refusals count in `refused`, the others in `n`.
+
+- `systemMedianRelativeError` = median of `|P50 − actual| / actual`;
+- `humanMedianRelativeError` = median of `|original estimate − actual| / actual`;
+- `systemCloserShare` = the share of the `n` issues where `|P50 − actual| < |estimate − actual|` (a tie counts for neither);
+- `insufficientData` when `n < 5` (the three numbers `null`; `sampleSize`, `n`, `refused` are given);
+- `hidden` when the `n` issues have fewer than `g` different primary persons: **every** number is `null`, the counts too.
+
+It is about issues, never about people. **Limitations:** the model (vocabulary, idf, clusters) knows later issues, as for the historical
+coverage; the original estimate is the tracker's field as it is **now**, so an estimate edited during the work is compared as edited.
+A strict evaluation is the rolling origin in [quality.md](quality.md).
+
+### The points of one's own profile
+
+`GET /me/accuracy` also returns `points[]`: `{ p15Minutes, p50Minutes, p85Minutes, actualEffortMinutes }` for each forecast behind its
+`forecasts` part (the caller's, `status = ok`, with an actual time), the oldest first, for a calibration chart. Empty while that part is
+`insufficientData`. Like the rest of the profile it is the caller's only.
+
+## The export of one's forecasts: `GET .../forecasts/export?format=csv` (plan 18)
+
+The caller's **own** forecasts of the project as a file, newest first, all of them (no paging). Any member; nobody can export another
+author's forecasts, a team lead included.
+
+**Filters.** The list endpoint (`GET .../forecasts`) has none: the page "my forecasts" of the front end filters the rows itself. The export
+takes the filters of that page and applies them on the server, with the same meaning:
+
+| Parameter | Meaning |
+|---|---|
+| `filter` | `all` (default); `withFact`: linked and the actual time known; `unlinked`: not linked; `abstained`: refusals |
+| `search` | looked for in the title and in the key of the linked issue, whatever the case (200 characters at most; `%` and `_` are ordinary characters) |
+| `from`, `to` | moments of creation, `from` included, `to` excluded (the front end turns its local days into moments) |
+
+The order of the rows is the server's (newest first); the sorting of the page is not repeated.
+
+**The file.** UTF-8 **with a byte order mark**, `;` between the cells, CRLF between the rows, a cell quoted (quotes doubled) when it holds
+`;`, a quote or a line break. `text/csv; charset=utf-8`, `Content-Disposition: attachment; filename=forecasts-<date, UTC>.csv`. Its headers
+and words are **Ukrainian**, the same as the page shows (a file is read by a person, nothing translates it afterwards).
+
+| Column | Content |
+|---|---|
+| Дата (UTC) | `yyyy-MM-dd HH:mm` of creation |
+| Заголовок, Тип, Ключ задачі | the title, the type as the forecast stored it (lower case), the key of the linked issue |
+| P15, хв / P50, хв / P85, хв | whole minutes; empty for a refusal |
+| Моя оцінка, хв | the user's estimate |
+| Факт, хв | the actual time (the logged time of the linked issue), when known |
+| Результат | `Прогноз не побудовано` (a refusal), else `Без факту` (not linked), `Факту не буде` (the issue gives none), `Очікуємо завершення`, `Нижче діапазону` / `У межах діапазону` / `Вище діапазону` (P15 and P85 are inside) |
+| Причина відмови | the sentence the page shows for the reason |
+
+**CSV injection.** A text cell that starts with `=`, `+`, `-`, `@`, a tab, a carriage return or a line break gets an apostrophe in front, so that
+a spreadsheet shows it as text. Numbers and dates are made by the server and need no protection.
+
+## The overview of a project: `GET /projects/{id}/overview` (plan 18)
+
+The first page, any member. One answer, no parameter; a new project gives zeros and `null`s.
+
+| Part | Content |
+|---|---|
+| `data` | `readiness` (as in the project) and `sufficient`: **at least one issue type has `nMin` usable issues** (then a forecast of that type is possible) |
+| `sync` | the same object as `getSyncSchedule` (mode, next run, last success, failures in a row, suspension); shown to every member |
+| `forecasts` | the caller's own: `total` (refusals included); `withFact`: forecasts with a range and a known actual time; `withinRange`: those of them with `P15 ≤ actual ≤ P85`; `waitingForFact`: linked, no actual time **yet** (`actualStatus: pending`; the ones that will never get one are not counted); `recent`: the latest 5, newest first |
+| `sprintPlans` | the caller's own: `count` and `latest` (the one changed last: `id`, `name`, `taskCount`, `updatedAt`), `null` without any |
+| `coverage` | **team lead only** (`null` for a developer): `typeCount`, `forecastableTypeCount` (types with `nMin` usable issues or more) and `types[]` `{ type, eligibleCount, forecastable }`, the most frequent first |
+
+The counts of `forecasts` are given however few there are: they are the caller's own rows, which the list shows anyway; no share is computed (the
+profile keeps its rule of 5 samples). `coverage` holds counts of usable issues only (what the forecast form shows to every member), no times and
+nothing about anybody's forecasts.
+
 ## Demo data
 
 The demo project has no forecasts with an actual time of its own. With `Seed:DemoFeedback=true` ([operations.md](operations.md#demo-feedback-seed-optional),
@@ -113,12 +244,14 @@ The demo project has no forecasts with an actual time of its own. With `Seed:Dem
   not among its analogs, and `as_of < completed_at`), and the actual time is the issue's own logged time (only issues with one are chosen), set when the forecast is linked a day or three
   after the completion. This is the walk-forward of the quality test of plan 07 (the range `[P15, P85]` held in about two thirds of the cases there), so
   the shares on the pages are what the engine really does, not tuned. Nothing is written to the tables by hand.
-- **Six months, five authors.** From the month of the newest issue back: 2026-04 to 2026-09. The team lead 15 forecasts, the developer 4 (one short of
-  a profile: `insufficientData`), three invented authors 10, 8 and 7 (only issues with a logged time can be linked to a forecast that gets a fact, and the newest month of `DEMO` has 17 of them, so the last month asks for no more than two forecasts per invented author). For a group of `g = max(3, kMinGroup)` there are `g + 2` authors; the
-  plan is built from `g` and checked against the pages at the end of the seed.
-- **What the trust page shows.** Four months shown, one of them (2026-07) with **low data** (just a group of authors, fewer than 5 forecasts), and **2026-08
-  hidden** (one author fewer than a group: every number `null`). `overall` is made of the shown months only (`overallExcludesHiddenGroups`,
-  `hiddenGroupCount = 1`).
+- **Six months, `g + 2` authors**, `g = max(3, kMinGroup)`; the plan is built from `g` and checked against the pages at the end of the seed. From
+  the month of the newest issue back: 2026-04 to 2026-09. With the default `kMinGroup` of 5 there are seven authors and 62 forecasts: the team lead
+  14, the developer 4 (one short of a profile: `insufficientData`), five invented authors 10, 9, 9, 9 and 7. With `kMinGroup` 3 (the tests of the
+  seed set it) there are five authors and 44 forecasts: 15, 4 and 10, 8, 7. Only issues with a logged time can be linked to a forecast that gets a
+  fact, and the newest month of `DEMO` has 17 of them, so the last month asks for no more than two forecasts per invented author.
+- **What the trust page shows.** Five months shown and **2026-08 hidden** (one author fewer than a group: every number `null`). `overall` is made of
+  the shown months only (`overallExcludesHiddenGroups`, `hiddenGroupCount = 1`). The month 2026-07 has **low data** only when the group is small
+  enough for it to have fewer than 5 forecasts (`g` below 5); with the default it has 5.
 - **Why the hidden month is the one before the last, not the first.** The window of the page (`months`, 6 by default) is counted **from today**, and the
   demo data is in a fixed past. As time passes the oldest months leave the window first. A hidden month at the start would be the first to disappear
   and the page would lose its demonstration; the last month is kept shown so that the freshest numbers are real. In a window of 6 months the hidden
@@ -135,7 +268,7 @@ The demo project has no forecasts with an actual time of its own. With `Seed:Dem
 | What | Where |
 |---|---|
 | Link, unlink, `ActualToP50`... | `Planner.Domain/Predictions/Prediction.cs` |
-| Use cases | `Planner.Application/Features/{Forecasts/LinkForecast, TrackerLinks, Analytics}` |
+| Use cases | `Planner.Application/Features/{Forecasts/LinkForecast, TrackerLinks, Analytics}`; the arithmetic of plan 18 in `Analytics/AnalyticsMath.cs`; the export in `Forecasts/{ExportForecasts, ForecastCsv}.cs`; the overview in `Overview/` |
 | Refresh SQL | `Planner.Infrastructure/Persistence/Queries/PredictionFeedback.cs` |
 | Accuracy, trust and analytics SQL | `Planner.Infrastructure/Persistence/Queries/AccuracyQueries.cs` |
 | Tests | `tests/Planner.WebApi.IntegrationTests/Feedback`, `Planner.Application.UnitTests/Features/{ForecastFeedbackTests, TrackerLinkTests, AnalyticsTests}` |

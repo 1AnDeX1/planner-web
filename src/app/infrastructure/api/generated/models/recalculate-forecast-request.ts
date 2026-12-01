@@ -10,9 +10,9 @@
 import { ExcludedAnalogRequest } from '../models/excluded-analog-request';
 
 export class RecalculateForecastRequest {
-    excluded!: ExcludedAnalogRequest[] | undefined;
-    forced!: string[] | undefined;
-    userEstimateMinutes!: number | undefined;
+    excluded?: ExcludedAnalogRequest[] | undefined;
+    forced?: string[] | undefined;
+    userEstimateMinutes?: number | undefined;
 
     [key: string]: any;
 

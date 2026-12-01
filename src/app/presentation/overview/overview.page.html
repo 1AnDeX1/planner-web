@@ -1,0 +1,239 @@
+<app-page-header [title]="'overview.title' | transloco" [subtitle]="projectName()" />
+
+<div class="quick">
+  <a mat-flat-button routerLink="/forecast">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">timeline</mat-icon>
+    {{ 'overview.actions.newForecast' | transloco }}
+  </a>
+  <a mat-stroked-button routerLink="/sprints/new">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">event_note</mat-icon>
+    {{ 'overview.actions.newPlan' | transloco }}
+  </a>
+</div>
+
+@switch (store.status()) {
+  @case ('loading') {
+    <app-skeleton />
+  }
+  @case ('error') {
+    <div class="state">
+      <app-error-state [error]="store.error()" (retry)="reload()" />
+    </div>
+  }
+  @case ('ready') {
+    @if (store.overview(); as overview) {
+      @if (notImported()) {
+        <section class="start" aria-labelledby="start-title">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">cloud_download</mat-icon>
+          <div>
+            <h2 id="start-title">{{ 'overview.notImported.title' | transloco }}</h2>
+            @if (lead()) {
+              <p>{{ 'overview.notImported.lead' | transloco }}</p>
+              <ol>
+                <li>{{ 'overview.notImported.steps.import' | transloco }}</li>
+                <li>{{ 'overview.notImported.steps.quality' | transloco }}</li>
+                <li>{{ 'overview.notImported.steps.forecast' | transloco }}</li>
+              </ol>
+              <a mat-flat-button [routerLink]="['/admin', 'projects', projectId(), 'sync']">{{
+                'overview.notImported.open' | transloco
+              }}</a>
+            } @else {
+              <p>{{ 'overview.notImported.member' | transloco }}</p>
+            }
+          </div>
+        </section>
+      }
+
+      <div class="grid">
+        <mat-card appearance="outlined" class="card">
+          <h2>{{ 'overview.data.title' | transloco }}</h2>
+          <p class="readiness" [attr.data-level]="overview.readiness.level">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{
+              readinessIcon()
+            }}</mat-icon>
+            <strong>{{ 'dataQuality.readiness.' + overview.readiness.level | transloco }}</strong>
+          </p>
+          <p class="muted">
+            {{
+              'dataQuality.readiness.counts'
+                | transloco
+                  : { eligible: overview.readiness.eligibleCount, min: overview.readiness.nMin }
+            }}
+          </p>
+          <p>
+            {{
+              (overview.sufficient ? 'overview.data.sufficient' : 'overview.data.insufficient')
+                | transloco
+            }}
+          </p>
+          @if (overview.coverage; as coverage) {
+            <p>
+              {{
+                'overview.data.types'
+                  | transloco: { ready: coverage.forecastableTypeCount, total: coverage.typeCount }
+              }}
+            </p>
+            @if (coverage.types.length > 0) {
+              <div class="table-wrap">
+                <table>
+                  <caption class="visually-hidden">
+                    {{
+                      'overview.data.caption' | transloco
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'overview.data.columns.type' | transloco }}</th>
+                      <th scope="col">{{ 'overview.data.columns.eligible' | transloco }}</th>
+                      <th scope="col">{{ 'overview.data.columns.forecast' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of coverage.types; track item.type) {
+                      <tr>
+                        <th scope="row">{{ item.type }}</th>
+                        <td>{{ item.eligibleCount }}</td>
+                        <td>
+                          {{
+                            (item.forecastable
+                              ? 'overview.data.forecastable'
+                              : 'overview.data.notEnough'
+                            ) | transloco
+                          }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @if (lead()) {
+            <a
+              mat-button
+              class="more"
+              [routerLink]="['/admin', 'projects', projectId(), 'data-quality']"
+              >{{ 'overview.data.open' | transloco }}</a
+            >
+          }
+        </mat-card>
+
+        <mat-card appearance="outlined" class="card">
+          <h2>{{ 'overview.sync.title' | transloco }}</h2>
+          <app-sync-status [schedule]="overview.sync" [canManage]="lead()" />
+          @if (lead() && projectId(); as id) {
+            <app-overview-sync-now
+              class="sync-now"
+              [projectId]="id"
+              [lastSuccessAt]="overview.sync.lastSuccessAt"
+              (runEnded)="store.refresh()"
+            />
+          }
+        </mat-card>
+
+        <mat-card appearance="outlined" class="card">
+          <h2>{{ 'overview.forecasts.title' | transloco }}</h2>
+          <dl class="figures">
+            <div>
+              <dt>{{ 'overview.forecasts.total' | transloco }}</dt>
+              <dd>{{ overview.forecasts.total }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'overview.forecasts.withFact' | transloco }}</dt>
+              <dd>{{ overview.forecasts.withFact }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'overview.forecasts.withinRange' | transloco }}</dt>
+              <dd>{{ overview.forecasts.withinRange }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'overview.forecasts.waiting' | transloco }}</dt>
+              <dd>{{ overview.forecasts.waitingForFact }}</dd>
+            </div>
+          </dl>
+          @if (store.accuracy(); as accuracy) {
+            @if (accuracy.withinRangeShare !== null) {
+              <p class="muted">{{ 'overview.forecasts.meter' | transloco }}</p>
+              <app-accuracy-meter
+                [share]="accuracy.withinRangeShare"
+                [nominalCoverage]="accuracy.nominalCoverage"
+              />
+            }
+          } @else {
+            <p class="muted">{{ 'overview.forecasts.noShare' | transloco }}</p>
+          }
+          <a mat-button class="more" routerLink="/forecasts">{{
+            'overview.forecasts.open' | transloco
+          }}</a>
+        </mat-card>
+
+        <mat-card appearance="outlined" class="card">
+          <h2>{{ 'overview.plans.title' | transloco }}</h2>
+          @if (overview.sprintPlans.latest; as plan) {
+            <dl class="figures">
+              <div>
+                <dt>{{ 'overview.plans.count' | transloco }}</dt>
+                <dd>{{ overview.sprintPlans.count }}</dd>
+              </div>
+            </dl>
+            <p class="muted">{{ 'overview.plans.latest' | transloco }}</p>
+            <p class="plan">
+              <a [routerLink]="['/sprints', plan.id]">{{ plan.name }}</a>
+              <span class="muted">{{
+                'overview.plans.meta' | transloco: { count: plan.taskCount, date: planDate() }
+              }}</span>
+            </p>
+          } @else {
+            <p class="muted">{{ 'overview.plans.empty' | transloco }}</p>
+          }
+          <a mat-button class="more" routerLink="/sprints">{{
+            'overview.plans.open' | transloco
+          }}</a>
+        </mat-card>
+
+        <mat-card appearance="outlined" class="card wide">
+          <h2>{{ 'overview.recent.title' | transloco }}</h2>
+          @if (recent().length === 0) {
+            <p class="muted">{{ 'overview.recent.empty' | transloco }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <caption class="visually-hidden">
+                  {{
+                    'overview.recent.title' | transloco
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'forecasts.list.columns.date' | transloco }}</th>
+                    <th scope="col">{{ 'forecasts.list.columns.forecast' | transloco }}</th>
+                    <th scope="col">{{ 'forecasts.list.columns.range' | transloco }}</th>
+                    <th scope="col">{{ 'forecasts.list.columns.result' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of recent(); track row.id) {
+                    <tr>
+                      <td>{{ row.date }}</td>
+                      <td class="name">
+                        <a [routerLink]="['/forecasts', row.id]">{{ row.title }}</a>
+                      </td>
+                      <td>
+                        @if (row.range; as range) {
+                          {{ range }}
+                        } @else {
+                          <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
+                        }
+                      </td>
+                      <td><app-outcome-chip [kind]="row.kind" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </mat-card>
+      </div>
+    }
+  }
+}

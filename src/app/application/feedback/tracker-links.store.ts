@@ -33,6 +33,7 @@ export class TrackerLinksStore {
   private readonly candidatesState = signal<readonly TrackerAccountCandidate[]>([]);
   private readonly searchStatusState = signal<CandidateSearchStatus>('idle');
   private readonly searchErrorState = signal<AppError | null>(null);
+  private readonly changesState = signal(0);
 
   readonly status = this.statusState.asReadonly();
   /** `null` until the status is known. */
@@ -43,6 +44,8 @@ export class TrackerLinksStore {
   readonly candidates = this.candidatesState.asReadonly();
   readonly searchStatus = this.searchStatusState.asReadonly();
   readonly searchError = this.searchErrorState.asReadonly();
+  /** Grows with every claim or revoke the server has accepted: what hangs on the account is stale. */
+  readonly changes = this.changesState.asReadonly();
 
   constructor() {
     resetOnUserChange(inject(SessionStore), () => this.reset());
@@ -108,6 +111,7 @@ export class TrackerLinksStore {
       const status = await this.port.claim(projectId, accountId);
       this.linkedState.set(status.linked);
       this.statusState.set('ready');
+      this.changesState.update((count) => count + 1);
     });
   }
 
@@ -115,6 +119,7 @@ export class TrackerLinksStore {
     return this.command(async () => {
       await this.port.revoke(projectId);
       this.linkedState.set(false);
+      this.changesState.update((count) => count + 1);
     });
   }
 

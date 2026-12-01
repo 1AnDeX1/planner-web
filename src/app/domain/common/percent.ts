@@ -14,3 +14,12 @@ export function formatPercent(share: number): string {
   }
   return `${rounded}${NON_BREAKING_SPACE}%`;
 }
+
+/**
+ * `formatPercent` for a sentence that says "about": "≈ 72 %", but "<1 %" and ">99 %" as they are
+ * (they are bounds already).
+ */
+export function formatAboutPercent(share: number): string {
+  const text = formatPercent(share);
+  return text.startsWith('<') || text.startsWith('>') ? text : `≈${NON_BREAKING_SPACE}${text}`;
+}

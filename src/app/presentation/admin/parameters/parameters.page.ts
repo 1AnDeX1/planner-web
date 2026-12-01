@@ -12,7 +12,6 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatInput } from '@angular/material/input';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   ForecastParametersStore,
@@ -27,6 +26,7 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { HasUnsavedChanges } from '../../shared/unsaved-changes.guard';
 import { followActiveProject, projectNameOf, routeProjectId } from '../project-route';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 /**
  * `/admin/projects/:projectId/parameters`: the forecast parameters of one project. The page
@@ -37,13 +37,13 @@ import { followActiveProject, projectNameOf, routeProjectId } from '../project-r
 @Component({
   selector: 'app-parameters-page',
   imports: [
+    SkeletonComponent,
     ErrorStateComponent,
     MatButton,
     MatFormField,
     MatExpansionModule,
     MatIcon,
     MatInput,
-    MatProgressSpinner,
     NgTemplateOutlet,
     PageHeaderComponent,
     TranslocoPipe,

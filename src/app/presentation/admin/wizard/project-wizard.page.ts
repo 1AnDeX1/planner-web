@@ -35,6 +35,7 @@ import { ConnectionFormComponent } from '../connections/connection-form.componen
 import { describeTestFailure } from '../connections/test-failure';
 import { DataQualityReportComponent } from '../data-quality/data-quality-report.component';
 import { SyncPanelComponent } from '../sync/sync-panel.component';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 interface TrackerOption {
   readonly type: TrackerType;
@@ -45,6 +46,7 @@ interface TrackerOption {
 @Component({
   selector: 'app-project-wizard-page',
   imports: [
+    SkeletonComponent,
     ConnectionFormComponent,
     DataQualityReportComponent,
     EmptyStateComponent,

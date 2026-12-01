@@ -47,6 +47,7 @@ import { AnalogsSectionComponent } from '../analogs/analogs-section.component';
 import { FactBlockComponent } from '../feedback/fact-block.component';
 import { ChangeChipComponent } from '../recalc/change-chip.component';
 import { EstimateFieldComponent } from '../recalc/estimate-field.component';
+import { RestoreAllButtonComponent } from '../recalc/restore-all-button.component';
 import { RangeBarComponent } from '../../shared/range-bar/range-bar.component';
 import { RiskIndicatorComponent } from '../../shared/risk-indicator/risk-indicator.component';
 import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
@@ -76,6 +77,7 @@ const FALLBACK_RETRY_SECONDS = 60;
     MatProgressBar,
     NgTemplateOutlet,
     RangeBarComponent,
+    RestoreAllButtonComponent,
     RetryCountdownComponent,
     RiskIndicatorComponent,
     RouterLink,
@@ -184,6 +186,12 @@ export class ForecastViewComponent {
         };
   });
 
+  /** Which descriptions of the completed issues the similar ones were searched by. */
+  protected readonly variantText = computed(() => {
+    const variant = this.forecast().confidentInTask ? 'final' : 'creation';
+    return this.transloco.translate(`forecast.result.variant.${variant}`);
+  });
+
   /** When the actual time will come (why it never will is said by the fact block itself). */
   protected readonly actualNote = computed(() =>
     this.forecast().actualStatus === 'pending'
@@ -232,9 +240,12 @@ export class ForecastViewComponent {
     );
   });
 
-  /** After the user's own action a refusal is theirs to take back (the server does not keep it). */
+  /** A refusal that followed the user's own action on this page is theirs to take back. */
   protected readonly refusedAfterAction = computed(
-    () => this.forecast().status === 'abstained' && this.recalc.canUndo(),
+    () =>
+      this.forecast().status === 'abstained' &&
+      this.recalc.refusedByAction() &&
+      this.recalc.canUndo(),
   );
 
   /** Read out when a recalculation succeeds; empty until then, so nothing is announced on load. */

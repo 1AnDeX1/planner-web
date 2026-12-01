@@ -29,12 +29,13 @@
     <p class="muted">{{ 'analytics.estimation.factor' | transloco: { factor: factorText() } }}</p>
     @if (hasChart()) {
       <app-bar-chart [options]="options()" [ariaLabel]="ariaLabel()" [height]="chartHeight()" />
+      <app-chart-legend [items]="legend()" />
     } @else {
       <p class="muted">{{ 'analytics.estimation.noChart' | transloco }}</p>
     }
 
     <details class="table-toggle">
-      <summary>{{ 'analytics.estimation.chart.showTable' | transloco }}</summary>
+      <summary>{{ 'analytics.showTable' | transloco }}</summary>
       <div class="scroll">
         <table data-test="estimation-table">
           <caption class="visually-hidden">
@@ -53,6 +54,7 @@
                 }}
               </th>
               <th scope="col">{{ 'analytics.estimation.table.within' | transloco }}</th>
+              <th scope="col">{{ 'analytics.estimation.table.overrun' | transloco }}</th>
               <th scope="col">
                 <app-term-tooltip term="actualToEstimate">{{
                   'analytics.estimation.table.median' | transloco
@@ -68,16 +70,17 @@
               <tr [attr.data-hidden]="row.hidden ? 'true' : null">
                 <th scope="row">{{ row.key }}</th>
                 @if (row.hidden) {
-                  <td class="hidden-cell" colspan="5">
-                    {{ 'analytics.hidden.group' | transloco }}
+                  <td class="hidden-cell" colspan="6">
+                    {{ 'analytics.hidden.label' | transloco }}
                   </td>
                 } @else {
                   <td>{{ row.within }}</td>
+                  <td>{{ row.overrun }}</td>
                   <td>{{ row.median }}</td>
                   <td>{{ row.issues }}</td>
                   <td>{{ row.people }}</td>
                   <td>
-                    {{ row.lowData ? ('analytics.estimation.table.lowData' | transloco) : '' }}
+                    {{ row.lowData ? ('analytics.lowDataShort' | transloco) : '' }}
                     @if (row.underestimated) {
                       <span class="warn">{{
                         'analytics.estimation.table.underestimate' | transloco

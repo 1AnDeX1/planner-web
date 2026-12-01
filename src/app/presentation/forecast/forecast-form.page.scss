@@ -2,12 +2,6 @@
   display: block;
 }
 
-.page {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px 16px;
-}
-
 h1 {
   margin: 0 0 8px;
   font: var(--mat-sys-headline-medium);
@@ -28,47 +22,20 @@ form {
   gap: 8px;
 }
 
-mat-form-field {
-  width: 100%;
-}
-
-.thin {
-  margin-inline-start: 8px;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.estimate {
-  max-width: 320px;
-}
-
-.hints {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.hints li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+// The switch sits to the left of the button; when the row is too narrow for both, the button
+// wraps below it.
 .actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 16px 24px;
   margin-top: 8px;
+}
+
+.confident {
+  flex: 0 1 440px;
+  min-width: min(360px, 100%);
 }
 
 .actions button {

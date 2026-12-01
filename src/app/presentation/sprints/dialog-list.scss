@@ -1,0 +1,85 @@
+// The lists of the dialogs that add tasks to a plan.
+:host {
+  display: block;
+}
+
+.search {
+  width: 100%;
+  min-width: 360px;
+  margin-top: 4px;
+}
+
+.muted {
+  margin: 8px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 4px 8px 4px 0;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-small);
+  }
+
+  li.disabled {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.key {
+  font: var(--mat-sys-title-small);
+  white-space: nowrap;
+}
+
+.meta {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.scope {
+  margin-bottom: 12px;
+}
+
+.more {
+  margin-top: 8px;
+}
+
+.confident {
+  margin-top: 16px;
+}
+
+.problem {
+  margin: 8px 0;
+  color: var(--mat-sys-error);
+}
+
+.list li.outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+
+  &.success mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  &.failed mat-icon {
+    color: var(--mat-sys-error);
+  }
+}

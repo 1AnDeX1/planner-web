@@ -90,6 +90,18 @@
           },
           "defaultConfiguration": "development"
         },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runner": "vitest",
+            "tsConfig": "tsconfig.spec.json",
+            "isolate": true,
+            "setupFiles": ["src/testing/setup.ts"],
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/app/infrastructure/api/generated/**", "src/app/**/*.spec.ts"],
+            "coverageReporters": ["text-summary", "json-summary", "html"]
+          }
+        },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {

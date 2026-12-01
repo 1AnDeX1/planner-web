@@ -18,25 +18,28 @@ interface ChangeLine {
   selector: 'app-change-chip',
   imports: [MatIcon, MatIconButton, TranslocoPipe],
   template: `
-    <div class="chip" role="status" (click)="dismiss.emit()" (keydown.escape)="dismiss.emit()">
-      <div class="body">
-        <span class="title">{{ 'recalc.change.title' | transloco }}</span>
-        <ul class="lines">
-          @for (line of lines(); track line.field) {
-            <li>{{ line.text }}</li>
-          }
-        </ul>
+    <!-- After a refusal there is no "was" to put beside the new numbers: no chip then. -->
+    @if (lines().length > 0) {
+      <div class="chip" role="status" (click)="dismiss.emit()" (keydown.escape)="dismiss.emit()">
+        <div class="body">
+          <span class="title">{{ 'recalc.change.title' | transloco }}</span>
+          <ul class="lines">
+            @for (line of lines(); track line.field) {
+              <li>{{ line.text }}</li>
+            }
+          </ul>
+        </div>
+        <button
+          mat-icon-button
+          type="button"
+          class="close"
+          [attr.aria-label]="'recalc.change.dismiss' | transloco"
+          (click)="$event.stopPropagation(); dismiss.emit()"
+        >
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+        </button>
       </div>
-      <button
-        mat-icon-button
-        type="button"
-        class="close"
-        [attr.aria-label]="'recalc.change.dismiss' | transloco"
-        (click)="$event.stopPropagation(); dismiss.emit()"
-      >
-        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
-      </button>
-    </div>
+    }
   `,
   styles: `
     :host {

@@ -46,11 +46,21 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./presentation/shell/shell.component').then((module) => module.ShellComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'forecast' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      {
+        // The overview (F14), the first page, and its adapters are one lazy feature.
+        path: '',
+        loadChildren: () => import('./overview.routes').then((module) => module.overviewRoutes),
+      },
       {
         // The forecast pages (F03, F04) and their adapters are one lazy feature.
         path: '',
         loadChildren: () => import('./forecast.routes').then((module) => module.forecastRoutes),
+      },
+      {
+        // Sprint planning (F13) and its adapters and stores are one lazy feature.
+        path: '',
+        loadChildren: () => import('./sprint.routes').then((module) => module.sprintRoutes),
       },
       {
         // Analytics (F07) and its adapters and stores are one lazy feature; ECharts loads with it.

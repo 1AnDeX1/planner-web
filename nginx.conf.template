@@ -1,3 +1,10 @@
+# The access log of the API: the path without the query string ($uri, never $request or $request_uri)
+# and no Referer. A query may carry what the user typed (the search of the CSV export of "my
+# forecasts"), which has no place in a log. This file is included at the http level, where
+# log_format belongs.
+log_format api_without_query '$remote_addr - [$time_local] "$request_method $uri $server_protocol" '
+                             '$status $body_bytes_sent $request_time';
+
 server {
     listen 80;
     server_name _;
@@ -14,6 +21,7 @@ server {
 
     # The API is same-origin: /api/ goes to the backend (refresh cookie planner_rt keeps its Path=/api/v1/auth).
     location /api/ {
+        access_log /var/log/nginx/access.log api_without_query;
         include /etc/nginx/snippets/security-headers.conf;
         # The backend sets some of the same headers itself; hide its copies so that each one is sent once.
         proxy_hide_header X-Content-Type-Options;
@@ -29,6 +37,8 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_http_version 1.1;
+        # A batch of 30 backlog issues (forecasts/from-backlog/batch) may take longer than the default 60 s.
+        proxy_read_timeout 180s;
     }
 
     # Content-hashed build output never changes under the same name.

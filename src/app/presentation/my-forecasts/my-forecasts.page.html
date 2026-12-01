@@ -4,9 +4,7 @@
 
   @switch (store.status()) {
     @case ('loading') {
-      <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-        <mat-progress-spinner mode="indeterminate" diameter="40" />
-      </div>
+      <app-skeleton />
     }
     @case ('error') {
       <div class="state">
@@ -82,12 +80,6 @@
               #toInput
             />
           </mat-form-field>
-          @if (csvExport) {
-            <button mat-stroked-button type="button" disabled>
-              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">download</mat-icon>
-              {{ 'forecasts.list.exportCsv' | transloco }}
-            </button>
-          }
         </div>
 
         <div class="controls">
@@ -116,6 +108,34 @@
               'units.toggle.days' | transloco
             }}</mat-button-toggle>
           </mat-button-toggle-group>
+        </div>
+
+        <div class="export">
+          <button
+            mat-stroked-button
+            type="button"
+            aria-describedby="export-hint"
+            [disabled]="csv.preparing()"
+            (click)="exportCsv()"
+          >
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">download</mat-icon>
+            {{ 'forecasts.list.export.button' | transloco }}
+          </button>
+          <p class="export-hint" id="export-hint">
+            {{ 'forecasts.list.export.hint' | transloco }}
+          </p>
+          <p class="export-state" role="status">
+            @if (csv.preparing()) {
+              <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+              {{ 'forecasts.list.export.preparing' | transloco }}
+            }
+          </p>
+          @if (exportProblem(); as message) {
+            <p class="export-error" role="alert">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+              {{ message }}
+            </p>
+          }
         </div>
 
         @if (store.truncated()) {

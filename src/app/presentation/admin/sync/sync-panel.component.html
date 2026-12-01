@@ -1,8 +1,6 @@
 @switch (store.status()) {
   @case ('loading') {
-    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-      <mat-progress-spinner mode="indeterminate" diameter="40" />
-    </div>
+    <app-skeleton />
   }
   @case ('error') {
     <app-error-state [error]="store.error()" (retry)="refresh()" />
@@ -102,39 +100,47 @@
     @if (store.runs().length === 0) {
       <p class="caption">{{ 'sync.runs.empty' | transloco }}</p>
     } @else {
-      <table class="runs">
-        <caption class="visually-hidden">
-          {{
-            'sync.runs.title' | transloco
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ 'sync.runs.kind' | transloco }}</th>
-            <th scope="col">{{ 'sync.runs.status' | transloco }}</th>
-            <th scope="col">{{ 'sync.runs.started' | transloco }}</th>
-            <th scope="col">{{ 'sync.runs.finished' | transloco }}</th>
-            <th scope="col">{{ 'sync.counts.fetched' | transloco }}</th>
-            <th scope="col">{{ 'sync.counts.eligible' | transloco }}</th>
-            <th scope="col">{{ 'sync.counts.ineligible' | transloco }}</th>
-            <th scope="col">{{ 'sync.runs.error' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (run of store.runs(); track run.id) {
+      <div class="scroll">
+        <table class="runs">
+          <caption class="visually-hidden">
+            {{
+              'sync.runs.title' | transloco
+            }}
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">{{ 'sync.kind.' + run.kind | transloco }}</th>
-              <td>{{ 'sync.status.' + run.status | transloco }}</td>
-              <td>{{ time(run.startedAt) }}</td>
-              <td>{{ time(run.finishedAt) }}</td>
-              <td>{{ run.fetchedCount }}</td>
-              <td>{{ run.eligibleCount }}</td>
-              <td>{{ run.ineligibleCount }}</td>
-              <td>{{ runError(run) ?? '' }}</td>
+              <th scope="col">{{ 'sync.runs.kind' | transloco }}</th>
+              <th scope="col">{{ 'sync.runs.status' | transloco }}</th>
+              <th scope="col">
+                <app-term-tooltip term="syncInitiator">{{
+                  'sync.runs.initiator' | transloco
+                }}</app-term-tooltip>
+              </th>
+              <th scope="col">{{ 'sync.runs.started' | transloco }}</th>
+              <th scope="col">{{ 'sync.runs.finished' | transloco }}</th>
+              <th scope="col">{{ 'sync.counts.fetched' | transloco }}</th>
+              <th scope="col">{{ 'sync.counts.eligible' | transloco }}</th>
+              <th scope="col">{{ 'sync.counts.ineligible' | transloco }}</th>
+              <th scope="col">{{ 'sync.runs.error' | transloco }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (run of store.runs(); track run.id) {
+              <tr>
+                <th scope="row">{{ 'sync.kind.' + run.kind | transloco }}</th>
+                <td>{{ 'sync.status.' + run.status | transloco }}</td>
+                <td>{{ 'sync.requester.' + run.requestedBy | transloco }}</td>
+                <td>{{ time(run.startedAt) }}</td>
+                <td>{{ time(run.finishedAt) }}</td>
+                <td>{{ run.fetchedCount }}</td>
+                <td>{{ run.eligibleCount }}</td>
+                <td>{{ run.ineligibleCount }}</td>
+                <td>{{ runError(run) ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 }

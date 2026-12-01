@@ -10,6 +10,7 @@ import { pluralUk } from '../../domain/common/plural-uk';
 import { injectChartColors } from '../shared/chart-colors';
 import { TermTooltipComponent } from '../shared/term-tooltip/term-tooltip.component';
 import { BarChartComponent } from './bar-chart.component';
+import { ChartLegendComponent, LegendItem } from './chart-legend.component';
 import { buildTrustChartOption } from './chart-options';
 
 const numberFormat = new Intl.NumberFormat('uk-UA');
@@ -27,14 +28,14 @@ interface TrustRow {
 
 /**
  * The report of "can it be trusted": the overall figure, the shown months as bars, and the same
- * months as a table. A hidden month is a table row with its name and the words "group too small
- * to show" and nothing else: no number reaches the template, the chart option, the `aria-label` or
+ * months as a table. A hidden month is a table row with its name and the words that it is hidden
+ * and nothing else: no number reaches the template, the chart option, the `aria-label` or
  * a tooltip. The flags of the API (`hiddenGroupCount`, `overallExcludesHiddenGroups`) are always
  * explained in words. Nothing is computed from the data.
  */
 @Component({
   selector: 'app-trust-report',
-  imports: [BarChartComponent, MatIcon, TermTooltipComponent, TranslocoPipe],
+  imports: [BarChartComponent, ChartLegendComponent, MatIcon, TermTooltipComponent, TranslocoPipe],
   templateUrl: './trust-report.component.html',
   styleUrl: './report.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,17 +63,35 @@ export class TrustReportComponent {
     };
   });
 
-  /** The backtest on the latest completed issues, or `null` when the API had too little data (no number then). */
+  /**
+   * The backtest on the latest completed issues: how many were forecast and refused, as the API
+   * counts them, and the share of hits when it had enough data for one.
+   */
   protected readonly backtest = computed(() => {
     const coverage = this.report().historicalCoverage;
-    if (coverage.status !== 'ok' || coverage.coverage === null) {
-      return null;
-    }
     return {
-      percent: formatPercent(coverage.coverage),
+      share:
+        coverage.status !== 'ok' || coverage.coverage === null
+          ? null
+          : formatPercent(coverage.coverage),
       nominal: formatPercent(coverage.nominal),
       count: numberFormat.format(coverage.evaluated),
+      refused: numberFormat.format(coverage.refused),
     };
+  });
+
+  protected readonly legend = computed<readonly LegendItem[]>(() => {
+    const items: LegendItem[] = [
+      { mark: 'solid', label: this.transloco.translate('analytics.trust.chart.series') },
+    ];
+    if (visibleGroups(this.report().groups).some((group) => group.lowData)) {
+      items.push({ mark: 'lowData', label: this.transloco.translate('analytics.lowData') });
+    }
+    items.push({
+      mark: 'line',
+      label: this.transloco.translate('analytics.nominal', { percent: this.nominalText() }),
+    });
+    return items;
   });
 
   /** "N groups are hidden": the count is the API's `hiddenGroupCount`, never a count of rows. */
@@ -125,7 +144,10 @@ export class TrustReportComponent {
   protected readonly options = computed(() =>
     buildTrustChartOption(this.report(), this.colors(), {
       series: this.transloco.translate('analytics.trust.chart.series'),
-      nominal: this.transloco.translate('analytics.trust.chart.nominal', {
+      axisX: this.transloco.translate('analytics.trust.table.month'),
+      axisY: this.transloco.translate('analytics.trust.chart.series'),
+      lowData: this.transloco.translate('analytics.lowDataAxis'),
+      nominal: this.transloco.translate('analytics.nominal', {
         percent: this.nominalText(),
       }),
       month: formatMonthKey,
@@ -162,7 +184,7 @@ export class TrustReportComponent {
       );
     }
     if (group.lowData) {
-      lines.push(this.transloco.translate('analytics.trust.table.lowData'));
+      lines.push(this.transloco.translate('analytics.lowDataShort'));
     }
     return lines.join('<br>');
   }

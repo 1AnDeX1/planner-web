@@ -10,7 +10,6 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -21,15 +20,16 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { followActiveProject, projectNameOf, routeProjectId } from '../project-route';
 import { DeleteProjectData, DeleteProjectDialog } from './delete-project.dialog';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 /** `/admin/projects/:projectId/settings`: what the project is, and its deletion. */
 @Component({
   selector: 'app-settings-page',
   imports: [
+    SkeletonComponent,
     ErrorStateComponent,
     MatButton,
     MatIcon,
-    MatProgressSpinner,
     PageHeaderComponent,
     TranslocoPipe,
   ],

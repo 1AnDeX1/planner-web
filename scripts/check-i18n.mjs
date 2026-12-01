@@ -1,5 +1,5 @@
 // i18n lint (npm run lint:i18n):
-//  a) no Cyrillic in src/app templates and TypeScript (except generated/);
+//  a) no Cyrillic in src/app templates and TypeScript (except generated/ and *.spec.ts);
 //  b) every statically written translation key exists in uk.json;
 //  c) every error code from contract/docs/error-codes.md has a translation: `errors.<domain>.<code>`
 //     for the codes of the first table (also the ones without a dot, e.g. `unexpected`) and
@@ -71,7 +71,9 @@ export function checkI18n({
   if (existsSync(appDir)) {
     for (const file of walk(appDir)) {
       const text = readFileSync(file, 'utf8');
-      text.split(/\r?\n/).forEach((line, index) => {
+      // Specs assert the Ukrainian texts a user reads, so only production files must be free of them.
+      const lines = file.endsWith('.spec.ts') ? [] : text.split(/\r?\n/);
+      lines.forEach((line, index) => {
         if (CYRILLIC.test(line)) {
           errors.push(`${rel(file)}:${index + 1}: Cyrillic text outside uk.json`);
         }
@@ -89,10 +91,18 @@ export function checkI18n({
 
   if (existsSync(errorCodesFile)) {
     const target = errorCodesSeverity === 'error' ? errors : warnings;
-    // Rows of the first table are error codes; the rows under "## Field error codes" are field
-    // codes. Rows with extra text after the code (the per-endpoint tables) do not match.
+    // Only the tables headed `| Code |` list codes (the others list fields of a request or members
+    // of a problem). Those before "## Field error codes" are error codes, those under it field codes.
     let inFieldCodes = false;
+    let inTable = false;
+    let inCodeTable = false;
     for (const row of readFileSync(errorCodesFile, 'utf8').split(/\r?\n/)) {
+      if (!row.startsWith('|')) {
+        inTable = false;
+      } else if (!inTable) {
+        inTable = true;
+        inCodeTable = /^\|\s*Code\s*\|/.test(row);
+      }
       if (FIELD_CODES_HEADING.test(row)) {
         inFieldCodes = true;
         continue;
@@ -100,7 +110,7 @@ export function checkI18n({
       if (inFieldCodes && NEXT_HEADING.test(row)) {
         inFieldCodes = false;
       }
-      const code = CODE_ROW.exec(row)?.[1];
+      const code = inTable && inCodeTable ? CODE_ROW.exec(row)?.[1] : undefined;
       if (!code) {
         continue;
       }

@@ -1,3 +1,5 @@
+import { startOfLocalDay } from '../common/local-day';
+import { AUTO_SYNC_MODES } from '../projects/sync-schedule';
 import { isKnownParameter } from './forecast-parameters';
 
 /** The administrative actions the journal shows (`GET /projects/{id}/audit`, action filter). */
@@ -9,6 +11,7 @@ export const AUDIT_ACTIONS: readonly string[] = [
   'member.role_changed',
   'member.removed',
   'sync.requested',
+  'sync.schedule_changed',
 ];
 
 export interface AuditActor {
@@ -47,23 +50,14 @@ export interface AuditFilters {
 
 export const NO_AUDIT_FILTERS: AuditFilters = { action: null, fromDate: null, toDate: null };
 
-function startOfDay(value: string, plusDays: number): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (match === null) {
-    return null;
-  }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + plusDays);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 /**
  * The time range of the filter: from the start of the first day (inclusive) to the start of the
  * day after the last one (exclusive), in the time zone of the browser.
  */
 export function auditRange(filters: AuditFilters): { from: Date | null; to: Date | null } {
   return {
-    from: filters.fromDate === null ? null : startOfDay(filters.fromDate, 0),
-    to: filters.toDate === null ? null : startOfDay(filters.toDate, 1),
+    from: filters.fromDate === null ? null : startOfLocalDay(filters.fromDate),
+    to: filters.toDate === null ? null : startOfLocalDay(filters.toDate, 1),
   };
 }
 
@@ -147,6 +141,16 @@ const SPECS: ReadonlyMap<string, Spec> = new Map<string, Spec>([
   [
     'sync.requested',
     { kind: 'facts', facts: [{ key: 'kind', path: ['kind'], type: 'word', words: SYNC_KINDS }] },
+  ],
+  [
+    'sync.schedule_changed',
+    {
+      kind: 'facts',
+      facts: [
+        { key: 'from', path: ['from'], type: 'word', words: AUTO_SYNC_MODES },
+        { key: 'to', path: ['to'], type: 'word', words: AUTO_SYNC_MODES },
+      ],
+    },
   ],
   ['parameters.changed', { kind: 'parameters' }],
 ]);

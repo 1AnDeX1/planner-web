@@ -92,5 +92,11 @@ export function mapAccuracy(dto: AccuracyProfileDto): AccuracyProfile {
       overrunShare: numberOrNull(dto.estimates.overrunShare),
       withinFactorShare: numberOrNull(dto.estimates.withinFactorShare),
     },
+    points: (dto.points ?? []).map((point) => ({
+      p15Minutes: point.p15Minutes,
+      p50Minutes: point.p50Minutes,
+      p85Minutes: point.p85Minutes,
+      actualMinutes: point.actualEffortMinutes,
+    })),
   };
 }

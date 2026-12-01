@@ -9,9 +9,20 @@
     }
   </div>
 
-  <h3 #listHeading class="list-title" tabindex="-1" id="analogs-list-title">
-    {{ 'analogs.listLabel' | transloco }}
-  </h3>
+  <div class="list-head">
+    <h3 #listHeading class="list-title" tabindex="-1" id="analogs-list-title">
+      {{ 'analogs.listLabel' | transloco }}
+    </h3>
+    @if (excludedElsewhere(); as text) {
+      <p class="elsewhere">
+        <app-term-tooltip term="excludedElsewhere">{{ text }}</app-term-tooltip>
+      </p>
+      <!-- A refusal offers the same on its own card, above. -->
+      @if (forecast().status === 'ok') {
+        <app-restore-all-button [focusAfter]="listHeading" />
+      }
+    }
+  </div>
 
   @if (active().length === 0) {
     <p class="empty">{{ 'analogs.empty' | transloco }}</p>

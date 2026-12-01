@@ -2,9 +2,7 @@
 
 @switch (store.status()) {
   @case ('loading') {
-    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-      <mat-progress-spinner mode="indeterminate" diameter="40" />
-    </div>
+    <app-skeleton />
   }
   @case ('error') {
     <app-error-state [error]="store.error()" (retry)="load()" />

@@ -13,7 +13,11 @@
     "contract:update": "node scripts/contract-update.mjs",
     "api:gen": "nswag run nswag.json && node scripts/split-generated-client.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" \"*.{json,mjs,cjs,ts,js}\""
+    "test": "ng test --no-watch",
+    "test:coverage": "ng test --no-watch --coverage",
+    "test:e2e": "node scripts/e2e.mjs",
+    "traceability": "node scripts/traceability.mjs",
+    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" \"e2e/**/*.ts\" \"*.{json,mjs,cjs,ts,js}\""
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -38,16 +42,20 @@
     "@angular/build": "^22.2.6",
     "@angular/cli": "^22.2.6",
     "@angular/compiler-cli": "^22.2.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.0",
     "@stoplight/prism-cli": "^5.16.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "22.6.0",
     "dependency-cruiser": "^18.7.2",
     "eslint": "^10.12.0",
+    "jsdom": "^31.0.1",
     "nswag": "^14.7.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "typescript-eslint": "8.71.0"
+    "typescript-eslint": "8.71.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=26.0.0",

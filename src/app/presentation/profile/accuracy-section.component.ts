@@ -7,14 +7,15 @@ import {
   untracked,
 } from '@angular/core';
 import { MatCard } from '@angular/material/card';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AccuracyStore } from '../../application/feedback/accuracy.store';
+import { TrackerLinksStore } from '../../application/feedback/tracker-links.store';
 import { ProjectContextStore } from '../../application/projects/project-context.store';
 import { formatPercent } from '../../domain/common/percent';
 import { isEstimatesInsufficient, isInsufficient } from '../../domain/feedback/accuracy';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
 import { AccuracyMeterComponent } from './accuracy-meter.component';
+import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 
 const numberFormat = new Intl.NumberFormat('uk-UA');
 const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 });
@@ -26,13 +27,7 @@ const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
  */
 @Component({
   selector: 'app-accuracy-section',
-  imports: [
-    AccuracyMeterComponent,
-    ErrorStateComponent,
-    MatCard,
-    MatProgressSpinner,
-    TranslocoPipe,
-  ],
+  imports: [SkeletonComponent, AccuracyMeterComponent, ErrorStateComponent, MatCard, TranslocoPipe],
   template: `
     <mat-card appearance="outlined" class="section">
       <h2 class="title">{{ 'profile.accuracy.title' | transloco }}</h2>
@@ -40,9 +35,7 @@ const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
 
       @switch (store.status()) {
         @case ('loading') {
-          <div class="state" role="status" [attr.aria-label]="'accuracy.loading' | transloco">
-            <mat-progress-spinner mode="indeterminate" diameter="32" />
-          </div>
+          <app-skeleton />
         }
         @case ('error') {
           <app-error-state [error]="store.error()" (retry)="reload()" />
@@ -201,6 +194,17 @@ export class AccuracySectionComponent {
   });
 
   constructor() {
+    const links = inject(TrackerLinksStore);
+    const seenChanges = links.changes();
+    effect(() => {
+      const changes = links.changes();
+      untracked(() => {
+        const projectId = this.projects.activeProjectId();
+        if (changes !== seenChanges && projectId !== null) {
+          void this.store.reload(projectId);
+        }
+      });
+    });
     effect(() => {
       const projectId = this.projects.activeProjectId();
       untracked(() => {

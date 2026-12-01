@@ -11,6 +11,7 @@ What Planner collects about people, what it keeps, who can see what, and the one
 | Which tracker account is which user | the user, by hand (`PUT /me/tracker-links/{projectId}`) | `tracker_person.linked_user_id` | the proof of identity (there is none, see below) |
 | People found by the search "pick yourself" | the tracker, on request (`GET /me/tracker-links/{projectId}/candidates`) | **nothing**: the names are passed to the user and forgotten | the names, and the text that was typed (the request is logged by path only) |
 | Forecasts of a user and what they linked them to | the user | `prediction`: the text of the new issue, the result, the key of the linked issue, the actual time | — |
+| What the user did to a forecast (plan 17a) | the user, with `recalculateForecast` | `prediction.user_actions`: the ids of the excluded and added issues, the reason and the **note** of an exclusion; the flags of `prediction_analog` repeat them for the shown analogs. Returned (`userActions`) to the author only, with the forecast | the note, in the logs and the audit |
 | Actual time of a linked issue | the import: the **total** logged time of the issue (`timespent`), already stored; an estimate is never taken for it | `prediction.actual_effort_minutes` | — |
 | Time logged by people | the tracker, at import | only the **total** of the issue (`issue.time_spent_minutes`) and the estimate (`issue.original_estimate_minutes`); **no entry of a worklog** (who logged what, when) is requested, stored or logged: the adapter never reads `worklog` or `aggregate*` | per-person logged time |
 | What users did | the application | `audit_log` | the text of forecasts, notes, names, accounts, secrets |
@@ -20,18 +21,33 @@ The logs of the application (Serilog) contain no names, accounts, texts of issue
 of the use cases print the name of the use case and the outcome, never what was sent. A test (`FeedbackPrivacyTests`) searches the log of a whole
 scenario for the names the search returned, the text typed, account ids, the title of a forecast and an e-mail address.
 
+**Query strings.** The request log of the API writes the path **without** the query string, and the framework's own request messages (which would
+hold it) are below the configured level (`Serilog:MinimumLevel:Override:Microsoft.AspNetCore` = `Warning`; do not lower it in a deployment). This
+matters for `search` of the CSV export, which may hold a part of the title of a forecast
+(`ForecastExportApiTests.TheSearchText_OfAnExport_IsNeverWrittenToTheLog`). A reverse proxy in front of the API has logs of its own: keep the query
+out of its access log (the front end's nginx does), and note that the **error log of nginx may quote the whole request line, query included, when
+proxying fails** (the API is down or does not answer in time); restrict who can read that log in a deployment ([operations.md](operations.md#logs)).
+
 ## Who sees what
 
 | Data | The person | Another developer | A team lead | Anybody outside the project |
 |---|:-:|:-:|:-:|:-:|
 | A forecast, its analogs, the link and the actual time | yes (author) | no | **no** | no |
 | The list of one's own forecasts | yes | — | — | no |
+| A sprint plan: its name, tasks, capacity and result (plan 16) | yes (owner) | no | **no** | no |
 | The profile of accuracy (`GET /me/accuracy`) | yes, own only | own only | own only | no |
 | That a member has confirmed a tracker account | yes | no | yes (`GET /projects/{id}/tracker-links`, by member, never the account) | no |
 | The tracker account itself, after it was confirmed | no | no | no | no |
 | People of the tracker (names and account ids), while picking | yes, to pick from | yes, when picking | yes, when picking | no |
 | "Can I trust it" (`GET /projects/{id}/trust`), without names | yes | yes | yes | no |
 | Team analytics by type or component (`GET /projects/{id}/analytics/estimation`) | no | no | yes, groups of at least `max(3, kMinGroup)` people | no |
+| Calibration and accuracy by type (`.../analytics/calibration`, `.../by-type`, plan 18), without names | yes | yes | yes | no |
+| The system against the estimate (`.../analytics/system-vs-human`, plan 18), about issues | no | no | yes, issues of at least `max(3, kMinGroup)` people | no |
+| Data coverage by type (`.../analytics/data-coverage`, plan 18) | no | no | yes | no |
+| The points of one's profile (`points[]` of `GET /me/accuracy`) | yes, own only | own only | own only | no |
+| The schedule of the imports (`.../sync-schedule`; setting it: team lead) | — | in the overview | yes | no |
+| The CSV export of forecasts (`.../forecasts/export`, plan 18) | yes, own only | own only | own only | no |
+| The overview of a project (`.../overview`, plan 18): readiness, synchronization, **own** forecasts and sprint plans | yes | yes, own only | yes, own only, plus the usable issues by type | no |
 | The audit journal (`GET /projects/{id}/audit`): administrative actions only | no | no | yes | no |
 | Entries about forecasts, analogs and tracker links in the journal | not returned to anyone | | | |
 
@@ -65,6 +81,46 @@ forecast into the tracker ([ADR 0016](adr/0016-writing-to-the-tracker.md)):
 - Messages of Jira returned to the author (`trackerMessages`) are stripped of e-mail addresses and secrets; they may still name fields,
   projects or screens of the Jira site, which the author may not otherwise see through Planner.
 
+## Sprint plans (plan 16)
+
+A plan is built from the owner's **own** forecasts and is private to the owner like they are: the use case checks it and every query filters by the
+user of the token (`sprint_plan.owner_user_id`, `prediction.created_by_user_id`). Somebody else's plan answers `404 sprint_plan.not_found`, somebody
+else's forecast in a request `404 forecast.not_found`, whoever asks, a team lead included. The responses under `sprint-plans` are `no-store`. The
+audit entries `sprint_plan.created/updated/deleted` hold the id of the plan and the number of tasks, **never the name** (the user's own text), and are not
+shown in the journal of the project. Logs hold neither names nor numbers of a plan.
+
+A forecast now also keeps the times of all its analogs (`prediction.sample_minutes`): numbers only, no issue, no person. No field of the API returns it
+as it is, **but the author of a forecast can recover it from a plan of that one task**: `result.distribution` gives it exactly when the spread is narrow
+(`max − min < 100` minutes: there is a point for every minute, and `sampleSize` is known) and approximately otherwise; and `pFit` of such a plan is the share
+of the sample within the capacity, so previews with different capacities recover it exactly whatever the spread. The recovered times include those of the
+analogs that are **not shown** (the sample is the whole cluster, the forecast shows at most the closest ones). Neither issues nor people are disclosed this
+way: a time comes with no issue, no key and no performer, and only for the author's own forecast. Plans go with their project and with their owner.
+
+## The open issues of the backlog (plan 17)
+
+- The open issues are **read from the tracker on demand and not stored**: no table, no import, no history. The Jira adapter keeps a page of
+  answers in memory for at most 60 seconds (keyed by a hash that includes the account and its token); an expired page is never given out and is
+  dropped at the next search. Nothing is written to disk.
+- Every member of the project sees the open issues, with the credentials of the connection, so **also issues the member could not see in the
+  tracker with an account of their own** (the same holds for the imported history shown as analogs).
+- No field about people is asked for or shown: no assignee, reporter or author. Titles and descriptions are texts of the tracker and may name
+  people; they are shown to the member who asks.
+- A forecast made from an issue keeps what any forecast keeps (title, description, type, components, labels, the estimate as "my estimate",
+  analogs) and the key of the issue. It is private to its author like every forecast; two members who ask for one issue get a forecast each.
+- Logs hold neither the searched text nor anything of the issues. The audit entries are those of a forecast (`prediction.created`) and of a link
+  (`prediction.linked`, the key and `source: backlog`), never shown in the journal of the project.
+
+## The export and the overview (plan 18)
+
+- **The CSV file holds the caller's own forecasts only**: the use case checks the membership and both queries filter by the user of the token; there
+  is no parameter that names a user, and a team lead gets their own forecasts like anybody else. The file is `no-store`; once downloaded it is
+  outside the system: it holds the titles of the forecasts, estimates, actual times and keys of issues, nothing about other people. Descriptions,
+  analogs and notes are not in it. The searched text is not logged.
+- A title typed by a user cannot become a formula in a spreadsheet (an apostrophe is put in front; [analytics.md](analytics.md#the-export-of-ones-forecasts-get-forecastsexportformatcsv-plan-18)).
+- **The overview** reads the forecasts and the sprint plans by the user of the token; nothing of another user is in it. Its project part (readiness,
+  synchronization: the time of the last import, the failures in a row, that the credentials were rejected) is about the project, not about a
+  person, and every member sees it. The counts by type are given to the team lead only. The answer is `no-store`.
+
 ## Small groups
 
 `kMinGroup` is a forecast parameter of the project (3 to 20, **5 by default** since plan 14; a project made earlier keeps the value it has). Both anonymous pages use `max(3, kMinGroup)`, so 3 is a floor that no setting goes below:
@@ -76,6 +132,20 @@ A group below the bar is `hidden` and comes back **without a single number**: no
 would tell that the group was small, which is what the rule hides. A total next to the groups (the trust page's `overall`) is made of the
 shown groups only, and says how many groups were left out (`hiddenGroupCount`). In the profile, fewer than 5 samples gives
 `insufficientData` and no numbers.
+
+**The answers of plan 18** use the same bar `g = max(3, kMinGroup)`; their formulas are in [analytics.md](analytics.md#the-analytics-of-plan-18):
+
+| Answer | A number is shown when |
+|---|---|
+| calibration | its forecasts come from calendar months with at least `g` different authors each (the months the trust page shows) |
+| accuracy by type | the type has at least `g` authors **and** "calibration − shown types" is a group of at least `g` authors, or empty |
+| data coverage, times of a type | at least `g` different primary persons worked on its usable issues |
+| data coverage, forecasts of a type | at least `g` different authors made them; a type known only from forecasts is not even named below that |
+| the system against the estimate (team lead only) | the compared issues have at least `g` different primary persons (the error of the estimate would otherwise be one person's) |
+
+A withheld group is `hidden` with `hiddenReason: "smallGroup"` and every number `null`. The data coverage shows the **count of usable issues** of
+a type to the team lead whatever the group (every member already sees it in the forecast form). Neither `calibration` nor `by-type` has a
+time window, on purpose: the difference of two windows would give the numbers of one type in one month.
 
 **Nested groups (checked in plan 14, nothing to do):** a rule such as "hide a group that differs from a wider group by fewer than `k` people" is **not implemented and not needed here**:
 the only groupings are flat. A Jira project has components and types, not a tree; the groups of one grouping do not contain each other, there is no total next to them
@@ -108,6 +178,12 @@ their own. What limits the damage:
   quality) is shown to members; `usable − Σ issueCount of the shown groups` therefore gives the combined size of the hidden groups together with
   the issues that have no estimate or no type, and the trust page's hidden months are visible as names. The first is blurred by the issues
   without an estimate but not removed; the project's `kMinGroup` raises the bar. Hiding those project counts is outside plan 10.
+- **Across the pages of the forecasts (plan 18).** Calibration and accuracy by type are made of the months the trust page shows, so neither
+  gives away a hidden month by subtraction, and what is left of the calibration after the shown types is a group of at least `g` authors.
+  **Not closed:** two readings of a live page at different moments differ by the forecasts that came in between (a forecast of a hidden type
+  changes the calibration and no shown type); a member who knows their own forecasts can take them out of any group, leaving fewer than `g`
+  others; and combinations of several pages (months against types, the forecast counts of the data coverage against the forecasts with a fact)
+  were not analysed beyond the pairs above ([open-questions.md](open-questions.md)).
 - **Bots are known from imports.** `bot_account` is refused for an account that an import has flagged as a bot. An account that no import
   has met yet is created as a person when it is claimed; if it turns out to be a bot later, its row is not corrected by the import.
 - **Two users claiming one account at the same instant.** The rule "first one wins" is checked in the use case; the database enforces only one
@@ -140,8 +216,9 @@ Two answers disclose a little, knowingly, and are rate limited so that they cann
 
 ## The demo forecasts (plan 12)
 
-With `Seed:DemoFeedback=true` the demo project `DEMO` gets forecasts of five authors ([ADR 0013](adr/0013-demo-feedback-seed.md)). Three of the
-authors are **invented** (`*.demo.local`; names that are not those of the demo tracker's directory) and **cannot sign in**: each is created with a
+With `Seed:DemoFeedback=true` the demo project `DEMO` gets forecasts of `g + 2` authors, `g = max(3, kMinGroup)` of the project
+([ADR 0013](adr/0013-demo-feedback-seed.md); seven authors with the default `kMinGroup` of 5). All but the team lead and the developer
+are **invented** (`*.demo.local`; names that are not those of the demo tracker's directory) and **cannot sign in**: each is created with a
 random password that is kept nowhere and never logged. Their forecasts follow the same rules as everybody's: only the author sees a forecast, the
 pages show k-anonymous groups, and no answer, log line or journal entry carries a name, an address, a key of an issue or the text of a forecast (the seed
 logs numbers only; a test searches the log of the whole start for the names, addresses and titles). The journal of the project shows the adding of the
@@ -153,8 +230,10 @@ invented authors as members (`member.added`) and nothing of their forecasts. The
   people of the connection (`tracker_person`) stay with the connection.
 - A **user's link** is deleted by `DELETE /me/tracker-links/{projectId}` (or by a team lead).
 - A **forecast** is not deleted by users (there is no endpoint); it goes with its project, and its link goes with `DELETE .../link`.
-- A tracker account that must be erased (a report that an account was closed) is anonymized in one row: the account id becomes a hash and the
-  link to a user is cut (`TrackerPerson.Anonymize`; docs/DATABASE.md, section 7).
+- A **sprint plan** is deleted by its owner (`DELETE /projects/{id}/sprint-plans/{planId}`); the forecasts stay. It also goes with its project.
+- **Not implemented:** erasing a tracker account after a report that it was closed. The design is one row (the account id becomes a hash and the
+  link to a user is cut, `TrackerPerson.Anonymize`; docs/DATABASE.md, section 7), but nothing in the running system calls it: there is no handler of
+  such a report ([open-questions.md](open-questions.md), row 74). Today such a row has to be changed by the operator in the database.
 
 ## Whose time it is (plan 13, [ADR 0014](adr/0014-target-time-from-worklog.md))
 
@@ -163,6 +242,13 @@ worklog names its author, which this system never reads). The profile of accurac
 the issues whose **assignee at completion** is the caller's confirmed account. The total of an issue may include time logged by other people
 (a colleague helped, the assignee changed), so the profile can be biased toward or away from the person; it is not a measurement of one person's
 work, and the interface must not present it as one. The profile stays private to its owner, and the team analytics keep their group size.
+
+## The final features of issues (plan 20)
+
+`issue_features_final` holds a second copy of the current title, description, components and labels of every imported issue (inside the same database,
+removed with its issue and its project). It is the same data the table `issue` already holds, no person is in it, and it is shown nowhere. Which variant a
+forecast used (`prediction.feature_variant`, "confident in the task") is part of the forecast, private to its author like the rest of it; no analytics
+group by it.
 
 ## The concept service (plan 14, [ADR 0015](adr/0015-cluster-forecast-engine.md))
 
@@ -174,7 +260,10 @@ forecasts** are sent to Anthropic's Messages API to extract up to eight normaliz
 - It is a third party. The text leaves the system in a request to `api.anthropic.com` (or the configured `Anthropic:BaseUrl`). Whatever the project's own agreement with that
   vendor allows or forbids applies; the team lead should decide with that in mind. Nothing is sent while the mode is `words`.
 - **Only the title and the description** are sent, with a position in a batch as the id: no issue key, no tracker id, no person, no project name, no component or label, no estimate.
-- What comes back (the concepts) is stored in `issue_features.concepts` and, for a new issue, in `prediction.concepts`: eight short words, never the text.
+- **Both texts of an issue (plan 20, [ADR 0017](adr/0017-feature-variants.md)).** Besides the text at creation, the **current (final) title and description**
+  of every usable issue whose text differs from it are sent too, for the concepts of the variant `final`. An unchanged text is not sent twice: the concepts
+  are copied. So switching to `claude` may send up to two versions of an issue's text, and a later edit of a completed issue is sent after the next sync.
+- What comes back (the concepts) is stored in `issue_features.concepts`, `issue_features_final.concepts` and, for a new issue, in `prediction.concepts`: eight short words, never the text.
 - **The key** (`Anthropic__ApiKey`, an environment variable or user secrets) is never in a settings file, a log, a response or an audit entry. The client logs the status code and the attempt number
   and nothing else: no text, no answer, no header (`ClaudeConceptExtractorTests` searches every log it writes for the key and the text).
 - A failure of the service never fails a sync or a forecast: the forecast is made by words and says why (`textMode.fallbackReason`).

@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataQualityStore } from '../../../application/projects/data-quality.store';
 import { ineligibleTotal, reasonKey } from '../../../domain/projects/data-quality';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 /**
  * Numbers of the data-quality report and the reasons issues are not usable for forecasts. The
@@ -14,13 +14,11 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
  */
 @Component({
   selector: 'app-data-quality-report',
-  imports: [ErrorStateComponent, MatButton, MatIcon, MatProgressSpinner, TranslocoPipe],
+  imports: [SkeletonComponent, ErrorStateComponent, MatButton, MatIcon, TranslocoPipe],
   template: `
     @switch (store.status()) {
       @case ('loading') {
-        <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-          <mat-progress-spinner mode="indeterminate" diameter="40" />
-        </div>
+        <app-skeleton />
       }
       @case ('error') {
         <app-error-state [error]="store.error()" (retry)="refresh()" />

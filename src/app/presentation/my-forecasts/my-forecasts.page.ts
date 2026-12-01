@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   computed,
   effect,
   inject,
@@ -16,6 +17,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ForecastExportStore } from '../../application/feedback/forecast-export.store';
 import {
   ForecastsListStore,
   TABLE_PAGE_SIZES,
@@ -25,16 +27,19 @@ import { ProjectContextStore } from '../../application/projects/project-context.
 import { formatDate } from '../../domain/common/date-format';
 import { DurationUnit } from '../../domain/common/duration';
 import { formatPercent } from '../../domain/common/percent';
-import { CSV_EXPORT_AVAILABLE } from '../../domain/feedback/csv-export';
+import { exportQuery } from '../../domain/feedback/csv-export';
 import { ListFilter, LIST_FILTERS } from '../../domain/feedback/forecast-list-item';
 import { SortColumn } from '../../domain/feedback/list-view';
 import { ResultKind, resultKindOf } from '../../domain/feedback/outcome';
 import { DurationText } from '../shared/duration-text';
 import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
+import { describeError, describeFieldError } from '../shared/error-message';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
 import { OutcomeChipComponent } from '../shared/outcome-chip/outcome-chip.component';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { saveFile } from '../shared/save-file';
 import { TranslatedPaginatorIntl } from './paginator-intl';
+import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 
 interface Row {
   readonly id: string;
@@ -60,6 +65,7 @@ const SORT_COLUMNS: readonly SortColumn[] = ['date', 'range', 'result'];
 @Component({
   selector: 'app-my-forecasts-page',
   imports: [
+    SkeletonComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     MatButton,
@@ -78,7 +84,11 @@ const SORT_COLUMNS: readonly SortColumn[] = ['date', 'range', 'result'];
     RouterLink,
     TranslocoPipe,
   ],
-  providers: [ForecastsListStore, { provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }],
+  providers: [
+    ForecastsListStore,
+    ForecastExportStore,
+    { provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl },
+  ],
   templateUrl: './my-forecasts.page.html',
   styleUrl: './my-forecasts.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,7 +103,19 @@ export class MyForecastsPage {
 
   protected readonly filters = LIST_FILTERS;
   protected readonly pageSizes = TABLE_PAGE_SIZES;
-  protected readonly csvExport = CSV_EXPORT_AVAILABLE;
+  protected readonly csv = inject(ForecastExportStore);
+  private readonly document = inject(DOCUMENT);
+  /** The error of the export by its code, with what the server said about a field. */
+  protected readonly exportProblem = computed(() => {
+    const error = this.csv.error();
+    if (error === null) {
+      return null;
+    }
+    const fields = Object.values(error.fieldErrors)
+      .flat()
+      .map((code) => describeFieldError(this.transloco, code));
+    return [describeError(this.transloco, error).text, ...fields].join(' ');
+  });
   protected readonly unit = this.forecasts.unit;
   private readonly workday = this.forecasts.workday;
   protected readonly projectName = computed(
@@ -152,6 +174,8 @@ export class MyForecastsPage {
     effect(() => {
       const projectId = this.projects.activeProjectId();
       untracked(() => {
+        // A file asked for in another project is no longer wanted.
+        this.csv.reset();
         if (projectId === null) {
           this.store.reset();
           return;
@@ -166,6 +190,18 @@ export class MyForecastsPage {
     const projectId = this.projects.activeProjectId();
     if (projectId !== null) {
       void this.store.load(projectId);
+    }
+  }
+
+  /** The server makes the file from the view, search and period of the page. */
+  protected async exportCsv(): Promise<void> {
+    const projectId = this.projects.activeProjectId();
+    if (projectId === null) {
+      return;
+    }
+    const file = await this.csv.export(projectId, exportQuery(this.store.query()));
+    if (file !== null) {
+      saveFile(this.document, file);
     }
   }
 

@@ -21,15 +21,16 @@ function checked<T extends string>(value: string, allowed: readonly T[]): T {
 }
 
 /**
- * The body of a recalculation, built from the user's actions and nothing else. The contract requires `note`; there is no field for it
- * in the UI, hence `null`. An absent estimate is `null` too.
+ * The body of a recalculation: the whole state, built from the user's actions and nothing else.
+ * All three members are sent although the contract lets each be left out (which keeps the stored
+ * value): an empty list or a `null` estimate then clears it. A `null` note keeps the stored one.
  */
 export function toRecalculateRequest(state: RecalcState): RecalculateForecastRequest {
   return RecalculateForecastRequest.fromJS({
     excluded: state.excluded.map((entry) => ({
       issueId: entry.issueId,
-      reason: checked(entry.reason, EXCLUSION_REASONS),
-      note: null,
+      reason: entry.reason === null ? null : checked(entry.reason, EXCLUSION_REASONS),
+      note: entry.note,
     })),
     forced: [...state.forced],
     userEstimateMinutes: state.userEstimateMinutes,

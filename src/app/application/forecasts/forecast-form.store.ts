@@ -31,6 +31,8 @@ export class ForecastFormStore {
   readonly labels = signal<readonly string[]>([]);
   /** "My estimate" as typed, in hours; may use a comma. */
   readonly estimateHours = signal('');
+  /** "I am confident in the task": off until the user says otherwise. */
+  readonly confidentInTask = signal(false);
 
   private readonly submittingState = signal(false);
   private readonly fieldErrorsState = signal<FieldErrors>({});
@@ -80,6 +82,7 @@ export class ForecastFormStore {
         components: this.components(),
         labels: this.labels(),
         userEstimateMinutes: estimate.kind === 'ok' ? estimate.minutes : null,
+        confidentInTask: this.confidentInTask(),
       },
       errors,
     };

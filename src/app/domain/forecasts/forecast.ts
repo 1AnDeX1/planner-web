@@ -114,6 +114,24 @@ export interface ForecastAbstain {
   readonly nearest: readonly NearestIssue[];
 }
 
+/** An issue the user set aside. The note is not shown or edited here, only kept. */
+export interface ExcludedEntry {
+  readonly issueId: string;
+  /** `null` when the exclusion was stored without a reason (the contract allows it). */
+  readonly reason: ExclusionReason | null;
+  readonly note: string | null;
+}
+
+/**
+ * What the user did to the analogs, as the server stores it with the forecast. It is the whole of
+ * it: `analogs` shows only a part (none for a refusal). "My estimate" is in the input.
+ */
+export interface UserActions {
+  readonly excluded: readonly ExcludedEntry[];
+  /** Issues added by hand. */
+  readonly forced: readonly string[];
+}
+
 /** The previous revision of a recalculated forecast ("was -> now"). */
 export interface ForecastPrevious {
   readonly revision: number;
@@ -130,6 +148,11 @@ interface ForecastBase {
   readonly updatedAt: Date;
   readonly asOf: Date;
   readonly input: ForecastInput;
+  /**
+   * Which descriptions of the completed issues the new one was compared with: the final ones
+   * (`true`) or the ones at creation. Chosen when the forecast was made; a recalculation keeps it.
+   */
+  readonly confidentInTask: boolean;
   readonly model: ForecastModel;
   /** Share of the history the range is meant to cover (0.70 for P15-P85). */
   readonly nominalCoverage: number;
@@ -141,6 +164,7 @@ interface ForecastBase {
   readonly textMode: ForecastTextMode | null;
   readonly analogSources: TargetSourceCounts;
   readonly analogs: readonly Analog[];
+  readonly userActions: UserActions;
   readonly previous: ForecastPrevious | null;
   /** The issue of the tracker the forecast is linked to, with the actual time once it is known. */
   readonly link: ForecastLink | null;

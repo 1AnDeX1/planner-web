@@ -1,0 +1,16 @@
+# Override of ../planner-api/docker-compose.yml for the throw-away stack of the e2e tests
+# (project "planner-e2e", started and removed by scripts/e2e.mjs). It uses the images that are
+# already built, its own volumes (so the database is empty at every run) and its own port: the
+# author's stack "planner" on :5080 and its data are not touched.
+services:
+  postgres:
+    # No published port: only the API of this stack talks to its database.
+    ports: !override []
+    restart: 'no'
+  api:
+    image: planner-api
+    pull_policy: never
+    build: !reset null
+    ports: !override
+      - '127.0.0.1:${E2E_API_PORT:-5081}:8080'
+    restart: 'no'

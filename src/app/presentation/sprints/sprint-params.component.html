@@ -1,0 +1,128 @@
+<mat-form-field class="name">
+  <mat-label>{{ 'sprints.params.name' | transloco }}</mat-label>
+  <input
+    matInput
+    type="text"
+    autocomplete="off"
+    [maxlength]="nameMax"
+    [ngModel]="name()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="nameMatcher"
+    (ngModelChange)="nameChange.emit($event)"
+  />
+  @if (nameError(); as message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>
+
+<div class="row">
+  <mat-form-field class="capacity" subscriptSizing="dynamic">
+    <mat-label>{{ 'sprints.params.capacity.' + unit() | transloco }}</mat-label>
+    <input
+      matInput
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [ngModel]="capacityText()"
+      [ngModelOptions]="standalone"
+      [errorStateMatcher]="capacityMatcher"
+      (ngModelChange)="typedCapacity($event)"
+    />
+    <mat-hint>{{ 'sprints.params.capacityHint' | transloco }}</mat-hint>
+    @if (capacityError(); as message) {
+      <mat-error>{{ message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-button-toggle-group
+    class="units"
+    [value]="unit()"
+    [aria-label]="'units.toggle.label' | transloco"
+    (change)="unitChange.emit($event.value)"
+  >
+    <mat-button-toggle value="hours">{{ 'units.toggle.hours' | transloco }}</mat-button-toggle>
+    <mat-button-toggle value="days">{{ 'units.toggle.days' | transloco }}</mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
+@if (unit() === 'days' && workdayApproximate()) {
+  <p class="muted" role="note">
+    {{ 'units.approximate' | transloco: { workday: workdayText() } }}
+  </p>
+}
+
+<details class="calculator">
+  <summary>{{ 'sprints.params.calculator.title' | transloco }}</summary>
+  <p class="muted">
+    {{ 'sprints.params.calculator.intro' | transloco: { workday: workdayText() } }}
+  </p>
+  <div class="row">
+    <mat-form-field class="factor" subscriptSizing="dynamic">
+      <mat-label>{{ 'sprints.params.calculator.people' | transloco }}</mat-label>
+      <input
+        matInput
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="factors().people"
+        [ngModelOptions]="standalone"
+        (ngModelChange)="setFactor('people', $event)"
+      />
+    </mat-form-field>
+    <span aria-hidden="true">×</span>
+    <mat-form-field class="factor" subscriptSizing="dynamic">
+      <mat-label>{{ 'sprints.params.calculator.days' | transloco }}</mat-label>
+      <input
+        matInput
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="factors().days"
+        [ngModelOptions]="standalone"
+        (ngModelChange)="setFactor('days', $event)"
+      />
+    </mat-form-field>
+    <span aria-hidden="true">×</span>
+    <mat-form-field class="factor" subscriptSizing="dynamic">
+      <mat-label>{{ 'sprints.params.calculator.share' | transloco }}</mat-label>
+      <input
+        matInput
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="factors().sharePercent"
+        [ngModelOptions]="standalone"
+        (ngModelChange)="setFactor('sharePercent', $event)"
+      />
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="fromFactors() === null"
+      (click)="useFactors()"
+    >
+      {{ 'sprints.params.calculator.use' | transloco }}
+    </button>
+  </div>
+  <p class="muted" aria-live="polite">
+    @if (fromFactorsText(); as text) {
+      {{ 'sprints.params.calculator.result' | transloco: { capacity: text } }}
+    }
+  </p>
+</details>
+
+<div class="confidence">
+  <span class="label">{{ 'sprints.params.confidence' | transloco }}</span>
+  <mat-button-toggle-group
+    [value]="confidence()"
+    [aria-label]="'sprints.params.confidence' | transloco"
+    (change)="confidenceChange.emit($event.value)"
+  >
+    @for (value of confidences; track value) {
+      <mat-button-toggle [value]="value">{{ percent(value) }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <p class="muted">
+    {{ 'sprints.params.confidenceHint' | transloco: { percent: percent(confidence()) } }}
+  </p>
+</div>

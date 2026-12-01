@@ -29,6 +29,14 @@ export interface EstimateAccuracy {
   readonly withinFactorShare: number | null;
 }
 
+/** One of the user's forecasts with a known actual time, for the calibration chart. */
+export interface AccuracyPoint {
+  readonly p15Minutes: number;
+  readonly p50Minutes: number;
+  readonly p85Minutes: number;
+  readonly actualMinutes: number;
+}
+
 export interface AccuracyProfile {
   readonly projectId: string;
   /** Fewest samples below which the API shows no numbers; it is the API's, not ours. */
@@ -37,6 +45,8 @@ export interface AccuracyProfile {
   readonly factor: number;
   readonly forecasts: ForecastAccuracy;
   readonly estimates: EstimateAccuracy;
+  /** The oldest first; empty while the forecasts part has too few samples. */
+  readonly points: readonly AccuracyPoint[];
 }
 
 /** The estimates part has nothing to show; the section then has no figure of it at all. */

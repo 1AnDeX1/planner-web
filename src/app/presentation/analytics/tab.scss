@@ -1,0 +1,25 @@
+// The frame of an analytics tab: its heading, the sentence under it and its sections.
+:host {
+  display: block;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.heading {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.intro {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.section-title {
+  margin: 16px 0 8px;
+  font: var(--mat-sys-title-large);
+}

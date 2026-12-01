@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AccuracyPort } from './application/feedback/accuracy.port';
+import { ForecastExportPort } from './application/feedback/forecast-export.port';
 import { IssueCreationStore } from './application/feedback/issue-creation.store';
 import { SeenResultsStoragePort } from './application/feedback/seen-results-storage.port';
 import { TrackerIssuePort } from './application/feedback/tracker-issue.port';
@@ -10,6 +11,7 @@ import { ForecastsPort } from './application/forecasts/forecasts.port';
 import { IssuesPort } from './application/forecasts/issues.port';
 import { ProjectWorkdayPort } from './application/projects/project-workday.port';
 import { AccuracyAdapter } from './infrastructure/api/adapters/accuracy.adapter';
+import { ForecastExportAdapter } from './infrastructure/api/adapters/forecast-export.adapter';
 import { ForecastInputOptionsAdapter } from './infrastructure/api/adapters/forecast-input-options.adapter';
 import { TrackerIssueAdapter } from './infrastructure/api/adapters/tracker-issue.adapter';
 import { SeenResultsStorageAdapter } from './infrastructure/storage/seen-results-storage.adapter';
@@ -37,6 +39,7 @@ export const forecastRoutes: Routes = [
       // "My forecasts" shows the API's accuracy figures above the list and marks new results.
       { provide: AccuracyPort, useClass: AccuracyAdapter },
       { provide: SeenResultsStoragePort, useClass: SeenResultsStorageAdapter },
+      { provide: ForecastExportPort, useClass: ForecastExportAdapter },
       ForecastStore,
       ForecastInputOptionsStore,
       IssueCreationStore,

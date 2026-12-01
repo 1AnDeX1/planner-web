@@ -7,4 +7,9 @@ export interface ForecastRequest {
   readonly components: readonly string[];
   readonly labels: readonly string[];
   readonly userEstimateMinutes: number | null;
+  /**
+   * "I am confident in the task": similar issues are searched by their final descriptions instead
+   * of the ones they had when they were created.
+   */
+  readonly confidentInTask: boolean;
 }

@@ -5,6 +5,7 @@ import {
   ActualUnavailableReason,
   Analog,
   Confidence,
+  ExcludedEntry,
   ExclusionReason,
   Forecast,
   ForecastAbstain,
@@ -22,6 +23,7 @@ import {
   TargetSourceCounts,
   TextFallbackReason,
   TextMode,
+  UserActions,
 } from '../../../domain/forecasts/forecast';
 import { ForecastLink } from '../../../domain/feedback/forecast-link';
 import { safeTrackerUrl } from '../../../domain/forecasts/analog';
@@ -36,6 +38,8 @@ import {
   ForecastRiskDto,
   ForecastTextModeDto,
   NearestIssueDto,
+  UserActionsDto,
+  UserExclusionDto,
   WhySimilarDto,
 } from '../generated/api';
 import { toDateOrNull } from './mapper-utils';
@@ -98,6 +102,7 @@ export function mapForecast(dto: ForecastDto): Forecast {
     updatedAt: dto.updatedAt,
     asOf: dto.asOf,
     input: mapInput(dto.input),
+    confidentInTask: dto.confidentInTask === true,
     model: { engine: dto.model.engine, version: dto.model.version },
     nominalCoverage: dto.nominalCoverage,
     analogCount: dto.analogCount,
@@ -108,6 +113,7 @@ export function mapForecast(dto: ForecastDto): Forecast {
     actualStatus: required(oneOf(dto.actualStatus, ACTUAL_STATUSES)),
     actualUnavailableReason: oneOf(dto.actualUnavailableReason, ACTUAL_REASONS),
     analogs: dto.analogs.map(mapAnalog),
+    userActions: mapUserActions(dto.userActions),
     previous: dto.previous === undefined ? null : mapPrevious(dto.previous),
     link: mapForecastLink(dto),
   };
@@ -262,6 +268,28 @@ function mapAnalog(dto: AnalogDto): Analog {
     addedManually: dto.addedManually,
     whySimilar:
       dto.whySimilar === undefined || dto.whySimilar === null ? null : mapBreakdown(dto.whySimilar),
+  };
+}
+
+/** An answer without the member (an older server) means that nothing is stored. */
+function mapUserActions(dto: UserActionsDto | undefined): UserActions {
+  return {
+    excluded: (dto?.excluded ?? []).map(mapExclusion),
+    forced: [...(dto?.forced ?? [])],
+  };
+}
+
+/**
+ * The reason goes back to the server with the next recalculation, so one this client does not know
+ * cannot be replaced by `null`: that would change what is stored.
+ */
+function mapExclusion(dto: UserExclusionDto): ExcludedEntry {
+  const reason: unknown = dto.reason;
+  return {
+    issueId: dto.issueId,
+    reason:
+      reason === null || reason === undefined ? null : required(oneOf(reason, EXCLUSION_REASONS)),
+    note: dto.note ?? null,
   };
 }
 

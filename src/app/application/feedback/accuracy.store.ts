@@ -68,6 +68,16 @@ export class AccuracyStore {
     }
   }
 
+  /**
+   * Forgets every kept profile and asks again: the tracker account was confirmed or taken back, so
+   * the numbers on the screen may be of an account that is no longer the user's. The account counts
+   * for every project of its connection, hence all of them are forgotten.
+   */
+  reload(projectId: string): Promise<void> {
+    this.cache.clear();
+    return this.get(projectId);
+  }
+
   reset(): void {
     this.requestCounter++;
     this.cache.clear();

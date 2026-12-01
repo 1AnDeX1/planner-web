@@ -17,7 +17,10 @@ import { firstValueFrom } from 'rxjs';
 import { RecalcStore } from '../../../application/forecasts/recalc.store';
 import { DurationUnit } from '../../../domain/common/duration';
 import { activeAnalogs, excludedAnalogs } from '../../../domain/forecasts/analog';
+import { pluralUk } from '../../../domain/common/plural-uk';
 import { Analog, Forecast } from '../../../domain/forecasts/forecast';
+import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
+import { RestoreAllButtonComponent } from '../recalc/restore-all-button.component';
 import {
   AddAnalogDialogComponent,
   AddAnalogDialogData,
@@ -45,6 +48,8 @@ import {
     MatButton,
     MatExpansionModule,
     MatIcon,
+    RestoreAllButtonComponent,
+    TermTooltipComponent,
     TranslocoPipe,
   ],
   templateUrl: './analogs-section.component.html',
@@ -66,6 +71,16 @@ export class AnalogsSectionComponent {
   protected readonly active = computed(() => activeAnalogs(this.all()));
   protected readonly excluded = computed(() => excludedAnalogs(this.all()));
   protected readonly highlighted = this.recalc.highlighted;
+  /** The line about excluded issues that have no card here, or `null` when there are none. */
+  protected readonly excludedElsewhere = computed(() => {
+    const count = this.recalc.excludedElsewhere();
+    return count === 0
+      ? null
+      : this.transloco.translate(
+          `analogs.excludedElsewhere.${pluralUk(count, ['one', 'few', 'many'])}`,
+          { count },
+        );
+  });
   protected readonly range = computed(() => this.forecast().range);
   /**
    * An issue is added by hand to a forecast that exists. A refusal is not helped by it: forced

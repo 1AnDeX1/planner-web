@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AppError, asAppError } from '../../domain/common/app-error';
-import { applyRecalcState } from '../../domain/forecasts/analog';
-import { Analog, ExclusionReason, Forecast } from '../../domain/forecasts/forecast';
+import { applyRecalcState, excludedOutsideList } from '../../domain/forecasts/analog';
+import { ExclusionReason, Forecast } from '../../domain/forecasts/forecast';
 import {
   ForecastDiff,
   ForecastSnapshot,
@@ -16,6 +16,7 @@ import {
   excludeAnalog,
   fromForecast,
   recalcStateEquals,
+  restoreAllAnalogs,
   restoreAnalog,
   setEstimate,
 } from '../../domain/forecasts/recalc-state';
@@ -32,13 +33,14 @@ export const CONCURRENT_UPDATE_CODE = 'forecast.concurrent_update';
 /**
  * What the user did to the analogs of the open forecast, and the recalculations that follow.
  *
+ * - The server stores the actions and every forecast carries them (`userActions`): that is where
+ *   the state comes from, after a refusal too.
  * - The wanted state (`state`) changes at once, so a click is visible without waiting; the server's
  *   answer replaces the forecast in `ForecastStore` (the one copy every part of the page reads).
  * - At most one request is in flight. Actions that arrive meanwhile are merged: when the request
  *   ends, one more is sent with the newest state.
- * - A failed request puts the state back to the last one the server answered for; a 409 reloads
- *   the forecast and does not retry; a refusal keeps the state (the server does not store it) and
- *   `undo` sends the previous one.
+ * - A failed request puts the state back to the last one the server answered with; a 409 reloads
+ *   the forecast and does not retry. `undo` sends the previous state of this page's history.
  *
  * Provided per page (not root): it belongs to the forecast that is open.
  */
@@ -56,9 +58,9 @@ export class RecalcStore {
   private readonly changeVisible = signal(false);
   private readonly highlightedSignal = signal<ReadonlySet<string>>(new Set());
   private readonly updatesSignal = signal(0);
-  private readonly lastAnalogs = signal<readonly Analog[]>([]);
+  private readonly refusedByActionSignal = signal(false);
 
-  /** The state the server last answered for, and the history that led to it. */
+  /** The state the server last answered with, and the history that led to it. */
   private committed: RecalcState = EMPTY_RECALC_STATE;
   private committedHistory: readonly RecalcState[] = [];
   /** The state of a request that failed, for "try again". */
@@ -83,6 +85,8 @@ export class RecalcStore {
   readonly highlighted = this.highlightedSignal.asReadonly();
   /** Counts successful recalculations; the page announces each one. */
   readonly updates = this.updatesSignal.asReadonly();
+  /** An action on this page turned a forecast with a range into the refusal now shown. */
+  readonly refusedByAction = this.refusedByActionSignal.asReadonly();
 
   readonly canUndo = computed(() => this.historySignal().length > 0);
   /** A network or server failure can be tried again; a rejected state (400) cannot. */
@@ -101,13 +105,18 @@ export class RecalcStore {
     return diffForecasts(was, snapshotOf(current));
   });
 
-  /** The analogs as the user wants them: the forecast's list with the local state on top. */
-  readonly analogs = computed(() => {
-    const current = this.forecasts.current();
-    const base =
-      current !== null && current.analogs.length > 0 ? current.analogs : this.lastAnalogs();
-    return applyRecalcState(base, this.stateSignal());
-  });
+  /**
+   * The analogs as the user wants them: the forecast's list with the wanted state on top (which
+   * differs from the server's only while a request is on its way). A refusal has no list.
+   */
+  readonly analogs = computed(() =>
+    applyRecalcState(this.forecasts.current()?.analogs ?? [], this.stateSignal()),
+  );
+
+  /** How many excluded issues have no analog in that list. */
+  readonly excludedElsewhere = computed(
+    () => excludedOutsideList(this.analogs(), this.stateSignal()).length,
+  );
 
   constructor() {
     effect(() => {
@@ -127,6 +136,11 @@ export class RecalcStore {
 
   addForced(issueId: string): void {
     this.act(addForced(this.stateSignal(), issueId), issueId);
+  }
+
+  /** One action, whatever the number of exclusions; it does not need any history. */
+  restoreAll(): void {
+    this.act(restoreAllAnalogs(this.stateSignal()));
   }
 
   /**
@@ -256,12 +270,19 @@ export class RecalcStore {
     historyLength: number,
     result: Forecast,
   ): void {
-    this.committed = sent;
+    const answered = fromForecast(result);
+    // Nothing newer was asked for meanwhile: what the server stored is now the wanted state. Newer
+    // actions stay as they are and are sent next.
+    if (this.estimateTimer === null && recalcStateEquals(this.stateSignal(), sent)) {
+      this.stateSignal.set(answered);
+    }
+    this.committed = answered;
     this.committedHistory = this.historySignal().slice(0, historyLength);
     this.lastApplied = result;
     this.forecasts.replace(result);
-    if (result.analogs.length > 0) {
-      this.lastAnalogs.set(result.analogs);
+    // A refusal that was one already stays as it was: this action did not cause it.
+    if (result.status === 'ok' || base.status === 'ok') {
+      this.refusedByActionSignal.set(result.status !== 'ok');
     }
     if (result.status === 'ok') {
       this.previousSignal.set(wasOf(base, result));
@@ -303,9 +324,15 @@ export class RecalcStore {
       return;
     } else if (forecast.id !== this.boundId) {
       this.bind(forecast);
-    } else if (!this.inFlight && this.estimateTimer === null && this.historySignal().length === 0) {
-      // The same forecast fetched again while nothing is going on: take over what it says.
-      this.bind(forecast);
+    } else if (!this.inFlight && this.estimateTimer === null) {
+      // The same forecast again while nothing is going on: take over what it says. Other stored
+      // actions mean it was changed elsewhere, so the history of this page no longer applies.
+      if (
+        this.historySignal().length === 0 ||
+        !recalcStateEquals(fromForecast(forecast), this.committed)
+      ) {
+        this.bind(forecast);
+      }
     }
   }
 
@@ -317,7 +344,6 @@ export class RecalcStore {
     this.lastApplied = forecast;
     this.stateSignal.set(state);
     this.committed = state;
-    this.lastAnalogs.set(forecast.analogs);
   }
 
   private reset(): void {
@@ -339,7 +365,7 @@ export class RecalcStore {
     this.previousSignal.set(null);
     this.changeVisible.set(false);
     this.highlightedSignal.set(new Set());
-    this.lastAnalogs.set([]);
+    this.refusedByActionSignal.set(false);
   }
 
   private showChange(): void {

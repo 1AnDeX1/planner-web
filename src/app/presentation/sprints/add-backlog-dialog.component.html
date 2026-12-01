@@ -1,0 +1,144 @@
+<h2 mat-dialog-title>{{ 'sprints.backlog.title' | transloco }}</h2>
+<mat-dialog-content>
+  @if (outcomes(); as results) {
+    <p role="status">
+      {{ 'sprints.backlog.summary' | transloco: { added: added(), total: results.length } }}
+    </p>
+    <ul class="list outcomes" [attr.aria-label]="'sprints.backlog.resultsLabel' | transloco">
+      @for (row of results; track row.key) {
+        <li class="outcome" [class]="'outcome ' + row.outcome">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</mat-icon>
+          <span>
+            <span class="line">
+              <span class="key">{{ row.key }}</span>
+              <span class="title">{{ row.title }}</span>
+            </span>
+            <span class="meta">{{ row.text }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    @if (data.supportsSprints) {
+      <mat-button-toggle-group
+        class="scope"
+        [value]="store.scope()"
+        [disabled]="store.submitting()"
+        [aria-label]="'sprints.backlog.scope.label' | transloco"
+        (change)="store.setScope($event.value)"
+      >
+        <mat-button-toggle value="backlog">{{
+          'sprints.backlog.scope.backlog' | transloco
+        }}</mat-button-toggle>
+        <mat-button-toggle value="activeSprint">{{
+          'sprints.backlog.scope.activeSprint' | transloco
+        }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-label>{{ 'sprints.backlog.search' | transloco }}</mat-label>
+      <input
+        #searchInput
+        matInput
+        type="search"
+        autocomplete="off"
+        cdkFocusInitial
+        [attr.maxlength]="textMax"
+        [disabled]="store.submitting()"
+        [value]="store.text()"
+        (input)="store.setText(searchInput.value)"
+      />
+    </mat-form-field>
+
+    @if (store.status() === 'loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+    }
+    @if (store.status() === 'error' || store.error()) {
+      <app-error-state [error]="store.error()" (retry)="store.reload()" />
+    }
+
+    <p class="muted" role="status">
+      {{ 'sprints.backlog.chosen' | transloco: { count: count(), limit: limit } }}
+    </p>
+    @if (store.status() === 'ready' && rows().length === 0) {
+      <p class="muted">{{ 'sprints.backlog.none' | transloco }}</p>
+    }
+
+    <ul class="list" [attr.aria-label]="'sprints.backlog.listLabel' | transloco">
+      @for (row of rows(); track row.issue.key) {
+        <li [class.disabled]="row.inPlan">
+          <mat-checkbox
+            [checked]="row.checked"
+            [disabled]="row.inPlan || store.submitting() || (!row.checked && count() >= limit)"
+            (change)="store.toggle(row.issue)"
+          >
+            <span class="line">
+              <span class="key">{{ row.issue.key }}</span>
+              <span class="title">{{ row.issue.title }}</span>
+            </span>
+            <span class="meta">
+              {{ row.issue.issueType }} ·
+              @if (row.estimate) {
+                {{ 'sprints.backlog.estimate' | transloco: { value: row.estimate } }}
+              } @else {
+                {{ 'sprints.backlog.noEstimate' | transloco }}
+              }
+              @if (row.inPlan) {
+                · <strong>{{ 'sprints.backlog.inPlan' | transloco }}</strong>
+              }
+            </span>
+          </mat-checkbox>
+        </li>
+      }
+    </ul>
+
+    @if (store.canLoadMore()) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="more"
+        [disabled]="store.loadingMore() || store.submitting()"
+        (click)="store.loadMore()"
+      >
+        {{ 'sprints.backlog.more' | transloco }}
+      </button>
+    }
+
+    <app-confident-toggle class="confident" [(checked)]="confidentInTask" />
+    <p class="muted">{{ 'sprints.backlog.confidentForAll' | transloco }}</p>
+
+    @if (store.submitting()) {
+      <p class="muted" role="status">{{ 'sprints.backlog.submitting' | transloco }}</p>
+      <mat-progress-bar
+        mode="indeterminate"
+        [attr.aria-label]="'sprints.backlog.submitting' | transloco"
+      />
+    }
+    @if (submitProblem(); as problem) {
+      <p class="problem" role="alert">{{ problem }}</p>
+    }
+    @if (retrySeconds(); as seconds) {
+      <app-retry-countdown [seconds]="seconds" (finished)="waitOver.set(true)" />
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (outcomes()) {
+    <button mat-flat-button type="button" (click)="close()">
+      {{ 'sprints.backlog.done' | transloco }}
+    </button>
+  } @else {
+    <button mat-button type="button" [disabled]="store.submitting()" (click)="close()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="count() === 0 || store.submitting() || (retrySeconds() !== null && !waitOver())"
+      (click)="submit()"
+    >
+      {{ 'sprints.backlog.submit' | transloco: { count: count() } }}
+    </button>
+  }
+</mat-dialog-actions>

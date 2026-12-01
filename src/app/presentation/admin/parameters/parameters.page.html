@@ -60,9 +60,7 @@
 
 @switch (store.status()) {
   @case ('loading') {
-    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-      <mat-progress-spinner mode="indeterminate" diameter="40" />
-    </div>
+    <app-skeleton />
   }
   @case ('error') {
     <app-error-state [error]="store.error()" (retry)="load()" />
@@ -121,8 +119,8 @@
           <ng-container *ngTemplateOutlet="paramRow; context: { $implicit: row }" />
           @if (row.key === 'alphaArea') {
             @if (weightSumText(); as sum) {
-              <li class="sum" role="status">
-                {{ 'parameters.weightSum' | transloco: { sum: sum } }}
+              <li class="sum">
+                <span role="status">{{ 'parameters.weightSum' | transloco: { sum: sum } }}</span>
               </li>
             }
           }

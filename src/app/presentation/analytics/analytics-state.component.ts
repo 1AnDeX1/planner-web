@@ -4,15 +4,17 @@ import { AnalyticsState } from '../../application/analytics/analytics-state';
 import { AppError } from '../../domain/common/app-error';
 import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
+import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 
 /**
- * What an analytics tab shows for each state of its store. Only `ready` shows the projected report;
- * the others are a skeleton, a "try again" error, "not available for your role" (a 403 is a state
- * of the page, not a redirect) and "nothing to show yet".
+ * What an analytics tab or section shows for each state of its store. Only `ready` shows the
+ * projected report; the others are a skeleton, a "try again" error, "not available for your role"
+ * (a 403 is a state of the page, not a redirect), "nothing to show yet", "withheld because too few
+ * authors or tasks" (always the same words) and "too few samples".
  */
 @Component({
   selector: 'app-analytics-state',
-  imports: [EmptyStateComponent, ErrorStateComponent, TranslocoPipe],
+  imports: [EmptyStateComponent, ErrorStateComponent, SkeletonComponent, TranslocoPipe],
   template: `
     @switch (state()) {
       @case ('ready') {
@@ -27,17 +29,16 @@ import { ErrorStateComponent } from '../shared/error-state/error-state.component
       @case ('empty') {
         <app-empty-state icon="insights" [message]="emptyText()" />
       }
+      @case ('hidden') {
+        <app-empty-state icon="visibility_off" [message]="'analytics.hidden.label' | transloco">
+          <p class="why">{{ 'analytics.hidden.why' | transloco }}</p>
+        </app-empty-state>
+      }
+      @case ('insufficient') {
+        <app-empty-state icon="hourglass_empty" [message]="insufficientText()" />
+      }
       @default {
-        <div
-          class="skeleton"
-          role="status"
-          aria-live="polite"
-          [attr.aria-label]="'analytics.states.loading' | transloco"
-        >
-          <span class="bar wide"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </div>
+        <app-skeleton />
       }
     }
   `,
@@ -46,23 +47,9 @@ import { ErrorStateComponent } from '../shared/error-state/error-state.component
       display: block;
     }
 
-    .skeleton {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 16px 0;
-    }
-
-    .bar {
-      height: 20px;
-      width: 60%;
-      border-radius: var(--mat-sys-corner-small);
-      background: var(--mat-sys-surface-container-high);
-    }
-
-    .bar.wide {
-      width: 90%;
-      height: 120px;
+    .why {
+      margin: 0;
+      max-width: 480px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,5 +61,7 @@ export class AnalyticsStateComponent {
   readonly emptyText = input.required<string>();
   /** Already translated. */
   readonly forbiddenText = input.required<string>();
+  /** Already translated; only for a report that can say it has too few samples. */
+  readonly insufficientText = input('');
   readonly retry = output<void>();
 }

@@ -24,6 +24,14 @@ export interface SyncRun {
   readonly requestedBy: SyncRequester;
 }
 
+/**
+ * The import "synchronise now" asks for: only the changes once an import has succeeded, the full
+ * one before that (the server refuses an incremental import without a full one).
+ */
+export function kindForSyncNow(lastSuccessAt: Date | null): SyncKind {
+  return lastSuccessAt === null ? 'full' : 'incremental';
+}
+
 /** Queued or running: a project has at most one such run. */
 export function isActive(run: SyncRun): boolean {
   return run.status === 'queued' || run.status === 'running';

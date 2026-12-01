@@ -29,6 +29,10 @@
   color: var(--mat-sys-on-error-container);
 }
 
+.table-wrap {
+  overflow-x: auto;
+}
+
 .members {
   width: 100%;
   border-collapse: collapse;

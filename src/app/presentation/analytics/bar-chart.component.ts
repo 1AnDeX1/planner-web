@@ -11,8 +11,10 @@ export const ECHARTS_LOADER = new InjectionToken<EchartsLoader>('ECHARTS_LOADER'
 });
 
 /**
- * The one place the analytics pages touch ECharts. It only draws the option it is given (built by
- * the pure functions in `chart-options.ts`) and carries the text alternative as `aria-label`.
+ * The one place the analytics pages touch ECharts: bars, and the lines and points of the
+ * calibration. It only draws the option it is given (built by the pure functions in
+ * `chart-options.ts`), follows the width of the page and carries the text alternative as
+ * `aria-label`.
  *
  * ECharts is loaded on demand by this component and not by `ngx-echarts` (see `startLazyEcharts`): a
  * placeholder of the final height is shown first, the chart element is created only once the module
@@ -29,6 +31,7 @@ export const ECHARTS_LOADER = new InjectionToken<EchartsLoader>('ECHARTS_LOADER'
         role="img"
         echarts
         [options]="options()"
+        [autoResize]="true"
         [attr.aria-label]="ariaLabel()"
         [style.height.px]="height()"
       ></div>

@@ -1,0 +1,105 @@
+<mat-form-field>
+  <mat-label>{{ 'forecast.form.fields.title' | transloco }}</mat-label>
+  <input
+    matInput
+    type="text"
+    autocomplete="off"
+    [ngModel]="form.title()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="matcher('title')"
+    (ngModelChange)="form.title.set($event); form.clearFieldError('title')"
+  />
+  @for (message of fieldMessages('title'); track message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>
+
+<mat-form-field>
+  <mat-label>{{ 'forecast.form.fields.description' | transloco }}</mat-label>
+  <textarea
+    matInput
+    rows="5"
+    [ngModel]="form.description()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="matcher('description')"
+    (ngModelChange)="form.description.set($event); form.clearFieldError('description')"
+  ></textarea>
+  @for (message of fieldMessages('description'); track message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>
+
+<mat-form-field>
+  <mat-label>{{ 'forecast.form.fields.issueType' | transloco }}</mat-label>
+  <mat-select
+    required
+    [ngModel]="form.issueType()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="matcher('issueType')"
+    (ngModelChange)="form.issueType.set($event); form.clearFieldError('issueType')"
+  >
+    @for (type of issueTypes(); track type.name) {
+      <mat-option [value]="type.name">
+        {{ 'forecast.form.typeOption' | transloco: { name: type.name, count: type.eligibleCount } }}
+        @if (!type.forecastable) {
+          <span class="thin">{{ 'forecast.form.typeThinShort' | transloco }}</span>
+        }
+      </mat-option>
+    }
+  </mat-select>
+  <mat-hint>{{ 'forecast.form.issueTypeHint' | transloco }}</mat-hint>
+  @for (message of fieldMessages('issueType'); track message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>
+
+@if (typeThin()) {
+  <p class="banner" role="note">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+    {{ 'forecast.form.typeThin' | transloco }}
+  </p>
+}
+<app-tag-input
+  [label]="'forecast.form.fields.components' | transloco"
+  [suggestions]="componentSuggestions()"
+  [errors]="fieldMessages('components')"
+  [values]="form.components()"
+  (valuesChange)="form.components.set($event); form.clearFieldError('components')"
+/>
+
+<app-tag-input
+  [label]="'forecast.form.fields.labels' | transloco"
+  [suggestions]="labelSuggestions()"
+  [errors]="fieldMessages('labels')"
+  [values]="form.labels()"
+  (valuesChange)="form.labels.set($event); form.clearFieldError('labels')"
+/>
+
+<mat-form-field class="estimate">
+  <mat-label>{{ 'forecast.form.fields.estimate' | transloco }}</mat-label>
+  <input
+    matInput
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    [ngModel]="form.estimateHours()"
+    [ngModelOptions]="standalone"
+    [errorStateMatcher]="matcher('userEstimateMinutes')"
+    (ngModelChange)="form.estimateHours.set($event); form.clearFieldError('userEstimateMinutes')"
+  />
+  <mat-hint>{{ 'forecast.form.estimateHint' | transloco }}</mat-hint>
+  @for (message of fieldMessages('userEstimateMinutes'); track message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+</mat-form-field>
+
+@if (form.hints().length > 0) {
+  <ul class="hints" [attr.aria-label]="'forecast.form.hints.label' | transloco">
+    @for (hint of form.hints(); track hint) {
+      <li>
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">lightbulb</mat-icon>
+        <span>{{ hintText(hint) }}</span>
+      </li>
+    }
+  </ul>
+}

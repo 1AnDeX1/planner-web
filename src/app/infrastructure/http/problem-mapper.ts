@@ -67,6 +67,7 @@ export function mapHttpError(error: HttpErrorResponse): AppError {
     trackerMessages: parseTexts(problem?.['trackerMessages']),
     availableIssueTypes: parseTexts(problem?.['availableIssueTypes']),
     issueKey: typeof problem?.['issueKey'] === 'string' ? problem['issueKey'] : undefined,
+    excluded: Array.isArray(problem?.['excluded']) ? problem['excluded'] : undefined,
   });
 }
 

@@ -17,7 +17,13 @@ export type Term =
   | 'actualToP50'
   | 'actualToEstimate'
   | 'withinFactor'
-  | 'hiddenGroups';
+  | 'hiddenGroups'
+  | 'confidentInTask'
+  | 'excludedElsewhere'
+  | 'sprintIndependence'
+  | 'sprintSum'
+  | 'sprintShare'
+  | 'syncInitiator';
 
 /**
  * A term with a "what is this?" button next to it. The explanation opens on hover and on keyboard

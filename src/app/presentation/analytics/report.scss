@@ -119,6 +119,35 @@
   }
 }
 
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+
+  .tile {
+    min-width: 200px;
+  }
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-large);
+  }
+
+  dd {
+    margin: 0;
+    font: var(--mat-sys-headline-small);
+  }
+
+  .tile-note {
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.bias {
+  margin: 0;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

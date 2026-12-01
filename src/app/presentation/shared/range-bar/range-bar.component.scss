@@ -45,6 +45,11 @@
   stroke-width: 3;
 }
 
+.marker-capacity {
+  stroke: var(--mat-sys-error);
+  stroke-width: 3;
+}
+
 .label {
   fill: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
@@ -72,6 +77,11 @@
 .actual,
 .actual .name {
   fill: var(--mat-sys-secondary);
+}
+
+.capacity,
+.capacity .name {
+  fill: var(--mat-sys-error);
 }
 
 .actual .arrow {

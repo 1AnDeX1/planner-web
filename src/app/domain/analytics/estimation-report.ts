@@ -13,6 +13,8 @@ export interface ShownEstimationGroup extends GroupStat {
   readonly medianActualToEstimate: number | null;
   /** The share of issues whose actual time is within the factor of the estimate, 0..1. */
   readonly withinFactorShare: number | null;
+  /** The share of issues whose actual time exceeded the estimate, 0..1. */
+  readonly overrunShare: number | null;
   /** The team often takes longer than estimated in this group (the API's verdict). */
   readonly systematicUnderestimation: boolean;
 }

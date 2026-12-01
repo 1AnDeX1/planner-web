@@ -6,6 +6,14 @@ import { Outcome, outcomeLabelKey } from '../../../domain/feedback/outcome';
 import { computeScale, placeMarker, positionOf } from '../../../domain/forecasts/range-geometry';
 import { DurationText } from '../duration-text';
 
+/** The text of a marker near an end of the bar is anchored inwards so it does not leave the bar. */
+function anchorOf(position: number | null): 'start' | 'middle' | 'end' {
+  if (position === null) {
+    return 'middle';
+  }
+  return position > 85 ? 'end' : position < 15 ? 'start' : 'middle';
+}
+
 /**
  * The forecast range as an SVG bar: P15-P85 as the band, P50 as a marker, the user's own estimate
  * (when given) as a dashed line. Positions are percentages of the width, so the text keeps its
@@ -32,12 +40,23 @@ export class RangeBarComponent {
   readonly actualMinutes = input<number | null>(null);
   /** How the fact relates to the range (the API's verdict); only sets the arrow of the marker. */
   readonly actualOutcome = input<Outcome | null>(null);
+  /**
+   * The capacity the range is set against (a sprint plan), in minutes; `null` draws no line. The
+   * axis is widened to hold it.
+   */
+  readonly capacityMinutes = input<number | null>(null);
   readonly unit = input<DurationUnit>('hours');
   readonly workdayMinutes = input<number | undefined>(undefined);
 
   private readonly scale = computed(() => {
     const { p15Minutes, p50Minutes, p85Minutes } = this.range();
-    return computeScale(p15Minutes, p50Minutes, p85Minutes, this.estimateMinutes());
+    return computeScale(
+      p15Minutes,
+      p50Minutes,
+      p85Minutes,
+      this.estimateMinutes(),
+      this.capacityMinutes(),
+    );
   });
   private readonly actualPlacement = computed(() => {
     const minutes = this.actualMinutes();
@@ -53,14 +72,7 @@ export class RangeBarComponent {
   });
 
   protected readonly actual = computed(() => this.actualPlacement()?.position ?? null);
-  /** The text of a marker near an end of the bar is anchored inwards so it does not leave the bar. */
-  protected readonly actualAnchor = computed(() => {
-    const position = this.actual();
-    if (position === null) {
-      return 'middle';
-    }
-    return position > 85 ? 'end' : position < 15 ? 'start' : 'middle';
-  });
+  protected readonly actualAnchor = computed(() => anchorOf(this.actual()));
   /** A pointer for a fact outside the range, as text: colour and position are not the only carriers. */
   protected readonly actualArrow = computed(() => {
     switch (this.actualOutcome()) {
@@ -73,14 +85,28 @@ export class RangeBarComponent {
     }
   });
 
+  protected readonly capacity = computed(() => {
+    const minutes = this.capacityMinutes();
+    return minutes === null ? null : positionOf(minutes, this.scale());
+  });
+  protected readonly capacityAnchor = computed(() => anchorOf(this.capacity()));
+
   private readonly hasEstimate = computed(() => this.estimateMinutes() !== null);
   private readonly hasActual = computed(() => this.actualMinutes() !== null);
+  private readonly hasCapacity = computed(() => this.capacityMinutes() !== null);
   protected readonly height = computed(
-    () => 100 + (this.hasEstimate() ? 28 : 0) + (this.hasActual() ? 28 : 0),
+    () =>
+      100 +
+      (this.hasEstimate() ? 28 : 0) +
+      (this.hasActual() ? 28 : 0) +
+      (this.hasCapacity() ? 28 : 0),
   );
-  /** Rows of the labels below the bar: the estimate first, the fact under it. */
+  /** Rows of the labels below the bar: the estimate first, the fact and the capacity under it. */
   protected readonly estimateRow = 118;
   protected readonly actualRow = computed(() => (this.hasEstimate() ? 146 : 118));
+  protected readonly capacityRow = computed(
+    () => 118 + (this.hasEstimate() ? 28 : 0) + (this.hasActual() ? 28 : 0),
+  );
 
   protected readonly p15Text = computed(() => this.text(this.range().p15Minutes));
   protected readonly p50Text = computed(() => this.text(this.range().p50Minutes));
@@ -95,6 +121,11 @@ export class RangeBarComponent {
     return minutes === null ? null : this.text(minutes);
   });
 
+  protected readonly capacityText = computed(() => {
+    const minutes = this.capacityMinutes();
+    return minutes === null ? null : this.text(minutes);
+  });
+
   protected readonly ariaLabel = computed(() => {
     const params = { from: this.p15Text(), to: this.p85Text(), likely: this.p50Text() };
     const estimate = this.estimateText();
@@ -105,13 +136,20 @@ export class RangeBarComponent {
             ...params,
             estimate,
           });
+    const parts = [base];
     const actual = this.actualText();
-    const outcome = this.actualOutcome();
-    if (actual === null) {
-      return base;
+    if (actual !== null) {
+      const outcome = this.actualOutcome();
+      const verdict = outcome === null ? '' : this.transloco.translate(outcomeLabelKey(outcome));
+      parts.push(
+        this.transloco.translate('shared.rangeBar.actualPart', { actual, outcome: verdict }),
+      );
     }
-    const verdict = outcome === null ? '' : this.transloco.translate(outcomeLabelKey(outcome));
-    return `${base}. ${this.transloco.translate('shared.rangeBar.actualPart', { actual, outcome: verdict })}`;
+    const capacity = this.capacityText();
+    if (capacity !== null) {
+      parts.push(this.transloco.translate('shared.rangeBar.capacityPart', { capacity }));
+    }
+    return parts.join('. ');
   });
 
   private text(minutes: number): string {

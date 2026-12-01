@@ -94,6 +94,26 @@
         }
       </text>
     }
+
+    @if (capacity() !== null) {
+      @let capacityPosition = capacity() ?? 0;
+      <line
+        class="marker marker-capacity"
+        [attr.x1]="capacityPosition + '%'"
+        [attr.x2]="capacityPosition + '%'"
+        y1="20"
+        [attr.y2]="capacityRow() - 18"
+      />
+      <text
+        class="label capacity"
+        [attr.x]="capacityPosition + '%'"
+        [attr.y]="capacityRow()"
+        [attr.text-anchor]="capacityAnchor()"
+      >
+        <tspan class="name">{{ 'shared.rangeBar.capacity' | transloco }}</tspan>
+        <tspan class="value" dx="6">{{ capacityText() }}</tspan>
+      </text>
+    }
   </svg>
 
   <details class="table-toggle">
@@ -127,6 +147,12 @@
           <tr>
             <th scope="row">{{ 'shared.rangeBar.actual' | transloco }}</th>
             <td>{{ actualValue }}</td>
+          </tr>
+        }
+        @if (capacityText(); as capacityValue) {
+          <tr>
+            <th scope="row">{{ 'shared.rangeBar.capacity' | transloco }}</th>
+            <td>{{ capacityValue }}</td>
           </tr>
         }
       </tbody>

@@ -1,0 +1,102 @@
+<div class="answer" aria-live="polite" aria-atomic="true">
+  <p class="headline">
+    {{ 'sprints.result.fit' | transloco: { percent: fit() } }}
+    <app-term-tooltip term="sprintIndependence" />
+  </p>
+  <p class="recommendation">{{ recommendation() }}</p>
+</div>
+
+<h3>
+  <app-term-tooltip term="sprintSum">{{ 'sprints.result.sum' | transloco }}</app-term-tooltip>
+</h3>
+<app-range-bar
+  [range]="range()"
+  [capacityMinutes]="capacityMinutes()"
+  [unit]="unit()"
+  [workdayMinutes]="workdayMinutes()"
+/>
+
+@if (estimates(); as value) {
+  @if (value.enough) {
+    <p class="estimates">
+      {{ 'sprints.result.estimates.comparison' | transloco: { sum: value.sum, p50: value.p50 } }}
+      <span class="muted">{{
+        'sprints.result.estimates.coverage' | transloco: { with: value.with, total: value.total }
+      }}</span>
+    </p>
+  } @else {
+    <p class="muted">
+      {{ 'sprints.result.estimates.tooFew' | transloco: { with: value.with, total: value.total } }}
+    </p>
+  }
+}
+
+<h3>{{ 'sprints.result.curve.title' | transloco }}</h3>
+<app-sprint-chart [options]="curve()" [ariaLabel]="curveLabel()" />
+<details class="table-toggle">
+  <summary>{{ 'shared.rangeBar.showTable' | transloco }}</summary>
+  <div class="scroll" tabindex="0">
+    <table>
+      <caption class="visually-hidden">
+        {{
+          'sprints.result.curve.title' | transloco
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'sprints.result.curve.columns.capacity' | transloco }}</th>
+          <th scope="col">{{ 'sprints.result.curve.columns.probability' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of curveRows(); track row.minutes) {
+          <tr>
+            <td>{{ row.capacity }}</td>
+            <td>{{ row.probability }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>
+
+<h3>
+  <app-term-tooltip term="sprintShare">{{
+    'sprints.result.contribution.title' | transloco
+  }}</app-term-tooltip>
+</h3>
+@if (noSpread()) {
+  <p class="muted">{{ 'sprints.result.contribution.noSpread' | transloco }}</p>
+} @else {
+  <app-sprint-chart
+    [options]="contribution()"
+    [ariaLabel]="contributionLabel()"
+    [height]="contributionHeight()"
+  />
+  <details class="table-toggle">
+    <summary>{{ 'shared.rangeBar.showTable' | transloco }}</summary>
+    <div class="scroll" tabindex="0">
+      <table>
+        <caption class="visually-hidden">
+          {{
+            'sprints.result.contribution.title' | transloco
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sprints.tasks.columns.task' | transloco }}</th>
+            <th scope="col">{{ 'sprints.tasks.columns.share' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of contributionRows(); track row.label) {
+            <tr>
+              <th scope="row">{{ row.name }}</th>
+              <td>{{ row.share }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+}

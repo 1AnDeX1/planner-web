@@ -43,12 +43,6 @@ import { TrackerAccountSectionComponent } from './tracker-account-section.compon
       display: block;
     }
 
-    .page {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 24px 16px;
-    }
-
     .sections {
       display: flex;
       flex-direction: column;

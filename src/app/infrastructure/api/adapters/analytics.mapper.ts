@@ -90,6 +90,7 @@ function mapEstimationGroup(dto: EstimationGroupDto): EstimationGroup {
   const personCount = numberOrNull(dto.personCount);
   const medianActualToEstimate = numberOrNull(dto.medianActualToEstimate);
   const withinFactorShare = numberOrNull(dto.withinFactorShare);
+  const overrunShare = numberOrNull(dto.overrunShare);
   if (
     resolveHidden(dto.hidden, [issueCount, personCount, medianActualToEstimate, withinFactorShare])
   ) {
@@ -103,6 +104,7 @@ function mapEstimationGroup(dto: EstimationGroupDto): EstimationGroup {
     personCount,
     medianActualToEstimate,
     withinFactorShare,
+    overrunShare,
     systematicUnderestimation: dto.systematicUnderestimation === true,
   };
 }

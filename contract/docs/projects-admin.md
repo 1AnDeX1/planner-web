@@ -11,11 +11,14 @@ is not revealed to them). Error codes are in [error-codes.md](error-codes.md).
 | `addMember` | `POST /members` `{ email, role }` | `201` the member |
 | `changeMemberRole` | `PUT /members/{userId}` `{ role }` | `200` the member |
 | `removeMember` | `DELETE /members/{userId}` | `204` |
-| `updateComplexityMapping` | `PUT /complexity-mapping` `{ rules }` | `200` the mapping and its `version` |
 | `getForecastParameters` | `GET /forecast-parameters` | `200` `{ engine, parameters, defaults, bounds, textMode, defaultTextMode, availableTextModes, textIndex }`, flat keys; writes nothing |
 | `updateForecastParameters` | `PATCH /forecast-parameters` (partial) | `200` all the parameters, `textMode` included |
 | `listAuditEntries` | `GET /audit?page&pageSize&action&from&to` | a page of the journal |
 | `deleteProject` | `DELETE /` `{ confirmKey }` (path `/api/v1/projects/{projectId}`) | `204` |
+
+Also for team leads only, described in their own documents: the import and its schedule (`startSync`, `listSyncRuns`, `getSyncSchedule`,
+`updateSyncSchedule`; [sync.md](sync.md)), the data quality report (`getDataQuality`), the tracker accounts members have claimed
+([privacy.md](privacy.md)) and the analytics of the team ([analytics.md](analytics.md)). The full list with roles is [api.md](api.md).
 
 ## What developers see
 
@@ -35,23 +38,18 @@ worked on an issue (no assignee, no account, no person id).
 * Removing a member does not delete their forecasts: only their author could read them, and the author has lost access. If the user is
   added back, the forecasts are theirs again.
 
-## Complexity mapping
+## Complexity mapping (no longer editable)
 
-`PUT /complexity-mapping` replaces the rules that turn story points into a complexity level 1..10: `{ "rules": [ { "from": 0, "to": 1,
-"level": 2 }, … ] }`. Ranges include both ends, must not overlap, `level` is 1..10, at most 50 rules; **gaps are allowed** (story points in
-a gap have no complexity). An empty list is refused (`rules: required`): complexity cannot be switched off. All the problems are reported
-on the field `rules`.
-
-* The mapping becomes `source = manual`. The same rules again (in any order) change nothing: no version, no journal entry, no run.
-* A change raises `complexity_mapping_version` and `index_version`, is journaled (the number of rules and the source before and after;
-  **never the rules**) and, after the commit, queues a `recompute` run (`GET /sync-runs`): the stored issues get their complexity again
-  from their story points. The tracker is not called and the target time does not change (it does not depend on the complexity).
+Plan 14 removed `updateComplexityMapping`: the forecast does not read complexity. The mapping from story points to a level 1..10 is still built
+at the first import and stored with the issues (it shows in the data quality report and in an issue's details), but nobody can change it
+([open-questions.md](open-questions.md), row 25). Old `complexity_mapping.changed` entries of a journal stay visible.
 
 ## Forecast parameters (read)
 
 `GET /forecast-parameters` is what a settings screen needs before it offers a change. Team leads only, like the update (`403
 project.team_lead_required` for a developer, `404 project.not_found` for anybody else). It **only reads**: no row is changed, no version
-moves, nothing goes to the journal. Every map below is keyed by the same 27 **flat** keys, in the order of the parameters; the weights of
+moves, nothing goes to the journal. Every map below is keyed by the same **flat** keys, in the order of the parameters (the numeric
+parameters and `seed`; [forecasting.md](forecasting.md#parameters-docsdatabasemd-431)).
 
 | Field | What it is |
 |---|---|
@@ -90,9 +88,10 @@ history in the background). The body is a JSON object; an empty object or no bod
 ## Journal
 
 `GET /audit` shows the **administrative actions of the project**, newest first (`at DESC, id DESC`): `project.created`,
-`project.deleted`, `complexity_mapping.changed`, `parameters.changed`, `member.added`,
-`member.role_changed`, `member.removed`, `sync.requested`. Entries about forecasts and analogs (`prediction.*`, `analog.*`) and about linking
-tracker accounts (`tracker_link.*`) are **never returned**, not even to a team lead: they describe what individual people did. The white
+`project.deleted`, `complexity_mapping.changed` (old entries only), `parameters.changed`, `member.added`,
+`member.role_changed`, `member.removed`, `sync.requested`, `sync.schedule_changed`. Entries about forecasts and analogs (`prediction.*`,
+`analog.*`, `forecast.*`), sprint plans (`sprint_plan.*`), connections (`connection.*`) and linking tracker accounts (`tracker_link.*`) are
+**never returned**, not even to a team lead: they describe what individual people did. The white
 list is applied in the database query. `action` must be one of the visible ones (`400 action: invalid` otherwise, also for the private
 ones); `from` is inclusive and `to` exclusive (ISO-8601 UTC). `actor` is `{ userId, displayName }`, or `null` when the user no longer
 exists. `details` holds codes, ids and counts, never an address, a secret, a rule of the complexity mapping or the text of an issue. The log
@@ -105,13 +104,14 @@ otherwise). **It cannot be undone.**
 
 * A project with a queued or running import is refused (`409 sync.already_running`); wait for the run to end. A run that has been active
   longer than `Sync:StaleRunMinutes` counts as dead and does not block.
-* One transaction deletes, table by table: `issue` (the database cascades to `issue_features`), `prediction` (cascades to
-  `prediction_analog`), `sync_run`, `project_member`, `project`. The foreign key from `prediction_analog` to `issue` is
-  deferred (docs/DATABASE.md 4.12), so a row that still points at a parent deleted a moment ago is harmless until the commit.
+* One transaction deletes, table by table: `issue` (the database cascades to `issue_features` and `issue_features_final`), `sprint_plan`
+  (cascades to `sprint_plan_item`), `prediction` (cascades to `prediction_analog`), `sync_run`, `project_member`, `project`. The foreign key
+  from `prediction_analog` to `issue` is deferred (docs/DATABASE.md 4.12), so a row that still points at a parent deleted a moment ago is
+  harmless until the commit.
   A test reads the foreign-key graph from the schema and fails when a table appears that refers to the project (or to an issue or a
   prediction) and is not in this list. (Before plan 13 the list also had the statuses and their intervals; they no longer exist.)
 * **Known limitation: no lock against a concurrent start of an import.** Deleting a project and starting an import (`POST /sync`, a
-  recompute after a change, the scheduled incremental run) at the same moment are not serialized: the project is not locked, and the
+  recompute queued by the system, a scheduled run) at the same moment are not serialized: the project is not locked, and the
   transactions run under `READ COMMITTED`. The check for an active run and the deletion are not one atomic step. If a run is queued
   after the check, either its insert fails on the foreign key to the deleted project, or (its row deleted with the others before the job
   starts) the job logs "run missing" and ends. A run that is already executing when the deletion commits is not covered by a test; its

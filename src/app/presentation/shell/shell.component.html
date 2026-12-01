@@ -70,6 +70,18 @@
       <mat-nav-list [attr.aria-label]="'shell.nav.label' | transloco">
         <a
           mat-list-item
+          routerLink="/overview"
+          routerLinkActive
+          #overview="routerLinkActive"
+          [activated]="overview.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >dashboard</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.overview' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
           routerLink="/forecast"
           routerLinkActive
           #forecast="routerLinkActive"
@@ -91,6 +103,18 @@
             >history</mat-icon
           >
           <span matListItemTitle>{{ 'shell.nav.myForecasts' | transloco }}</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/sprints"
+          routerLinkActive
+          #sprints="routerLinkActive"
+          [activated]="sprints.isActive"
+        >
+          <mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true"
+            >event_note</mat-icon
+          >
+          <span matListItemTitle>{{ 'shell.nav.sprints' | transloco }}</span>
         </a>
         <a
           mat-list-item
@@ -169,15 +193,17 @@
 
     <mat-sidenav-content>
       <main class="content" id="main-content">
-        @if (showNoProjects()) {
-          <app-empty-state icon="folder_off" [message]="'shell.noProjects.message' | transloco">
-            <a mat-flat-button routerLink="/admin/projects/new">
-              {{ 'shell.noProjects.action' | transloco }}
-            </a>
-          </app-empty-state>
-        } @else {
-          <router-outlet />
-        }
+        <div class="page-container">
+          @if (showNoProjects()) {
+            <app-empty-state icon="folder_off" [message]="'shell.noProjects.message' | transloco">
+              <a mat-flat-button routerLink="/admin/projects/new">
+                {{ 'shell.noProjects.action' | transloco }}
+              </a>
+            </app-empty-state>
+          } @else {
+            <router-outlet />
+          }
+        </div>
       </main>
     </mat-sidenav-content>
   </mat-sidenav-container>

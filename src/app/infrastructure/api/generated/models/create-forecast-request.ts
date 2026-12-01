@@ -14,6 +14,7 @@ export class CreateForecastRequest {
     components!: string[] | undefined;
     labels!: string[] | undefined;
     userEstimateMinutes!: number | undefined;
+    confidentInTask?: boolean | undefined;
 
     [key: string]: any;
 
@@ -37,6 +38,7 @@ export class CreateForecastRequest {
                     this.labels!.push(item);
             }
             this.userEstimateMinutes = _data["userEstimateMinutes"];
+            this.confidentInTask = _data["confidentInTask"];
         }
     }
 
@@ -67,6 +69,7 @@ export class CreateForecastRequest {
                 data["labels"].push(item);
         }
         data["userEstimateMinutes"] = this.userEstimateMinutes;
+        data["confidentInTask"] = this.confidentInTask;
         return data;
     }
 }

@@ -7,7 +7,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Texts a navigation may ask for through its `state.messageKey` (nothing else is accepted). */
 export const FORECAST_NOT_FOUND_MESSAGE_KEY = 'errorPages.forecastNotFound.message';
-const STATE_MESSAGE_KEYS: readonly string[] = [FORECAST_NOT_FOUND_MESSAGE_KEY];
+export const PLAN_NOT_FOUND_MESSAGE_KEY = 'errorPages.planNotFound.message';
+const STATE_MESSAGE_KEYS: readonly string[] = [
+  FORECAST_NOT_FOUND_MESSAGE_KEY,
+  PLAN_NOT_FOUND_MESSAGE_KEY,
+];
 
 /** `/403` ("No access") and `/404` ("Not found"): the texts come from the route data. */
 @Component({

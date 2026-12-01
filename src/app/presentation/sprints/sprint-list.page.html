@@ -1,0 +1,113 @@
+<div class="page">
+  <app-page-header [title]="'sprints.list.title' | transloco" [subtitle]="projectName()" />
+  <p class="muted">{{ 'sprints.private' | transloco }}</p>
+
+  @switch (store.status()) {
+    @case ('loading') {
+      <app-skeleton />
+    }
+    @case ('error') {
+      <app-error-state [error]="store.error()" (retry)="reload()" />
+    }
+    @case ('ready') {
+      @if (rows().length === 0) {
+        <app-empty-state icon="event_note" [message]="'sprints.list.empty' | transloco">
+          <a mat-flat-button routerLink="/sprints/new">{{ 'sprints.list.new' | transloco }}</a>
+        </app-empty-state>
+      } @else {
+        <div class="controls">
+          <a mat-flat-button routerLink="/sprints/new">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+            {{ 'sprints.list.new' | transloco }}
+          </a>
+          <mat-button-toggle-group
+            [value]="unit()"
+            [aria-label]="'units.toggle.label' | transloco"
+            (change)="setUnit($event.value)"
+          >
+            <mat-button-toggle value="hours">{{
+              'units.toggle.hours' | transloco
+            }}</mat-button-toggle>
+            <mat-button-toggle value="days">{{
+              'units.toggle.days' | transloco
+            }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="visually-hidden">
+              {{
+                'sprints.list.title' | transloco
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'sprints.list.columns.name' | transloco }}</th>
+                <th scope="col">{{ 'sprints.list.columns.date' | transloco }}</th>
+                <th scope="col">{{ 'sprints.list.columns.tasks' | transloco }}</th>
+                <th scope="col">{{ 'sprints.list.columns.capacity' | transloco }}</th>
+                <th scope="col">{{ 'sprints.list.columns.fit' | transloco }}</th>
+                <th scope="col">
+                  <span class="visually-hidden">{{
+                    'sprints.tasks.columns.actions' | transloco
+                  }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <td class="name">
+                    <a [routerLink]="['/sprints', row.id]">{{ row.name }}</a>
+                    @if (row.stale) {
+                      <span class="stale">
+                        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                          >update</mat-icon
+                        >
+                        {{ 'sprints.list.stale' | transloco }}
+                      </span>
+                    }
+                  </td>
+                  <td>{{ row.date }}</td>
+                  <td>{{ row.count }}</td>
+                  <td>{{ row.capacity }}</td>
+                  <td>{{ row.fit }}</td>
+                  <td class="actions">
+                    <a
+                      mat-button
+                      [routerLink]="['/sprints', row.id]"
+                      [attr.aria-label]="openLabel(row.name)"
+                      >{{ 'sprints.list.open' | transloco }}</a
+                    >
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-label]="'sprints.list.deleteOf' | transloco: { name: row.name }"
+                      (click)="remove(row.id, row.name)"
+                    >
+                      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                        >delete</mat-icon
+                      >
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if ((store.page()?.totalCount ?? 0) > pageSize) {
+          <mat-paginator
+            [length]="store.page()?.totalCount ?? 0"
+            [pageIndex]="(store.page()?.page ?? 1) - 1"
+            [pageSize]="pageSize"
+            [hidePageSize]="true"
+            [attr.aria-label]="'sprints.list.pager' | transloco"
+            (page)="setPage($event)"
+          />
+        }
+      }
+    }
+  }
+</div>

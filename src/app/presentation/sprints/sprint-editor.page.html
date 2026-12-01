@@ -1,0 +1,188 @@
+<div class="page">
+  <a class="back" routerLink="/sprints">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>
+    {{ 'sprints.editor.back' | transloco }}
+  </a>
+  <app-page-header
+    [title]="(store.isNew() ? 'sprints.editor.newTitle' : 'sprints.editor.title') | transloco"
+    [subtitle]="projectName()"
+  />
+  <p class="muted private">{{ 'sprints.private' | transloco }}</p>
+
+  @switch (store.status()) {
+    @case ('loading') {
+      <app-skeleton />
+    }
+    @case ('error') {
+      <app-error-state [error]="store.loadError()" (retry)="reload()" />
+    }
+    @case ('ready') {
+      @if (store.saved()?.isStale) {
+        <div class="banner stale" role="status">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">update</mat-icon>
+          <span>{{ 'sprints.editor.stale' | transloco: { date: computedAt() } }}</span>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="store.recomputing()"
+            (click)="store.recompute()"
+          >
+            {{ 'sprints.editor.recompute' | transloco }}
+          </button>
+        </div>
+      }
+
+      <mat-card appearance="outlined" class="card">
+        <h2>{{ 'sprints.params.title' | transloco }}</h2>
+        <app-sprint-params
+          [name]="store.draft().name"
+          [capacityMinutes]="store.draft().capacityMinutes"
+          [confidence]="store.draft().confidence"
+          [unit]="unit()"
+          [workdayMinutes]="workday().minutes"
+          [workdayApproximate]="workday().approximate"
+          [errors]="store.fieldErrors()"
+          (nameChange)="store.setName($event)"
+          (capacityChange)="store.setCapacity($event)"
+          (confidenceChange)="store.setConfidence($event)"
+          (unitChange)="setUnit($event)"
+        />
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card">
+        <div class="card-head">
+          <h2>
+            {{
+              'sprints.tasks.title'
+                | transloco: { count: store.draft().forecastIds.length, max: maxTasks }
+            }}
+          </h2>
+          <button
+            #addButton
+            mat-flat-button
+            type="button"
+            [disabled]="free() === 0"
+            [matMenuTriggerFor]="addMenu"
+          >
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+            {{ 'sprints.add.button' | transloco }}
+          </button>
+          <mat-menu #addMenu="matMenu">
+            <button mat-menu-item type="button" (click)="addFromForecasts()">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">history</mat-icon>
+              <span>{{ 'sprints.add.forecasts' | transloco }}</span>
+            </button>
+            <button
+              mat-menu-item
+              type="button"
+              [disabled]="backlogUnsupported()"
+              (click)="addFromBacklog()"
+            >
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">list_alt</mat-icon>
+              <span>{{
+                (backlogUnsupported() ? 'sprints.add.backlogUnsupported' : 'sprints.add.backlog')
+                  | transloco
+              }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="addByHand()">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit_note</mat-icon>
+              <span>{{ 'sprints.add.manual' | transloco }}</span>
+            </button>
+          </mat-menu>
+        </div>
+        @if (free() === 0) {
+          <p class="muted">{{ 'sprints.add.full' | transloco: { max: maxTasks } }}</p>
+        }
+        @if (tasksError(); as message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+        }
+
+        @if (store.draft().forecastIds.length === 0) {
+          <p class="muted">{{ 'sprints.tasks.empty' | transloco }}</p>
+        } @else {
+          @if (rows().length > 0) {
+            <p class="muted">{{ 'sprints.tasks.intro' | transloco }}</p>
+            <app-sprint-task-table
+              [rows]="rows()"
+              [boundary]="boundary()"
+              (moved)="store.moveTask($event.from, $event.to)"
+              (removed)="store.removeTask($event)"
+            />
+          }
+          @if (store.excluded().length > 0) {
+            <app-sprint-excluded
+              class="excluded"
+              [excluded]="store.excluded()"
+              [names]="names()"
+              [unnamed]="unnamed"
+              (removed)="store.removeTask($event)"
+            />
+          }
+        }
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card result">
+        <h2>{{ 'sprints.result.title' | transloco }}</h2>
+        <div class="progress-slot">
+          @if (store.updating()) {
+            <mat-progress-bar
+              mode="indeterminate"
+              [attr.aria-label]="'sprints.result.updating' | transloco"
+            />
+          }
+        </div>
+        @if (store.calculated(); as calculated) {
+          <div [class.outdated]="store.updating()" [attr.aria-busy]="store.updating()">
+            <app-sprint-result
+              [result]="calculated.result"
+              [capacityMinutes]="calculated.capacityMinutes"
+              [confidence]="calculated.confidence"
+              [unit]="unit()"
+              [workdayMinutes]="workday().minutes"
+              [names]="names()"
+              [unnamed]="unnamed"
+            />
+          </div>
+        } @else if (store.previewError(); as problem) {
+          <app-error-state [error]="problem" (retry)="store.retryPreview()" />
+          @if (previewRetrySeconds(); as seconds) {
+            <app-retry-countdown class="countdown" [seconds]="seconds" />
+          }
+        } @else if (store.canCalculate()) {
+          <p class="muted" role="status">{{ 'sprints.result.updating' | transloco }}</p>
+        } @else {
+          <p class="muted">{{ 'sprints.result.needInput' | transloco }}</p>
+        }
+      </mat-card>
+
+      @if (actionProblem(); as problem) {
+        <p class="banner problem" role="alert">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">error</mat-icon>
+          <span>{{ problem }}</span>
+        </p>
+      }
+
+      <div class="save-bar">
+        <span class="muted" role="status">
+          @if (store.dirty()) {
+            {{ 'sprints.editor.unsaved' | transloco }}
+          } @else if (!store.isNew()) {
+            {{ 'sprints.editor.allSaved' | transloco }}
+          }
+        </span>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="store.saving() || (!store.isNew() && !store.dirty())"
+          [attr.aria-busy]="store.saving()"
+          (click)="save()"
+        >
+          @if (store.saving()) {
+            <mat-progress-spinner mode="indeterminate" diameter="20" />
+          }
+          {{ 'sprints.editor.save' | transloco }}
+        </button>
+      </div>
+    }
+  }
+</div>

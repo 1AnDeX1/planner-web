@@ -11,7 +11,6 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatOption, MatSelect, MatSelectChange } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
@@ -28,6 +27,7 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { followActiveProject, projectNameOf, routeProjectId } from '../project-route';
 import { AddMemberDialog } from './add-member.dialog';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 const ROLES: readonly ProjectRole[] = ['developer', 'teamLead'];
 const SNACKBAR_MS = 6000;
@@ -47,11 +47,11 @@ interface MemberRow {
 @Component({
   selector: 'app-members-page',
   imports: [
+    SkeletonComponent,
     ErrorStateComponent,
     MatButton,
     MatIcon,
     MatOption,
-    MatProgressSpinner,
     MatSelect,
     PageHeaderComponent,
     TranslocoPipe,

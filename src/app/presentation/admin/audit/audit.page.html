@@ -48,9 +48,7 @@
   }
   @default {
     @if (store.status() === 'loading' && store.page() === null) {
-      <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-        <mat-progress-spinner mode="indeterminate" diameter="40" />
-      </div>
+      <app-skeleton />
     } @else if (store.empty()) {
       <app-empty-state
         icon="history"

@@ -6,6 +6,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export const PRIVACY_ITEMS = [
   'forecasts',
   'actual',
+  'trackerIssue',
+  'concepts',
   'account',
   'search',
   'accuracy',

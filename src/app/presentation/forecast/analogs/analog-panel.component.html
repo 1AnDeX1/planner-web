@@ -69,8 +69,6 @@
   } @else if (failure(); as error) {
     <app-error-state [error]="error" (retry)="retry()" />
   } @else {
-    <div class="loading" role="status" [attr.aria-label]="'common.loading' | transloco">
-      <mat-progress-spinner mode="indeterminate" diameter="32" />
-    </div>
+    <app-skeleton />
   }
 </div>

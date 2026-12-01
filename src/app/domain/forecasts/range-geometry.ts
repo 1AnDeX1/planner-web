@@ -8,22 +8,21 @@ export interface Scale {
 const MARGIN = 0.08;
 
 /**
- * The axis of the range bar: it covers P15..P85 and the user's estimate (when it lies outside the
- * range), with a margin of 8 % on both sides. Geometry only; no forecasting.
+ * The axis of the range bar: it covers P15..P85 and every other marker (the user's estimate, a
+ * capacity) that lies outside the range, with a margin of 8 % on both sides. Geometry only; no
+ * forecasting.
  */
 export function computeScale(
   p15Minutes: number,
   p50Minutes: number,
   p85Minutes: number,
-  estimateMinutes?: number | null,
+  ...markers: readonly (number | null | undefined)[]
 ): Scale {
   const values = [p15Minutes, p50Minutes, p85Minutes];
-  if (
-    estimateMinutes !== undefined &&
-    estimateMinutes !== null &&
-    Number.isFinite(estimateMinutes)
-  ) {
-    values.push(estimateMinutes);
+  for (const marker of markers) {
+    if (marker !== undefined && marker !== null && Number.isFinite(marker)) {
+      values.push(marker);
+    }
   }
   const low = Math.min(...values);
   const high = Math.max(...values);

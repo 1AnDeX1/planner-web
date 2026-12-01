@@ -42,5 +42,3 @@ export class PingResponse {
         return data;
     }
 }
-
-/** RFC 9457 problem details. `code` is a stable machine-readable error code (docs/error-codes.md). */

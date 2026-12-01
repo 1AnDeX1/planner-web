@@ -142,9 +142,7 @@
     <ng-template matStepContent>
       @switch (connections.projectsStatus()) {
         @case ('loading') {
-          <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-            <mat-progress-spinner mode="indeterminate" diameter="32" />
-          </div>
+          <app-skeleton />
         }
         @case ('error') {
           <app-error-state

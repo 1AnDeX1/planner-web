@@ -9,6 +9,7 @@
 
 import { AccuracyEstimatesDto } from '../models/accuracy-estimates-dto';
 import { AccuracyForecastsDto } from '../models/accuracy-forecasts-dto';
+import { AccuracyPointDto } from '../models/accuracy-point-dto';
 
 export class AccuracyProfileDto {
     projectId!: string;
@@ -16,6 +17,7 @@ export class AccuracyProfileDto {
     factor!: number;
     estimates!: AccuracyEstimatesDto;
     forecasts!: AccuracyForecastsDto;
+    points!: AccuracyPointDto[];
 
     [key: string]: any;
 
@@ -30,6 +32,11 @@ export class AccuracyProfileDto {
             this.factor = _data["factor"];
             this.estimates = _data["estimates"] ? AccuracyEstimatesDto.fromJS(_data["estimates"]) : new AccuracyEstimatesDto();
             this.forecasts = _data["forecasts"] ? AccuracyForecastsDto.fromJS(_data["forecasts"]) : new AccuracyForecastsDto();
+            if (Array.isArray(_data["points"])) {
+                this.points = [] as any;
+                for (let item of _data["points"])
+                    this.points!.push(AccuracyPointDto.fromJS(item));
+            }
         }
     }
 
@@ -51,6 +58,11 @@ export class AccuracyProfileDto {
         data["factor"] = this.factor;
         data["estimates"] = this.estimates ? this.estimates.toJSON() : undefined as any;
         data["forecasts"] = this.forecasts ? this.forecasts.toJSON() : undefined as any;
+        if (Array.isArray(this.points)) {
+            data["points"] = [];
+            for (let item of this.points)
+                data["points"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 }

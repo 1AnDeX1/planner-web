@@ -67,6 +67,13 @@
   padding: 24px;
 }
 
+// The one container of every page behind the sign-in: pages set no width, outer padding or
+// alignment of their own.
+.page-container {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
 // Below 768 px the application is not usable: only the message is shown.
 @media (max-width: 767.98px) {
   .too-narrow {

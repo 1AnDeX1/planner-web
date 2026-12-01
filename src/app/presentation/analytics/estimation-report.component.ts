@@ -8,28 +8,18 @@ import { formatPercent } from '../../domain/common/percent';
 import { injectChartColors } from '../shared/chart-colors';
 import { TermTooltipComponent } from '../shared/term-tooltip/term-tooltip.component';
 import { BarChartComponent } from './bar-chart.component';
+import { ChartLegendComponent, LegendItem } from './chart-legend.component';
 import { buildEstimationChartOption } from './chart-options';
+import { escapeHtml } from './escape-html';
 
 const numberFormat = new Intl.NumberFormat('uk-UA');
 const factorFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 });
-
-const ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-/** The tooltip of ECharts is HTML, so a name that came from the API is escaped first. */
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ESCAPES[char]);
-}
 
 interface EstimationRow {
   readonly key: string;
   readonly hidden: boolean;
   readonly within: string;
+  readonly overrun: string;
   readonly median: string;
   readonly issues: string;
   readonly people: string;
@@ -40,12 +30,12 @@ interface EstimationRow {
 /**
  * The team analytics of the estimates: the shown groups as bars and as a table. The API gives the
  * groups and no total, and nothing is added up here. A hidden group is a table row with its name and
- * the words "group too small to show" and nothing else; it is not in the chart. The page explains
+ * the words that it is hidden and nothing else; it is not in the chart. The page explains
  * in words that some groups are hidden (the API gives no count here, so no count is shown).
  */
 @Component({
   selector: 'app-estimation-report',
-  imports: [BarChartComponent, MatIcon, TermTooltipComponent, TranslocoPipe],
+  imports: [BarChartComponent, ChartLegendComponent, MatIcon, TermTooltipComponent, TranslocoPipe],
   templateUrl: './estimation-report.component.html',
   styleUrl: './report.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +55,16 @@ export class EstimationReportComponent {
     () => this.report().systematicUnderestimation === true,
   );
   protected readonly overlaps = computed(() => this.report().groupBy === 'component');
+
+  protected readonly legend = computed<readonly LegendItem[]>(() => {
+    const items: LegendItem[] = [
+      { mark: 'solid', label: this.transloco.translate('analytics.estimation.chart.series') },
+    ];
+    if (visibleGroups(this.report().groups).some((group) => group.lowData)) {
+      items.push({ mark: 'lowData', label: this.transloco.translate('analytics.lowData') });
+    }
+    return items;
+  });
 
   /** The bars of the chart: the shown groups that have a share (the same rule as the option). */
   private readonly chartGroups = computed(() =>
@@ -87,6 +87,7 @@ export class EstimationReportComponent {
           key: group.key,
           hidden: true,
           within: '',
+          overrun: '',
           median: '',
           issues: '',
           people: '',
@@ -98,6 +99,7 @@ export class EstimationReportComponent {
         key: group.key,
         hidden: false,
         within: group.withinFactorShare === null ? '' : formatPercent(group.withinFactorShare),
+        overrun: group.overrunShare === null ? '' : formatPercent(group.overrunShare),
         median:
           group.medianActualToEstimate === null ? '' : formatRatio(group.medianActualToEstimate),
         issues: group.issueCount === null ? '' : numberFormat.format(group.issueCount),
@@ -111,6 +113,13 @@ export class EstimationReportComponent {
   protected readonly options = computed(() =>
     buildEstimationChartOption(this.report(), this.colors(), {
       series: this.transloco.translate('analytics.estimation.chart.series'),
+      axisX: this.transloco.translate('analytics.estimation.chart.series'),
+      axisY: this.transloco.translate(
+        this.report().groupBy === 'component'
+          ? 'analytics.estimation.table.component'
+          : 'analytics.estimation.table.type',
+      ),
+      lowData: this.transloco.translate('analytics.lowDataAxis'),
       percent: formatPercent,
       tooltip: (group) => this.tooltip(group),
     }),
@@ -137,6 +146,11 @@ export class EstimationReportComponent {
         `${this.transloco.translate('analytics.estimation.chart.series')}: ${formatPercent(group.withinFactorShare)}`,
       );
     }
+    if (group.overrunShare !== null) {
+      lines.push(
+        `${this.transloco.translate('analytics.estimation.table.overrun')}: ${formatPercent(group.overrunShare)}`,
+      );
+    }
     if (group.issueCount !== null) {
       lines.push(
         `${this.transloco.translate('analytics.estimation.tooltip.issues')}: ${numberFormat.format(group.issueCount)}`,
@@ -148,7 +162,7 @@ export class EstimationReportComponent {
       );
     }
     if (group.lowData) {
-      lines.push(this.transloco.translate('analytics.estimation.table.lowData'));
+      lines.push(this.transloco.translate('analytics.lowDataShort'));
     }
     return lines.join('<br>');
   }

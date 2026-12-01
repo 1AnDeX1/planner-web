@@ -1,0 +1,125 @@
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+@if (boundary()?.count === 0) {
+  <p class="boundary-note" [class.pending]="!boundary()?.current">
+    {{ 'sprints.tasks.boundaryNone' | transloco }}
+  </p>
+}
+
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">
+      {{
+        'sprints.tasks.caption' | transloco
+      }}
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">
+          <span class="visually-hidden">{{ 'sprints.tasks.columns.drag' | transloco }}</span>
+        </th>
+        <th scope="col">№</th>
+        <th scope="col">{{ 'sprints.tasks.columns.task' | transloco }}</th>
+        <th scope="col">{{ 'sprints.tasks.columns.range' | transloco }}</th>
+        <th scope="col">P50</th>
+        <th scope="col">{{ 'sprints.tasks.columns.estimate' | transloco }}</th>
+        <th scope="col">
+          <app-term-tooltip term="sprintShare">{{
+            'sprints.tasks.columns.share' | transloco
+          }}</app-term-tooltip>
+        </th>
+        <th scope="col">
+          <span class="visually-hidden">{{ 'sprints.tasks.columns.actions' | transloco }}</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody cdkDropList (cdkDropListDropped)="drop($event)">
+      @for (row of rows(); track row.id; let index = $index; let last = $last) {
+        <tr
+          cdkDrag
+          cdkDragLockAxis="y"
+          [class.boundary]="boundary()?.count === index + 1"
+          [class.pending]="boundary() !== null && !boundary()?.current"
+          [attr.aria-busy]="row.pending"
+        >
+          <td class="handle-cell">
+            <span class="handle" cdkDragHandle aria-hidden="true">
+              <mat-icon fontSet="material-symbols-outlined">drag_indicator</mat-icon>
+            </span>
+            <div class="preview" *cdkDragPreview>
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                >drag_indicator</mat-icon
+              >
+              @if (row.issueKey) {
+                <strong>{{ row.issueKey }}</strong>
+              }
+              <span>{{ name(row) }}</span>
+            </div>
+          </td>
+          <td>{{ index + 1 }}</td>
+          <td class="task">
+            @if (row.issueKey) {
+              <span class="key">{{ row.issueKey }}</span>
+            }
+            <a [routerLink]="['/forecasts', row.id]">{{ name(row) }}</a>
+            @if (boundary()?.count === index + 1) {
+              <span class="boundary-label">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">flag</mat-icon>
+                {{
+                  (boundary()?.current ? 'sprints.tasks.boundary' : 'sprints.tasks.boundaryPending')
+                    | transloco
+                }}
+              </span>
+            }
+          </td>
+          <td class="number">{{ row.range ?? '…' }}</td>
+          <td class="number">{{ row.p50 ?? '…' }}</td>
+          <td class="number">
+            @if (row.estimate) {
+              {{ row.estimate }}
+            } @else if (row.pending) {
+              …
+            } @else {
+              <span class="muted">{{ 'sprints.tasks.noEstimate' | transloco }}</span>
+            }
+          </td>
+          <td class="number">{{ row.share ?? '…' }}</td>
+          <td class="actions">
+            <button
+              mat-icon-button
+              type="button"
+              [attr.data-move]="row.id + '-up'"
+              [disabled]="index === 0"
+              [attr.aria-label]="'sprints.tasks.up' | transloco: { title: name(row) }"
+              (click)="step(index, -1)"
+            >
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                >arrow_upward</mat-icon
+              >
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              [attr.data-move]="row.id + '-down'"
+              [disabled]="last"
+              [attr.aria-label]="'sprints.tasks.down' | transloco: { title: name(row) }"
+              (click)="step(index, 1)"
+            >
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                >arrow_downward</mat-icon
+              >
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="'sprints.tasks.remove' | transloco: { title: name(row) }"
+              (click)="removed.emit(row.id)"
+            >
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

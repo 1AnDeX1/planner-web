@@ -10,6 +10,8 @@ import { formatDateTime } from '../../../domain/common/date-format';
 import { SYNC_KINDS, SyncKind, SyncRun, isSyncKind } from '../../../domain/projects/sync';
 import { describeError } from '../../shared/error-message';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
 
 /**
  * Starts an import and follows the active run; also lists the latest runs. The store is provided
@@ -24,6 +26,8 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
     MatOption,
     MatProgressSpinner,
     MatSelect,
+    SkeletonComponent,
+    TermTooltipComponent,
     TranslocoPipe,
   ],
   templateUrl: './sync-panel.component.html',

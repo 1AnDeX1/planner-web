@@ -1,5 +1,7 @@
 import type { EChartsCoreOption } from 'echarts/core';
+import { formatMonth } from '../../../domain/common/month-format';
 import { ChartPoint } from '../../../domain/forecasts/analog-chart';
+import { axisName } from '../../shared/chart-axis';
 import type { ChartColors } from '../../shared/chart-colors';
 
 export type { ChartColors };
@@ -26,7 +28,8 @@ function symbolSize(similarity: number): number {
   return MIN_SYMBOL + (MAX_SYMBOL - MIN_SYMBOL) * Math.min(1, Math.max(0, similarity));
 }
 
-const dateAxisFormat = new Intl.DateTimeFormat('uk-UA', { month: '2-digit', year: 'numeric' });
+/** The time axis names months, so two ticks are never closer than one (no name twice). */
+const MONTH_INTERVAL_MS = 28 * 24 * 60 * 60 * 1000;
 
 /**
  * Options of the analogs scatter: X is the completion time, Y the time of the issue in the chosen unit,
@@ -51,7 +54,7 @@ export function buildAnalogsChartOptions(
   return {
     animation: false,
     textStyle: { color: colors.onSurface },
-    grid: { left: 56, right: 24, top: 24, bottom: 48, containLabel: false },
+    grid: { left: 16, right: 24, top: 24, bottom: 16 },
     tooltip: {
       trigger: 'item',
       confine: true,
@@ -61,22 +64,20 @@ export function buildAnalogsChartOptions(
       },
     },
     xAxis: {
+      ...axisName(texts.axisTime, colors),
       type: 'time',
-      name: texts.axisTime,
-      nameLocation: 'middle',
-      nameGap: 30,
-      nameTextStyle: { color: colors.onSurfaceVariant },
+      minInterval: MONTH_INTERVAL_MS,
       axisLabel: {
         color: colors.onSurfaceVariant,
-        formatter: (value: number) => dateAxisFormat.format(new Date(value)),
+        formatter: (value: number) => formatMonth(new Date(value)),
+        hideOverlap: true,
       },
       axisLine: { lineStyle: { color: colors.outline } },
       splitLine: { show: false },
     },
     yAxis: {
+      ...axisName(texts.axisValue, colors),
       type: 'value',
-      name: texts.axisValue,
-      nameTextStyle: { color: colors.onSurfaceVariant, align: 'left' },
       min: 0,
       axisLabel: { color: colors.onSurfaceVariant },
       axisLine: { show: true, lineStyle: { color: colors.outline } },

@@ -9,7 +9,6 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AuditStore } from '../../../application/admin/audit.store';
@@ -26,6 +25,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { followActiveProject, projectNameOf, routeProjectId } from '../project-route';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 interface AuditRowView {
   readonly id: number;
@@ -47,6 +47,7 @@ const ALL = '';
 @Component({
   selector: 'app-audit-page',
   imports: [
+    SkeletonComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     MatButton,
@@ -54,7 +55,6 @@ const ALL = '';
     MatInput,
     MatLabel,
     MatOption,
-    MatProgressSpinner,
     MatSelect,
     PageHeaderComponent,
     TranslocoPipe,

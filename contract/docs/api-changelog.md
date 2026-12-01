@@ -31,6 +31,128 @@ Clients must ignore response fields they do not know.
 
 ## Entries
 
+### 2026-11-29: a `null` element of `excluded` is a validation error (plan 21; a fix, **not breaking**)
+
+- `recalculateForecast` with `{"excluded": [null]}` answered `500 unexpected`; it now answers `400 validation.failed` with
+  `errors.excluded: ["invalid"]`. No field, endpoint or code is new, and the OpenAPI document is unchanged. A `null` in the other lists of
+  request bodies was already answered without a `500` and is unchanged ([error-codes.md](error-codes.md#field-error-codes-values-inside-errors)).
+
+### 2026-11-29: the overview of a project (plan 18, block 4; **not breaking**)
+
+- New `getProjectOverview` (`GET /projects/{projectId}/overview`), any member: `{ projectId, data { readiness, sufficient }, sync, forecasts
+  { total, withFact, withinRange, waitingForFact, recent[] }, sprintPlans { count, latest }, coverage }`; `coverage` is `null` for a developer.
+  `sync` is the object of `getSyncSchedule`, here readable by every member ([analytics.md](analytics.md#the-overview-of-a-project-get-projectsidoverview-plan-18)).
+  `no-store`. No new error code.
+
+### 2026-11-29: the export of one's forecasts (plan 18, block 3; **not breaking**)
+
+- New `exportForecasts` (`GET /projects/{projectId}/forecasts/export?format=csv&filter=&search=&from=&to=`): the caller's own forecasts as
+  `text/csv` (UTF-8 with a byte order mark, `;`), an attachment
+  ([analytics.md](analytics.md#the-export-of-ones-forecasts-get-forecastsexportformatcsv-plan-18)). Field codes: `format: invalid`,
+  `filter: invalid`, `search: too_long`, `from`/`to`: `invalid_format`. The list endpoint is unchanged (it has no filters).
+
+### 2026-11-29: access to `system-vs-human` narrowed, pauses and suspension of the schedule (plan 18, **not breaking**)
+
+- `getSystemVsHumanAnalytics` is for **team leads only**: a developer gets `403 project.team_lead_required`, as from `getEstimationAnalytics`
+  (the operation now documents `403`). This replaces "any member" of the entry below. **Access was restricted before any front end used the
+  endpoint, so nothing is incompatible.**
+- `getSyncSchedule` and `updateSyncSchedule` have a new field `suspensionReason`: `null` or `credentialsRejected`. While it is set, `nextRunAt` is
+  `null`.
+- **Behaviour (not of the contract):** after a failed scheduled import the next **incremental** one waits `min(interval, 15 min × 2^consecutiveFailures)`
+  (before: the next tick), so `nextRunAt` may be later than the interval alone would say (the weekly full import does not wait); a scheduled import refused with `tracker.credentials_rejected`
+  suspends the schedule until an import succeeds or the credentials of the connection are replaced
+  ([sync.md](sync.md#after-a-failed-run-of-the-schedule)). No new endpoint and no new error code.
+
+### 2026-11-28: the schedule of the imports and four analytics pages (plan 18, blocks 1 and 2; **not breaking**)
+
+- New `getSyncSchedule` (`GET /projects/{id}/sync-schedule`) and `updateSyncSchedule` (`PUT`, body `{ "autoSyncMode" }`), team leads only.
+  `autoSyncMode`: `off`, `hourly`, `every6h`, `daily`. Answer `{ autoSyncMode, nextRunAt, lastSuccessAt, consecutiveFailures }`
+  ([sync.md](sync.md#scheduled-imports-plan-18)). Field codes: `autoSyncMode: required | invalid`.
+- The journal of a project has a new action, `sync.schedule_changed` (`details { from, to }`), also accepted by the `action` filter of
+  `listAuditEntries`. A client that lists the actions exhaustively must add it.
+- New `getCalibrationAnalytics`, `getTypeAnalytics` (any member), `getDataCoverageAnalytics` (team lead) and `getSystemVsHumanAnalytics`
+  (any member) under `/projects/{projectId}/analytics/`: `calibration`, `by-type`, `data-coverage`, `system-vs-human`
+  ([analytics.md](analytics.md#the-analytics-of-plan-18)). `status`: `ok`, `noData`, `hidden`, `insufficientData`; `hiddenReason`:
+  `smallGroup`. An empty or withheld page is `200`.
+- `getMyAccuracy` has a new field `points[]` (`{ p15Minutes, p50Minutes, p85Minutes, actualEffortMinutes }`), empty while `forecasts.status`
+  is not `ok`.
+- **Behaviour (not of the contract):** the schedule imports only the projects with a mode other than `off`; before, with
+  `Sync:IncrementalEnabled=true`, it imported every fully imported project. A change of a project's settings during an import no longer
+  fails the run.
+- No new error code.
+
+### 2026-11-28: the user's actions are stored with the forecast (plan 17a; one **change of behaviour**, the rest not breaking)
+
+- **New field `userActions`** in every forecast (create, backlog, get, recalculate, link, unlink, tracker issue), always present, also for a refusal:
+  `{ excluded: [ { issueId, reason, note } ], forced: [ issueId ] }`. It is the whole stored state; `analogs[]` shows only a part of it. "My
+  estimate" stays `input.userEstimateMinutes`.
+- **Change of behaviour of `recalculateForecast`** (same shape of the request, [ADR 0019](adr/0019-user-actions-are-forecast-state.md)):
+  - a member **left out** of the body now **keeps the stored value** (before: it counted as empty);
+  - `{}` recalculates with the stored state (before: it cancelled every action and the estimate). To cancel everything send
+    `{ "excluded": [], "forced": [], "userEstimateMinutes": null }`;
+  - a member that is sent replaces the stored one, as before; `[]` and `null` clear a list, `userEstimateMinutes: null` removes the estimate;
+  - `note` of an exclusion that is stored already: left out or `null` **keeps** the note (before: removed it), a text replaces it, `""` removes it.
+    `reason` is taken as sent;
+  - the actions are stored **also when the result is a refusal**;
+  - a stored added issue that can no longer count is dropped without an error when `forced` is left out; sent in the request it is
+    `forced: not_found` or `completed_after_as_of`, as before;
+  - an id in `excluded` that is excluded already stays, even if its issue has left the history (other unknown ids are ignored, as before).
+
+  A client that sends all three members every time (the front end of the project does) sees no difference, except that a `null` note no longer
+  erases a stored one.
+- In the OpenAPI document the three members of `RecalculateForecastRequest` are no longer listed as `required` (a loosening).
+- No new endpoint and no new error code.
+
+### 2026-11-28: the backlog of the tracker and forecasts made from it (plan 17, **not breaking**)
+
+- New `getBacklog` (`GET /projects/{projectId}/backlog?scope=&text=&limit=&offset=`): the open issues, read from the tracker on demand.
+  `scope`: `backlog` (default) or `activeSprint`; `text` ≤ 200; `limit` 1..100 (50); `offset` 0..1000. Answer `{ items[], offset, limit, hasMore }`;
+  an item is `{ externalKey, title, description, issueType, components, labels, originalEstimateMinutes, status, sprintName, position }`.
+- New `createForecastFromBacklog` (`POST /projects/{projectId}/forecasts/from-backlog`, `{ externalKey, confidentInTask? }`): `201` with
+  `{ reused: false, forecast }`, or `200` with `reused: true` when the caller already has a forecast linked to that key without an actual time.
+- New `createForecastsFromBacklog` (`POST …/forecasts/from-backlog/batch`, `{ externalKeys[] (1..30), confidentInTask? }`): `200` with
+  `items[] { externalKey, forecastId, forecastStatus, reused, linked, error { code, errors } }`, one per key in the order sent.
+- All three: any member; rate-limit policy `forecast` (a batch counts once); the two `POST`s take at most 16 KB; answers are `no-store`.
+- **New enum value** `linkedSource: "backlog"` in forecasts. A client that shows the source must treat an unknown value as a plain link.
+- `ProjectDto.capabilities`: new `supportsBacklog`; `supportsSprints` is now `true` for the demo tracker and Jira (it says the tracker can search
+  an active sprint; one project may still have none).
+- New codes: `issue.not_found_in_tracker` (404), `backlog.sprint_scope_unsupported` (400). `tracker.unsupported` (400) also means "cannot list
+  open issues"; `forecast.already_resolved` (409) also answers the creation of a forecast for a done issue. No `422` (as in plans 15 and 16).
+
+### 2026-11-28: the codes of `recomputeSprintPlan` described (documentation only, **not breaking**)
+
+- The OpenAPI description of `recomputeSprintPlan` now names its codes: `404 sprint_plan.not_found`, `409 sprint_plan.no_forecastable_items` (no task of
+  the plan can take part any more; the stored plan does not change; the member `excluded` lists why) and `409 common.concurrency_conflict`. The behaviour
+  is the same as before.
+
+### 2026-11-28: sprint plans — the sum of several forecasts (plan 16, **not breaking**)
+
+- New endpoints under `/projects/{projectId}/sprint-plans`: `listSprintPlans` (`GET`, paged), `createSprintPlan` (`POST`, `201`), `previewSprintPlan`
+  (`POST …/preview`, saves nothing), `getSprintPlan`, `updateSprintPlan` (`PUT`, the complete new state), `recomputeSprintPlan` (`POST …/{planId}/recompute`),
+  `deleteSprintPlan` (`204`). Any member; everybody sees and changes **only their own** plans (somebody else's is `404 sprint_plan.not_found`).
+- Request: `name` (not in the preview), `capacityMinutes`, `confidence` (0.5, 0.7, **0.85**, 0.95), `iterations` (**10 000**; 2 000..50 000), `forecastIds`
+  (1..50, in the order of priority).
+- Answer: `result { p15Minutes, p50Minutes, p85Minutes, meanMinutes, pFit, recommendedCount, humanEstimateSumMinutes, itemsWithHumanEstimate,
+  pFitPrefix[], items[], excluded[], distribution[] }`; a saved plan also `isStale`. New enum `excluded[].reason`: `refused`, `sampleUnavailable`
+  (camelCase, contract C1).
+- New codes: `sprint_plan.not_found` (404), `sprint_plan.name_taken` (409), `sprint_plan.no_forecastable_items` (409, with the member `excluded`),
+  `sprint_plan.too_many_items` (400), `sprint_plan.invalid_capacity` (400).
+- New rate-limit policy `sprintPreview` (`RateLimiting:SprintPreviewPerMinute`, 120) on `previewSprintPlan`; body limit 64 KB on create, update and preview.
+- Existing endpoints and fields do not change. A forecast made before this version takes no part in a plan (`sampleUnavailable`) until it is calculated
+  again (`recalculateForecast`). **Warning:** that request takes the complete state of the user's actions; sent without `excluded`, `forced` and
+  `userEstimateMinutes` it removes the exclusions, the analogs added by hand and "my estimate"
+  ([error-codes.md](error-codes.md#recalculating-a-forecast-to-give-it-a-sample)).
+- How the sum is made: [forecasting.md](forecasting.md#sum-of-several-forecasts-plan-16), [ADR 0018](adr/0018-sprint-sum-bootstrap.md).
+
+### 2026-11-27: "I am confident in the task" — `confidentInTask` in forecasts (plan 20, **not breaking**)
+
+- `createForecast`: new optional request field `confidentInTask` (boolean, default `false`; `null` is the same as missing). `false` compares the new
+  issue with the completed issues **as they were at creation** (what every forecast did until now); `true` compares it with the issues **as they are now**
+  in the tracker (variant `final`, [ADR 0017](adr/0017-feature-variants.md)). No condition on the length of the description.
+- `ForecastDto` (create, get, recalculate and the other operations that return a forecast): new field `confidentInTask`. Forecasts made before are `false`.
+- `recalculateForecast` takes no such field: it keeps the variant of the forecast.
+- No new operations, error codes or statuses. Forecasts with `false` give the same numbers as before.
+
 ### 2026-11-26: creating an issue — two new error codes after the review of plan 15 (**not breaking**)
 
 `createForecastTrackerIssue` only; no new operation, field or status.

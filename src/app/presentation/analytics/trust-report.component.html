@@ -48,7 +48,7 @@
         </p>
       }
       @if (figure.lowData) {
-        <p class="tile-meta">{{ 'analytics.trust.lowData' | transloco }}</p>
+        <p class="tile-meta">{{ 'analytics.lowData' | transloco }}</p>
       }
     } @else {
       <p class="muted">{{ 'analytics.trust.overall.noFigure' | transloco }}</p>
@@ -57,19 +57,24 @@
 
   <section class="tile" data-test="backtest">
     <h3 class="tile-title">{{ 'analytics.trust.backtest.title' | transloco }}</h3>
-    @if (backtest(); as test) {
+    @if (backtest().share; as share) {
       <p class="figure">
         {{
-          'analytics.trust.backtest.actual'
-            | transloco: { percent: test.percent, count: test.count }
+          'analytics.trust.backtest.actual' | transloco: { percent: share, count: backtest().count }
         }}
       </p>
       <p class="tile-meta">
-        {{ 'analytics.trust.backtest.expected' | transloco: { percent: test.nominal } }}
+        {{ 'analytics.trust.backtest.expected' | transloco: { percent: backtest().nominal } }}
       </p>
     } @else {
       <p class="muted">{{ 'analytics.trust.backtest.insufficient' | transloco }}</p>
     }
+    <p class="tile-meta" data-test="backtest-counts">
+      {{
+        'analytics.trust.backtest.counts'
+          | transloco: { evaluated: backtest().count, refused: backtest().refused }
+      }}
+    </p>
     <p class="tile-meta">{{ 'analytics.trust.backtest.note' | transloco }}</p>
   </section>
 
@@ -77,12 +82,13 @@
     <h3 class="chart-title">{{ 'analytics.trust.chart.title' | transloco }}</h3>
     @if (hasChart()) {
       <app-bar-chart [options]="options()" [ariaLabel]="ariaLabel()" />
+      <app-chart-legend [items]="legend()" />
     } @else {
       <p class="muted">{{ 'analytics.trust.noChart' | transloco }}</p>
     }
 
     <details class="table-toggle">
-      <summary>{{ 'analytics.trust.chart.showTable' | transloco }}</summary>
+      <summary>{{ 'analytics.showTable' | transloco }}</summary>
       <div class="scroll">
         <table data-test="trust-table">
           <caption class="visually-hidden">
@@ -106,14 +112,14 @@
                 <th scope="row">{{ row.label }}</th>
                 @if (row.hidden) {
                   <td class="hidden-cell" colspan="5">
-                    {{ 'analytics.trust.hiddenMonth' | transloco }}
+                    {{ 'analytics.hidden.label' | transloco }}
                   </td>
                 } @else {
                   <td>{{ row.hits }}</td>
                   <td>{{ row.count }}</td>
                   <td>{{ row.authors }}</td>
                   <td>{{ row.median }}</td>
-                  <td>{{ row.lowData ? ('analytics.trust.table.lowData' | transloco) : '' }}</td>
+                  <td>{{ row.lowData ? ('analytics.lowDataShort' | transloco) : '' }}</td>
                 }
               </tr>
             }

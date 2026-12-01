@@ -8,6 +8,7 @@ import { ConnectionsPort } from './application/projects/connections.port';
 import { ConnectionsStore } from './application/projects/connections.store';
 import { DataQualityPort } from './application/projects/data-quality.port';
 import { ProjectsPort } from './application/projects/projects.port';
+import { SyncSchedulePort } from './application/projects/sync-schedule.port';
 import { SyncPort } from './application/projects/sync.port';
 import { AuditAdapter } from './infrastructure/api/adapters/audit.adapter';
 import { ConnectionsAdapter } from './infrastructure/api/adapters/connections.adapter';
@@ -16,6 +17,7 @@ import { ForecastParametersAdapter } from './infrastructure/api/adapters/forecas
 import { MembersAdapter } from './infrastructure/api/adapters/members.adapter';
 import { ProjectAdminAdapter } from './infrastructure/api/adapters/project-admin.adapter';
 import { ProjectsAdapter } from './infrastructure/api/adapters/projects.adapter';
+import { SyncScheduleAdapter } from './infrastructure/api/adapters/sync-schedule.adapter';
 import { SyncAdapter } from './infrastructure/api/adapters/sync.adapter';
 import { TrackerLinksAdminAdapter } from './infrastructure/api/adapters/tracker-links-admin.adapter';
 import { roleGuard } from './presentation/auth/guards';
@@ -37,6 +39,7 @@ export const adminRoutes: Routes = [
       { provide: ConnectionsPort, useClass: ConnectionsAdapter },
       { provide: ProjectsPort, useClass: ProjectsAdapter },
       { provide: SyncPort, useClass: SyncAdapter },
+      { provide: SyncSchedulePort, useClass: SyncScheduleAdapter },
       { provide: DataQualityPort, useClass: DataQualityAdapter },
       { provide: MembersPort, useClass: MembersAdapter },
       { provide: TrackerLinksAdminPort, useClass: TrackerLinksAdminAdapter },

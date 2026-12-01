@@ -2,13 +2,33 @@
 /**
  * Screenshots of the application for the diploma: `npm run screenshots`.
  *
- * Takes 21 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the light theme; with
- * `--dark` the dark one, files get the suffix `-dark`) with stable, consecutive names:
+ * Takes 36 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the dark theme and
+ * one picture of the light one; with `--light` all of them in the light theme, files get the suffix
+ * `-light`) with stable, consecutive names:
  *   01-login 02-forecast-form 03-forecast-result 04-cluster-and-similarity 05-analogs
  *   06-exclude-dialog 07-recalc-was-now 08-abstained-small 09-my-forecasts 10-profile-accuracy
  *   11-trust 12-estimation 13-estimation-hidden-small 14-parameters-main 15-parameters-advanced
  *   16-parameters-text-mode 17-audit 18-profile-accuracy-insufficient
  *   19-connections-issue-creation 20-fact-block 21-create-issue-dialog
+ *   22-form-confident-off 23-form-confident-on 24-excluded-after-reload
+ *   25-sprint-backlog-dialog 26-sprint-editor 27-sprint-tasks 28-sprint-result 29-sprint-list
+ *   30-overview 31-calibration 32-calibration-personal 33-data-coverage 34-system-vs-human
+ *   35-sync-schedule 36-overview-light
+ *
+ * 30 is the first page, taken while the demo plan of 29 exists; 36 is the same page in the light
+ * theme (not taken with `--light`). 31-35 are looked at only: nothing is saved or started on the
+ * synchronisation page. 31 and 32 use a taller window. Every picture after the sign-in is checked
+ * to show the menu with "Огляд" and "Планування спринту".
+ *
+ * 25-29 are sprint planning on DEMO: forecasts of five open issues and of one issue of a type
+ * without history (a refusal) are made from the backlog and put into a plan with a capacity of 48
+ * hours. 29 needs the plan saved: the script deletes it afterwards (and, before starting, one of the
+ * same name that an interrupted run left). 28 uses a taller window (1440x1700).
+ *
+ * 24 is the DEMO forecast of 03 after a full page load, with the analogs set aside in 06 and 07
+ * still excluded (the server stores them).
+ * 22 and 23 are the bottom of the form of 02 with "I am confident in the task" off and on; the
+ * switch is put back off before the forecast of 03 is asked for.
  *
  * 20 and 21 show the creation of an issue, which the owner of the demo connection has not switched
  * on. The script does not switch it on: for these two pictures only it replaces
@@ -22,9 +42,10 @@
  *    projects DEMO ("Demo Shop") and SMALL ("Small Project"); one more sign-in, at the very end
  *    and in a separate browser context, as the demo developer (`dev@demo.local`) for
  *    `18-profile-accuracy-insufficient` (a profile that has too few forecasts with a result);
- *  - nothing destructive: the only thing it creates is two forecasts of the demo user (the
- *    analog actions are local to a forecast); it does not link, delete, import or save settings,
- *    and it never switches the text mode (that picture only shows the section);
+ *  - nothing destructive: it creates forecasts of the demo user (two by the form; for 25-29 the
+ *    ones the server makes from the backlog, which it reuses on the next run) and one sprint plan,
+ *    which is the only thing it deletes; it does not link by hand, import or save settings, and it
+ *    never switches the text mode (that picture only shows the section);
  *  - before each picture the page is checked: no `NaN`, no error block, no loading placeholder;
  *  - a page that is empty for lack of demo data (the trust page, the analytics, the accuracy) is
  *    still photographed, and the summary at the end says which pictures are empty and why;
@@ -34,17 +55,17 @@
  * Language and time: the context has the locale `uk-UA` and the time zone `Europe/Kiev`; an
  * installed Chrome (else Edge) is started with `--lang=uk`, so native date fields are Ukrainian.
  *
- * Usage:  node scripts/screenshots.mjs [--dark] [--base-url http://localhost:8080]
+ * Usage:  node scripts/screenshots.mjs [--light] [--base-url http://localhost:8080]
  * The default base URL is E2E_BASE_URL, else http://localhost:4200 (start it with `npm start`; the
  * backend must run on http://localhost:5080). Against the container the pictures show the
  * production build.
  *
- * The backend limits `/auth/*` to 10 calls a minute per address; this script makes four (the page
- * load and the sign-in, twice) and keeps to the same shared ledger as the e2e tests
- * (`helpers/budget.ts`).
+ * The backend limits `/auth/*` to 10 calls a minute per address; this script makes five (the page
+ * load and the sign-in, twice, and the reload of 24) and notes them in a ledger of timestamps in the
+ * temporary folder, so that runs close to each other wait instead of being refused.
  *
  * The chosen project is kept only in the browser context of the run (it is thrown away at the end);
- * the script saves nothing in the application, and SMALL is only read. After the SMALL picture of
+ * the script saves no settings, and SMALL gets nothing but the refusal of 08. After the SMALL picture of
  * the estimation tab the script switches the lead back to DEMO for the pictures that follow.
  */
 import { chromium } from '@playwright/test';
@@ -87,15 +108,33 @@ export const SHOT_NAMES = [
   '19-connections-issue-creation',
   '20-fact-block',
   '21-create-issue-dialog',
+  '22-form-confident-off',
+  '23-form-confident-on',
+  '24-excluded-after-reload',
+  '25-sprint-backlog-dialog',
+  '26-sprint-editor',
+  '27-sprint-tasks',
+  '28-sprint-result',
+  '29-sprint-list',
+  '30-overview',
+  '31-calibration',
+  '32-calibration-personal',
+  '33-data-coverage',
+  '34-system-vs-human',
+  '35-sync-schedule',
+  '36-overview-light',
 ];
 
-/** Parses `--dark` and `--base-url <url>` / `--base-url=<url>`. */
+/** The one picture of the light theme in a run of the dark one. */
+const LIGHT_SHOT = '36-overview-light';
+
+/** Parses `--light` and `--base-url <url>` / `--base-url=<url>`. */
 export function parseArgs(argv, env = process.env) {
-  const options = { dark: false, baseUrl: env.E2E_BASE_URL || 'http://localhost:4200' };
+  const options = { light: false, baseUrl: env.E2E_BASE_URL || 'http://localhost:4200' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--dark') {
-      options.dark = true;
+    if (arg === '--light') {
+      options.light = true;
     } else if (arg === '--base-url') {
       const value = argv[++i];
       if (!value) {
@@ -105,16 +144,16 @@ export function parseArgs(argv, env = process.env) {
     } else if (arg.startsWith('--base-url=')) {
       options.baseUrl = arg.slice('--base-url='.length);
     } else {
-      throw new Error(`Unknown argument: ${arg} (use --dark, --base-url <url>)`);
+      throw new Error(`Unknown argument: ${arg} (use --light, --base-url <url>)`);
     }
   }
   options.baseUrl = options.baseUrl.replace(/\/$/, '');
   return options;
 }
 
-/** The file name of a picture: stable, with `-dark` for the dark theme. */
-export function fileNameOf(name, dark) {
-  return `${name}${dark ? '-dark' : ''}.png`;
+/** The file name of a picture: stable, with `-light` for a run in the light theme. */
+export function fileNameOf(name, light) {
+  return `${name}${light ? '-light' : ''}.png`;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +251,7 @@ async function main() {
     browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 2,
-      colorScheme: options.dark ? 'dark' : 'light',
+      colorScheme: options.light ? 'light' : 'dark',
       locale: 'uk-UA',
       timezoneId: 'Europe/Kiev',
     });
@@ -241,11 +280,18 @@ async function main() {
     if ((await page.locator('app-error-state').count()) > 0) {
       throw new Error('the page shows an error block');
     }
+    // A page behind the sign-in shows the whole menu.
+    if ((await page.locator('mat-sidenav').count()) > 0) {
+      const menu = await page.locator('mat-sidenav').innerText();
+      if (!menu.includes('Огляд') || !menu.includes('Планування спринту')) {
+        throw new Error('the menu lacks "Огляд" or "Планування спринту"');
+      }
+    }
   }
 
   /** One picture. `emptyReason()` returns a text when the page is empty for lack of data. */
   async function shot(name, prepare, emptyReason = async () => null) {
-    const file = fileNameOf(name, options.dark);
+    const file = fileNameOf(name, options.light);
     try {
       await prepare();
       await assertReady();
@@ -332,15 +378,47 @@ async function main() {
     await page.locator('input[type="email"]').fill(LEAD_EMAIL);
     await page.locator('input[type="password"]').fill(password);
     await page.locator('button[type="submit"]').click();
-    await page.waitForURL(/\/forecast$/, { timeout: 30_000 });
+    await page.waitForURL(/\/overview$/, { timeout: 30_000 });
     await page.locator('mat-toolbar').waitFor();
     await reserve('forecast', 12);
 
     // 02: the form of DEMO, filled in (not sent yet).
     await shot('02-forecast-form', async () => {
       await chooseProject(DEMO_NAME);
+      await page.getByRole('link', { name: 'Прогноз', exact: true }).click();
+      await page.waitForURL(/\/forecast$/);
       await fillForecastForm('Export reports to Excel for large projects', '8');
+      // The suggestions of a tag field must not cover the form in the picture.
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.locator('.mat-mdc-autocomplete-panel').waitFor({ state: 'hidden' });
+      await scrollToTop();
     });
+
+    // 22 and 23: the switch beside the button, off (the default) and on.
+    const confident = () => page.getByRole('switch', { name: 'Я впевнений у задачі' });
+    // The suggestions of the last tag field are still open and would cover the switch.
+    const showActions = async () => {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.locator('.mat-mdc-autocomplete-panel').waitFor({ state: 'hidden' });
+      await page
+        .locator('mat-sidenav-content')
+        .evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    };
+    await shot('22-form-confident-off', async () => {
+      await showActions();
+      if (await confident().isChecked()) {
+        throw new Error('the switch is on by default');
+      }
+    });
+    await shot('23-form-confident-on', async () => {
+      await confident().click();
+      await showActions();
+    });
+    if (await confident().isChecked()) {
+      await confident().click();
+    }
 
     // 03: the result.
     await shot('03-forecast-result', async () => {
@@ -416,6 +494,16 @@ async function main() {
       async () => null,
     );
 
+    // 24: the same forecast loaded from nothing: what was excluded is still excluded.
+    await shot('24-excluded-after-reload', async () => {
+      await reserve('auth', 1);
+      await page.reload();
+      const panel = page.locator('mat-expansion-panel.excluded-panel');
+      await panel.locator('mat-expansion-panel-header').click();
+      await panel.locator('app-analog-card').first().waitFor();
+      await panel.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    });
+
     // 08: a refusal on SMALL.
     await shot('08-abstained-small', async () => {
       await openInApp('/forecast');
@@ -465,21 +553,24 @@ async function main() {
       }
       return null;
     };
+    /** The report of a tab is there and its charts, if it has any, are drawn. */
+    const analyticsReady = async () => {
+      await page.waitForTimeout(250);
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll(
+            'mat-tab-nav-panel .skeleton, mat-tab-nav-panel app-bar-chart .placeholder',
+          ).length === 0,
+        null,
+        { timeout: 30_000 },
+      );
+    };
     await shot(
       '11-trust',
       async () => {
         await page.getByRole('link', { name: 'Аналітика' }).click();
         await page.getByRole('heading', { name: 'Чи можна довіряти прогнозам' }).waitFor();
-        await page.waitForFunction(
-          () => document.querySelectorAll('mat-tab-nav-panel [role="status"]').length === 0,
-          null,
-          { timeout: 30_000 },
-        );
-        await page
-          .locator('mat-tab-nav-panel app-bar-chart canvas')
-          .first()
-          .waitFor({ timeout: 8_000 })
-          .catch(() => {});
+        await analyticsReady();
       },
       analyticsEmpty('trust'),
     );
@@ -489,16 +580,8 @@ async function main() {
       '12-estimation',
       async () => {
         await page.getByRole('tab', { name: 'Оцінювання в команді' }).click();
-        await page.waitForFunction(
-          () => document.querySelectorAll('mat-tab-nav-panel [role="status"]').length === 0,
-          null,
-          { timeout: 30_000 },
-        );
-        await page
-          .locator('mat-tab-nav-panel app-bar-chart canvas')
-          .first()
-          .waitFor({ timeout: 8_000 })
-          .catch(() => {});
+        await page.locator('app-estimation-tab').waitFor();
+        await analyticsReady();
       },
       analyticsEmpty('estimation'),
     );
@@ -508,21 +591,12 @@ async function main() {
       '13-estimation-hidden-small',
       async () => {
         await chooseProject(SMALL_NAME);
-        await page.waitForFunction(
-          () => document.querySelectorAll('mat-tab-nav-panel [role="status"]').length === 0,
-          null,
-          { timeout: 30_000 },
-        );
-        await page
-          .locator('mat-tab-nav-panel app-bar-chart canvas')
-          .first()
-          .waitFor({ timeout: 8_000 })
-          .catch(() => {});
+        await analyticsReady();
       },
       async () => {
         // textContent, because the table sits in a closed <details>.
         const text = await page.locator('mat-tab-nav-panel').evaluate((el) => el.textContent ?? '');
-        return /замала для показу|Частину груп приховано/.test(text)
+        return /Приховано через малу кількість|Частину груп приховано/.test(text)
           ? null
           : 'UNEXPECTED: no hidden group is shown on SMALL';
       },
@@ -622,6 +696,161 @@ async function main() {
       await cancel.click();
     }
 
+    // 25-29: sprint planning (see the note at the top of the file).
+    const PLAN_NAME = 'Спринт 13 (демо)';
+    const resultCard = () => page.locator('mat-card.result');
+    const planRow = () => page.locator('table.table tbody tr').filter({ hasText: PLAN_NAME });
+    const openPlans = async () => {
+      await page.getByRole('link', { name: 'Планування спринту' }).click();
+      await page.getByRole('heading', { name: 'Плани спринтів' }).waitFor();
+      await page.locator('table.table tbody tr, app-empty-state').first().waitFor();
+    };
+    const deletePlan = async () => {
+      if ((await planRow().count()) === 0) {
+        return;
+      }
+      await page.getByRole('button', { name: `Видалити план «${PLAN_NAME}»` }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
+      await planRow().waitFor({ state: 'detached' });
+      await page.locator('table.table tbody tr, app-empty-state').first().waitFor();
+    };
+
+    await shot('25-sprint-backlog-dialog', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await reserve('forecast', 3);
+      await openPlans();
+      await deletePlan();
+      await page.getByRole('link', { name: 'Новий план' }).first().click();
+      await page.getByLabel('Назва плану').fill(PLAN_NAME);
+      await page.getByLabel('Ємність, год').fill('48');
+      await page.getByRole('button', { name: 'Додати', exact: false }).first().click();
+      await page.getByRole('menuitem', { name: 'З беклогу Jira' }).click();
+      const dialog = page.getByRole('dialog');
+      const issues = dialog.locator('li');
+      await issues.first().waitFor();
+      let chosen = 0;
+      for (let i = 0; i < (await issues.count()) && chosen < 5; i++) {
+        if (!/Spike/.test(await issues.nth(i).innerText())) {
+          await issues.nth(i).getByRole('checkbox').check();
+          chosen++;
+        }
+      }
+      await issues.filter({ hasText: 'Spike' }).first().getByRole('checkbox').check();
+      // The ripple of the last box fades out.
+      await page.waitForTimeout(600);
+    });
+
+    await shot('26-sprint-editor', async () => {
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: /Створити прогнози/ }).click();
+      await dialog.getByText(/Додано в план/).waitFor({ timeout: 90_000 });
+      await dialog.getByRole('button', { name: 'Готово' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      await resultCard().locator('.headline').waitFor();
+      await page.evaluate(() => document.activeElement?.blur());
+      await scrollToTop();
+    });
+
+    await shot('27-sprint-tasks', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page
+        .locator('app-sprint-task-table')
+        .evaluate((el) => el.closest('mat-card').scrollIntoView({ block: 'start' }));
+    });
+
+    await shot('28-sprint-result', async () => {
+      await page.setViewportSize({ width: 1440, height: 1700 });
+      await resultCard().locator('app-sprint-chart canvas').nth(1).waitFor({ timeout: 30_000 });
+      await resultCard().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    });
+
+    await shot('29-sprint-list', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByRole('button', { name: 'Зберегти план' }).click();
+      await page.getByText('Усі зміни збережено.').waitFor();
+      // The message of the saving would cover the list.
+      await page.locator('mat-snack-bar-container button').click();
+      await page.locator('mat-snack-bar-container').waitFor({ state: 'detached' });
+      await openPlans();
+      await planRow().waitFor();
+      await scrollToTop();
+    });
+    // 30: the first page, with the plan of 29 on it. 36: the same in the light theme.
+    const openOverview = async () => {
+      await page.getByRole('link', { name: 'Огляд', exact: true }).click();
+      await page.getByRole('heading', { name: 'Огляд', exact: true }).waitFor();
+      await page.locator('app-overview-page mat-card').first().waitFor();
+      await scrollToTop();
+    };
+    await shot('30-overview', openOverview);
+    if (!options.light) {
+      await shot(LIGHT_SHOT, async () => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await openOverview();
+      });
+      await page.emulateMedia({ colorScheme: 'dark' });
+    }
+
+    await deletePlan().catch((error) => {
+      const reason = String(error.message ?? error).split('\n')[0];
+      console.warn(`WARNING: the demo sprint plan was not deleted: ${reason}`);
+    });
+
+    // 31-34: the other tabs of the analytics (DEMO, looked at only).
+    const openTab = async (name) => {
+      await page.getByRole('link', { name: 'Аналітика' }).click();
+      await page.getByRole('tab', { name }).click();
+      // Neither the focus nor the pointer should tint the tab in the picture.
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(700, 4);
+    };
+    const charts = () => page.locator('mat-tab-nav-panel app-bar-chart canvas');
+
+    await shot(
+      '31-calibration',
+      async () => {
+        await page.setViewportSize({ width: 1440, height: 1450 });
+        await openTab('Калібрування');
+        await page.locator('app-calibration-tab').waitFor();
+        await analyticsReady();
+        await charts().first().waitFor({ timeout: 30_000 });
+        await scrollToTop();
+      },
+      analyticsEmpty('calibration'),
+    );
+    await shot(
+      '32-calibration-personal',
+      async () => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.locator('app-personal-calibration canvas').first().waitFor();
+        await page
+          .locator('section[aria-labelledby="personal-title"]')
+          .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      },
+      async () =>
+        (await page.locator('app-personal-calibration canvas').count()) === 0
+          ? 'the personal chart has too few forecasts with a recorded result'
+          : null,
+    );
+    await shot('33-data-coverage', async () => {
+      await openTab('Дані');
+      await page.locator('app-data-tab table tbody tr').first().waitFor();
+      await scrollToTop();
+    });
+    await shot('34-system-vs-human', async () => {
+      await openTab('Система проти людини');
+      await page.locator('app-versus-tab .tile').first().waitFor();
+      await scrollToTop();
+    });
+
+    // 35: the schedule of the imports and the runs with who asked for them (nothing is pressed).
+    await shot('35-sync-schedule', async () => {
+      await settingsLink('Синхронізація').click();
+      await page.locator('app-sync-schedule mat-button-toggle').first().waitFor();
+      await page.getByRole('heading', { name: 'Останні запуски' }).waitFor();
+      await scrollToTop();
+    });
+
     // 18: the accuracy section of the demo developer (too few forecasts with a result).
     // A separate browser context: the lead's session stays untouched and is closed first.
     await context.close();
@@ -635,7 +864,7 @@ async function main() {
     await page.locator('input[type="email"]').fill(DEV_EMAIL);
     await page.locator('input[type="password"]').fill(password);
     await page.locator('button[type="submit"]').click();
-    await page.waitForURL(/\/forecast$/, { timeout: 30_000 });
+    await page.waitForURL(/\/overview$/, { timeout: 30_000 });
     await page.locator('mat-toolbar').waitFor();
     await shot(
       '18-profile-accuracy-insufficient',
@@ -665,7 +894,7 @@ async function main() {
   }
 
   // The summary, in the order of the plan.
-  const ordered = SHOT_NAMES.map(
+  const ordered = SHOT_NAMES.filter((name) => !(options.light && name === LIGHT_SHOT)).map(
     (name) =>
       results.find((r) => r.name === name) ?? {
         name,
@@ -674,7 +903,7 @@ async function main() {
         empty: null,
       },
   );
-  console.log(`\nScreenshots (${options.dark ? 'dark' : 'light'} theme) in docs/screenshots/:`);
+  console.log(`\nScreenshots (${options.light ? 'light' : 'dark'} theme) in docs/screenshots/:`);
   for (const r of ordered) {
     console.log(
       `  ${r.file ? 'ok     ' : 'FAILED '} ${r.name}${r.problem ? `  - ${r.problem}` : ''}`,

@@ -2,6 +2,11 @@ node_modules
 dist
 .angular
 coverage
+e2e
+test-results
+playwright-report
+src/testing
+src/**/*.spec.ts
 plans
 docs
 .vscode

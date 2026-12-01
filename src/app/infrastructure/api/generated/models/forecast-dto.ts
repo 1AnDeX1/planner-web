@@ -24,6 +24,7 @@ import { ForecastTextModeDto } from '../models/forecast-text-mode-dto';
 import { LinkSource } from '../models/link-source';
 import { LinkedIssueDto } from '../models/linked-issue-dto';
 import { Source } from '../models/source';
+import { UserActionsDto } from '../models/user-actions-dto';
 
 export class ForecastDto {
     id!: string;
@@ -55,6 +56,8 @@ export class ForecastDto {
     actualStatus!: ActualStatus;
     actualUnavailableReason!: ActualUnavailableReason2 | undefined;
     analogSources!: AnalogSourcesDto;
+    confidentInTask!: boolean;
+    userActions!: UserActionsDto;
 
     [key: string]: any;
 
@@ -97,6 +100,8 @@ export class ForecastDto {
             this.actualStatus = _data["actualStatus"];
             this.actualUnavailableReason = _data["actualUnavailableReason"];
             this.analogSources = _data["analogSources"] ? AnalogSourcesDto.fromJS(_data["analogSources"]) : new AnalogSourcesDto();
+            this.confidentInTask = _data["confidentInTask"];
+            this.userActions = _data["userActions"] ? UserActionsDto.fromJS(_data["userActions"]) : new UserActionsDto();
         }
     }
 
@@ -146,6 +151,8 @@ export class ForecastDto {
         data["actualStatus"] = this.actualStatus;
         data["actualUnavailableReason"] = this.actualUnavailableReason;
         data["analogSources"] = this.analogSources ? this.analogSources.toJSON() : undefined as any;
+        data["confidentInTask"] = this.confidentInTask;
+        data["userActions"] = this.userActions ? this.userActions.toJSON() : undefined as any;
         return data;
     }
 }

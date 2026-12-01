@@ -10,4 +10,5 @@
 export enum LinkSource {
     Manual = "manual",
     Created = "created",
+    Backlog = "backlog",
 }

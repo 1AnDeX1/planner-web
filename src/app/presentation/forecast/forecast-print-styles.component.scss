@@ -25,6 +25,11 @@
     display: none !important;
   }
 
+  // The sheet is the container.
+  .shell .page-container {
+    max-width: none !important;
+  }
+
   // Controls, and what only makes sense on a screen (the canvas chart repeats the list).
   app-forecast-view {
     .mat-mdc-button-base,
@@ -35,11 +40,6 @@
     .table-toggle summary,
     #fact {
       display: none !important;
-    }
-
-    .view {
-      max-width: none;
-      padding: 0;
     }
 
     // The card of the analogs is longer than a sheet: it may break, each analog may not.

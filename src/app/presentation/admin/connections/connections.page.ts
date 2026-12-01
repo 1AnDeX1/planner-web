@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle, MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -24,6 +23,7 @@ import { ErrorStateComponent } from '../../shared/error-state/error-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ConnectionFormComponent } from './connection-form.component';
 import { describeTestFailure } from './test-failure';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 /**
  * `/admin/connections`: the user connections to trackers, with check, change and delete, and the
@@ -32,13 +32,13 @@ import { describeTestFailure } from './test-failure';
 @Component({
   selector: 'app-connections-page',
   imports: [
+    SkeletonComponent,
     ConnectionFormComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     MatButton,
     MatIcon,
     MatOption,
-    MatProgressSpinner,
     MatSelect,
     MatSlideToggle,
     PageHeaderComponent,

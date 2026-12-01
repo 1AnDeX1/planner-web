@@ -1,8 +1,5 @@
-const monthFormat = new Intl.DateTimeFormat('uk-UA', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+import { formatMonth } from '../common/month-format';
+
 const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /**
@@ -14,11 +11,5 @@ export function formatMonthKey(key: string): string {
   if (match === null) {
     return key;
   }
-  const parts = monthFormat.formatToParts(
-    new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
-  );
-  return parts
-    .filter((part) => part.type === 'month' || part.type === 'year')
-    .map((part) => part.value)
-    .join(' ');
+  return formatMonth(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)), true);
 }

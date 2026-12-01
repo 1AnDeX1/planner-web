@@ -1,0 +1,138 @@
+:host {
+  display: block;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-title-small);
+  }
+}
+
+tbody tr {
+  background: var(--mat-sys-surface);
+}
+
+tr.boundary td {
+  border-bottom: 3px solid var(--mat-sys-primary);
+}
+
+tr.boundary.pending td {
+  border-bottom-style: dashed;
+  border-bottom-color: var(--mat-sys-outline);
+}
+
+.task {
+  min-width: 200px;
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.key {
+  display: block;
+  font: var(--mat-sys-label-medium);
+}
+
+.boundary-label,
+.boundary-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-medium);
+}
+
+.boundary-label mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.boundary-label {
+  margin-top: 4px;
+}
+
+.boundary-note {
+  margin: 0;
+  padding: 8px;
+  border-bottom: 3px solid var(--mat-sys-primary);
+}
+
+.pending .boundary-label,
+.boundary-note.pending {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.handle-cell {
+  width: 32px;
+}
+
+.handle {
+  display: inline-flex;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: grab;
+  touch-action: none;
+}
+
+// The preview is moved to <body>: it keeps this component's styles, not the table's.
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  padding: 8px 12px;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  box-shadow: var(--mat-sys-level3);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drag-animating,
+.cdk-drop-list-dragging tr:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

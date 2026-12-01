@@ -18,6 +18,11 @@ export interface ProblemExtras {
   readonly availableIssueTypes?: readonly string[];
   /** `forecast.issue_created_not_linked`: the key of the issue that does exist. */
   readonly issueKey?: string;
+  /**
+   * `sprint_plan.no_forecastable_items`: why no task of the plan can take part, as it was sent
+   * (the feature that shows it checks the entries).
+   */
+  readonly excluded?: readonly unknown[];
 }
 
 export interface AppErrorInit extends ProblemExtras {
@@ -52,6 +57,7 @@ export class AppError extends Error {
       trackerMessages: init.trackerMessages,
       availableIssueTypes: init.availableIssueTypes,
       issueKey: init.issueKey,
+      excluded: init.excluded,
     };
   }
 }

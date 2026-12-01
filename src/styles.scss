@@ -31,6 +31,41 @@ body {
   height: 100%;
 }
 
+// One visible focus ring for what is reached with the keyboard. Material shows only a faint state
+// layer on its buttons and links.
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+.mat-mdc-checkbox:has(input:focus-visible),
+.mat-mdc-radio-button:has(input:focus-visible) {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// A toggle of a group, a tab, a navigation item and a sortable header are clipped by what holds
+// them, so their ring is drawn inside. (The longer selectors outweigh Material's `outline: none`.)
+.mat-button-toggle-group .mat-button-toggle-button:focus-visible,
+.mat-mdc-tab-link.mdc-tab:focus-visible,
+.mat-mdc-list-item.mdc-list-item:focus-visible,
+.mat-sort-header-container.mat-focus-indicator:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -3px;
+}
+
+// Less motion when the user asks for it. The loading indicators keep moving: standing still they
+// would say nothing.
+@media (prefers-reduced-motion: reduce) {
+  *:not([class*='progress'], [class*='progress'] *),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   margin: 0;
   background: var(--mat-sys-surface);

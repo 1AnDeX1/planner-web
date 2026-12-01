@@ -5,9 +5,7 @@
     <app-error-state [error]="store.error()" (retry)="reload()" />
   }
   @case ('loading') {
-    <div class="state" role="status" [attr.aria-label]="'common.loading' | transloco">
-      <mat-progress-spinner mode="indeterminate" diameter="40" />
-    </div>
+    <app-skeleton />
   }
   @case ('ready') {
     <p class="intro">{{ 'connections.intro' | transloco }}</p>

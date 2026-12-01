@@ -23,7 +23,7 @@
 }
 
 .kind {
-  min-width: 220px;
+  flex: 0 0 240px;
 }
 
 .note,
@@ -86,6 +86,10 @@
 .caption {
   margin: 4px 0;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.scroll {
+  overflow-x: auto;
 }
 
 .runs {

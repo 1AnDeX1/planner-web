@@ -24,6 +24,7 @@ export class ForecastsAdapter extends ForecastsPort {
       components: [...request.components],
       labels: [...request.labels],
       userEstimateMinutes: request.userEstimateMinutes ?? undefined,
+      confidentInTask: request.confidentInTask,
     });
     return mapForecast(await firstValueFrom(this.client.createForecast(projectId, body)));
   }

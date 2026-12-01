@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>{{ 'sprints.addForecasts.title' | transloco }}</h2>
+<mat-dialog-content>
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-label>{{ 'sprints.addForecasts.search' | transloco }}</mat-label>
+    <input
+      #searchInput
+      matInput
+      type="search"
+      autocomplete="off"
+      cdkFocusInitial
+      [value]="search()"
+      (input)="search.set(searchInput.value)"
+    />
+  </mat-form-field>
+
+  @if (tasks.status() === 'loading') {
+    <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+  }
+  @if (tasks.status() === 'error') {
+    <app-error-state [error]="tasks.error()" (retry)="reload()" />
+  }
+
+  <p class="muted" role="status">
+    {{ 'sprints.addForecasts.chosen' | transloco: { count: count(), free: data.free } }}
+  </p>
+
+  @if (tasks.status() === 'ready' && rows().length === 0) {
+    <p class="muted">
+      {{
+        (search() ? 'sprints.addForecasts.nothingFound' : 'sprints.addForecasts.none') | transloco
+      }}
+    </p>
+  }
+
+  <ul class="list" [attr.aria-label]="'sprints.addForecasts.listLabel' | transloco">
+    @for (row of rows(); track row.id) {
+      <li [class.disabled]="row.refused">
+        <mat-checkbox
+          [checked]="row.checked"
+          [disabled]="row.refused || (!row.checked && full())"
+          (change)="toggle(row.id, $event.checked)"
+        >
+          <span class="line">
+            @if (row.issueKey) {
+              <span class="key">{{ row.issueKey }}</span>
+            }
+            <span class="title">{{ row.title }}</span>
+          </span>
+          <span class="meta">
+            {{ row.date }} ·
+            @if (row.refused) {
+              <strong>{{ 'sprints.addForecasts.refused' | transloco }}</strong>
+            } @else {
+              {{ row.range }}
+            }
+          </span>
+        </mat-checkbox>
+      </li>
+    }
+  </ul>
+
+  @if (tasks.total() > tasks.forecasts().length) {
+    <p class="muted" role="note">
+      {{
+        'forecasts.list.truncated'
+          | transloco: { shown: tasks.forecasts().length, total: tasks.total() }
+      }}
+    </p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="undefined">
+    {{ 'common.cancel' | transloco }}
+  </button>
+  <button mat-flat-button type="button" [disabled]="count() === 0" (click)="add()">
+    {{ 'sprints.addForecasts.submit' | transloco: { count: count() } }}
+  </button>
+</mat-dialog-actions>

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogClose } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AnalogDetailStore } from '../../../application/forecasts/analog-detail.store';
 import { formatDate } from '../../../domain/common/date-format';
@@ -12,6 +11,7 @@ import { Analog } from '../../../domain/forecasts/forecast';
 import { DurationText } from '../../shared/duration-text';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
 import { TermTooltipComponent } from '../../shared/term-tooltip/term-tooltip.component';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 export interface AnalogPanelData {
   readonly analog: Analog;
@@ -28,12 +28,12 @@ export interface AnalogPanelData {
 @Component({
   selector: 'app-analog-panel',
   imports: [
+    SkeletonComponent,
     ErrorStateComponent,
     MatButton,
     MatDialogClose,
     MatIcon,
     MatIconButton,
-    MatProgressSpinner,
     TermTooltipComponent,
     TranslocoPipe,
   ],

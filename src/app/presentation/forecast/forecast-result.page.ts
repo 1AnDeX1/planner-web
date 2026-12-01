@@ -7,9 +7,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { map } from 'rxjs';
 import { ForecastStore } from '../../application/forecasts/forecast.store';
 import { ProjectContextStore } from '../../application/projects/project-context.store';
@@ -18,6 +16,7 @@ import { FORECAST_NOT_FOUND_MESSAGE_KEY } from '../errors/status-error.page';
 import { ErrorStateComponent } from '../shared/error-state/error-state.component';
 import { ForecastPrintStylesComponent } from './forecast-print-styles.component';
 import { ForecastViewComponent } from './forecast-view/forecast-view.component';
+import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 
 /**
  * `/forecasts/:id`: opens one forecast of the active project. The address is the source of truth;
@@ -26,11 +25,10 @@ import { ForecastViewComponent } from './forecast-view/forecast-view.component';
 @Component({
   selector: 'app-forecast-result-page',
   imports: [
+    SkeletonComponent,
     ErrorStateComponent,
     ForecastPrintStylesComponent,
     ForecastViewComponent,
-    MatProgressSpinner,
-    TranslocoPipe,
   ],
   template: `
     <app-forecast-print-styles />
@@ -54,21 +52,13 @@ import { ForecastViewComponent } from './forecast-view/forecast-view.component';
         </div>
       }
       @case ('loading') {
-        <div class="state loading" role="status" [attr.aria-label]="'common.loading' | transloco">
-          <mat-progress-spinner mode="indeterminate" diameter="40" />
-        </div>
+        <app-skeleton />
       }
     }
   `,
   styles: `
     :host {
       display: block;
-    }
-
-    .state {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 24px 16px;
     }
 
     .loading {

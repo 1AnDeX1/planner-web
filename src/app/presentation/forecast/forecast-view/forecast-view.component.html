@@ -1,7 +1,7 @@
 <div class="view">
   <header class="header">
     <div class="titles">
-      <h1>{{ 'forecast.result.title' | transloco }}</h1>
+      <h1 #pageTitle tabindex="-1">{{ 'forecast.result.title' | transloco }}</h1>
       <p class="issue-title">{{ task().title }}</p>
     </div>
     <div class="header-actions">
@@ -156,14 +156,15 @@
         @if (sourcesText(); as text) {
           <p class="muted">{{ text }}</p>
         }
-        @if (textModeText(); as mode) {
-          <p class="muted">
+        <p class="muted">
+          @if (textModeText(); as mode) {
             {{ 'forecast.result.textMode.label' | transloco: { mode: mode.used } }}
             @if (mode.fallback; as reason) {
               {{ reason }}
             }
-          </p>
-        }
+          }
+          {{ variantText() }}
+        </p>
         @if (simpleModel()) {
           <p class="banner" role="note">
             <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">science</mat-icon>
@@ -266,6 +267,10 @@
                   }
           }}
         </p>
+        <p class="muted">{{ variantText() }}</p>
+        @if (recalc.state().excluded.length > 0) {
+          <app-restore-all-button [focusAfter]="pageTitle" />
+        }
       </mat-card>
 
       @if (current.abstain.nearest.length > 0) {

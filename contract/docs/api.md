@@ -34,11 +34,21 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | PATCH | `/projects/{id}/forecast-parameters` | `updateForecastParameters` | team lead | 09 | global |
 | POST | `/projects/{id}/sync` | `startSync` | team lead | 06 | sync (by user) |
 | GET | `/projects/{id}/sync-runs` | `listSyncRuns` | team lead | 06 | global |
+| GET | `/projects/{id}/sync-schedule` | `getSyncSchedule` | team lead | 18 | global |
+| PUT | `/projects/{id}/sync-schedule` | `updateSyncSchedule` | team lead | 18 | global |
+| GET | `/projects/{projectId}/analytics/by-type` | `getTypeAnalytics` | project member | 18 | global |
+| GET | `/projects/{projectId}/analytics/calibration` | `getCalibrationAnalytics` | project member | 18 | global |
+| GET | `/projects/{projectId}/analytics/data-coverage` | `getDataCoverageAnalytics` | team lead | 18 | global |
 | GET | `/projects/{projectId}/analytics/estimation` | `getEstimationAnalytics` | team lead | 10 | global |
+| GET | `/projects/{projectId}/analytics/system-vs-human` | `getSystemVsHumanAnalytics` | team lead | 18 | global |
 | GET | `/projects/{projectId}/audit` | `listAuditEntries` | team lead | 09 | global |
+| GET | `/projects/{projectId}/backlog` | `getBacklog` | project member | 17 | forecast (by user) |
 | GET | `/projects/{projectId}/forecast-input-options` | `getForecastInputOptions` | project member | 07 | global |
 | GET | `/projects/{projectId}/forecasts` | `listForecasts` | author of the forecast | 07 | global |
 | POST | `/projects/{projectId}/forecasts` | `createForecast` | project member | 07 | forecast (by user) |
+| GET | `/projects/{projectId}/forecasts/export` | `exportForecasts` | author of the forecast | 18 | global |
+| POST | `/projects/{projectId}/forecasts/from-backlog` | `createForecastFromBacklog` | project member | 17 | forecast (by user) |
+| POST | `/projects/{projectId}/forecasts/from-backlog/batch` | `createForecastsFromBacklog` | project member | 17 | forecast (by user) |
 | GET | `/projects/{projectId}/forecasts/{forecastId}` | `getForecast` | author of the forecast | 07 | global |
 | PUT | `/projects/{projectId}/forecasts/{forecastId}/link` | `linkForecast` | author of the forecast | 10 | forecast (by user) |
 | DELETE | `/projects/{projectId}/forecasts/{forecastId}/link` | `unlinkForecast` | author of the forecast | 10 | global |
@@ -50,9 +60,17 @@ All paths are under `/api/v1`. The contract itself is `openapi/planner.v1.json`;
 | POST | `/projects/{projectId}/members` | `addMember` | team lead | 09 | admin (by user) |
 | PUT | `/projects/{projectId}/members/{userId}` | `changeMemberRole` | team lead | 09 | global |
 | DELETE | `/projects/{projectId}/members/{userId}` | `removeMember` | team lead | 09 | global |
+| GET | `/projects/{projectId}/overview` | `getProjectOverview` | project member | 18 | global |
+| GET | `/projects/{projectId}/sprint-plans` | `listSprintPlans` | owner of the plan | 16 | global |
+| POST | `/projects/{projectId}/sprint-plans` | `createSprintPlan` | project member | 16 | global |
+| POST | `/projects/{projectId}/sprint-plans/preview` | `previewSprintPlan` | project member | 16 | sprintPreview (by user) |
+| GET | `/projects/{projectId}/sprint-plans/{planId}` | `getSprintPlan` | owner of the plan | 16 | global |
+| PUT | `/projects/{projectId}/sprint-plans/{planId}` | `updateSprintPlan` | owner of the plan | 16 | global |
+| DELETE | `/projects/{projectId}/sprint-plans/{planId}` | `deleteSprintPlan` | owner of the plan | 16 | global |
+| POST | `/projects/{projectId}/sprint-plans/{planId}/recompute` | `recomputeSprintPlan` | owner of the plan | 16 | global |
 | GET | `/projects/{projectId}/tracker-links` | `listProjectTrackerLinks` | team lead | 10 | global |
 | DELETE | `/projects/{projectId}/tracker-links/{userId}` | `revokeTrackerLink` | team lead | 10 | global |
 | GET | `/projects/{projectId}/trust` | `getTrust` | project member | 10 | global |
 | GET | `/system/ping` | `getSystemPing` | anyone | 01 | global |
 
-48 operations.
+66 operations.
