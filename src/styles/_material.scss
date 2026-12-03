@@ -1,0 +1,161 @@
+// Material 3 bound to the tokens of `_tokens.scss`: only theme variables, no copied component
+// styles. A system colour has to be a colour, so surfaces take the `-solid` tokens; gradients are
+// painted by the rules of `_components.scss`.
+@use '@angular/material' as mat;
+
+@mixin overrides() {
+  @include mat.theme-overrides(
+    (
+      primary: var(--pl-primary),
+      on-primary: var(--pl-on-primary),
+      primary-container: var(--pl-info-bg),
+      on-primary-container: var(--pl-info-text),
+      // The fact marker and its text use `secondary`: a green that is dark enough for text.
+      secondary: var(--pl-success-text),
+      on-secondary: var(--pl-surface-solid),
+      secondary-container: var(--pl-track),
+      on-secondary-container: var(--pl-text),
+      tertiary: var(--pl-estimate),
+      on-tertiary: var(--pl-surface-solid),
+      tertiary-container: var(--pl-warning-bg),
+      on-tertiary-container: var(--pl-warning-text),
+      error: var(--pl-danger),
+      on-error: var(--pl-on-danger),
+      error-container: var(--pl-danger-bg),
+      on-error-container: var(--pl-danger-text),
+      background: var(--pl-bg-solid),
+      on-background: var(--pl-text),
+      surface: var(--pl-surface-solid),
+      on-surface: var(--pl-text),
+      surface-variant: var(--pl-track),
+      on-surface-variant: var(--pl-text-muted),
+      surface-container-lowest: var(--pl-surface-solid),
+      surface-container-low: var(--pl-surface-solid),
+      surface-container: var(--pl-surface-solid),
+      surface-container-high: var(--pl-surface-soft-solid),
+      surface-container-highest: var(--pl-track),
+      surface-tint: var(--pl-primary),
+      outline: var(--pl-field-border),
+      outline-variant: var(--pl-border),
+      inverse-surface: var(--pl-inverse-surface),
+      inverse-on-surface: var(--pl-inverse-text),
+      inverse-primary: var(--pl-inverse-primary),
+      corner-small: var(--pl-radius-field),
+      corner-medium: var(--pl-radius-tile),
+      corner-large: var(--pl-radius-card),
+      corner-extra-large: var(--pl-radius-card),
+      // Headings and metric numbers.
+      headline-medium: 700 34px / 40px Roboto,
+      headline-medium-size: 34px,
+      headline-medium-line-height: 40px,
+      headline-medium-weight: 700,
+      headline-small: 700 28px / 36px Roboto,
+      headline-small-size: 28px,
+      headline-small-line-height: 36px,
+      headline-small-weight: 700,
+      title-large: 700 20px / 28px Roboto,
+      title-large-size: 20px,
+      title-large-line-height: 28px,
+      title-large-weight: 700,
+      title-medium: 700 16px / 24px Roboto,
+      title-medium-weight: 700,
+      title-small: 700 15px / 22px Roboto,
+      title-small-size: 15px,
+      title-small-line-height: 22px,
+      title-small-weight: 700,
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--pl-radius-field),
+      filled-container-height: var(--pl-control-height),
+      filled-label-text-size: 15px,
+      filled-label-text-weight: 700,
+      outlined-container-shape: var(--pl-radius-field),
+      outlined-container-height: var(--pl-control-height),
+      outlined-outline-color: var(--pl-border),
+      outlined-label-text-color: var(--pl-primary),
+      outlined-label-text-size: 15px,
+      outlined-label-text-weight: 700,
+      text-container-shape: var(--pl-radius-field),
+      text-container-height: var(--pl-control-height),
+      text-label-text-weight: 700,
+      tonal-container-shape: var(--pl-radius-field),
+      tonal-container-height: var(--pl-control-height),
+      tonal-label-text-weight: 700,
+      protected-container-shape: var(--pl-radius-field),
+      protected-container-height: var(--pl-control-height),
+    )
+  );
+
+  // The filled field is the aqua field: the label sits inside, above the value. The underline is
+  // replaced by a border all round (`_components.scss`).
+  @include mat.form-field-overrides(
+    (
+      filled-container-color: var(--pl-surface-soft-solid),
+      filled-container-shape: var(--pl-radius-field),
+      outlined-container-shape: var(--pl-radius-field),
+      filled-active-indicator-height: 0,
+      filled-focus-active-indicator-height: 0,
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      elevated-container-shape: var(--pl-radius-card),
+      outlined-container-shape: var(--pl-radius-card),
+      outlined-outline-color: var(--pl-border),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--pl-radius-card),
+      subhead-size: 20px,
+      subhead-line-height: 28px,
+      subhead-weight: 700,
+    )
+  );
+
+  @include mat.button-toggle-overrides(
+    (
+      shape: var(--pl-radius-pill),
+      height: var(--pl-control-height),
+      background-color: transparent,
+      text-color: var(--pl-text),
+      selected-state-background-color: var(--pl-pill),
+      selected-state-text-color: var(--pl-primary),
+      divider-color: transparent,
+    )
+  );
+
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      header-headline-color: var(--pl-text-muted),
+      header-headline-size: 12px,
+      header-headline-weight: 700,
+      header-headline-tracking: 0.5px,
+      row-item-outline-color: var(--pl-line),
+    )
+  );
+
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--pl-radius-field),
+    )
+  );
+
+  @include mat.expansion-overrides(
+    (
+      container-shape: var(--pl-radius-card),
+    )
+  );
+
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--pl-radius-field),
+    )
+  );
+}

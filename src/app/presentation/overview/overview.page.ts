@@ -1,3 +1,4 @@
+import { KeepUnitsPipe } from '../shared/keep-units.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,6 +50,7 @@ const READINESS_ICONS: Readonly<Record<ReadinessLevel, string>> = {
 @Component({
   selector: 'app-overview-page',
   imports: [
+    KeepUnitsPipe,
     SkeletonComponent,
     AccuracyMeterComponent,
     ErrorStateComponent,

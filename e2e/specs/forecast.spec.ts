@@ -32,6 +32,17 @@ test('[UC-02] a new task gets a range with its confidence and risk', async () =>
   await expectNoBrokenValues(main());
 });
 
+test('[UC-02] a printed forecast leaves out the tiles that repeat the bar', async () => {
+  const { page } = session;
+  const tiles = page.locator('app-range-bar .metrics');
+  await expect(tiles).toBeVisible();
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(tiles).toBeHidden();
+  await expect(page.locator('app-range-bar svg[role="img"]')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+});
+
 test('[UC-02] durations can be read in working days', async () => {
   const { page } = session;
   const units = page.getByRole('radiogroup', { name: 'Одиниці часу' });

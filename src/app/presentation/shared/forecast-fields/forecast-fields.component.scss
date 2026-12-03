@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -18,7 +20,7 @@ mat-form-field {
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
+  @include pl.pl-banner(info);
 }
 
 .estimate {

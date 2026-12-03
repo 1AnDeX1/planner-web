@@ -1,12 +1,21 @@
+@use '../../../styles/components' as pl;
+
+// The name, the capacity and its unit stand in one row where the card is wide enough.
 :host {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+:host > p,
+:host > .calculator,
+:host > .confidence {
+  flex: 0 0 100%;
 }
 
 .name {
-  width: 100%;
-  max-width: 560px;
+  flex: 1 1 280px;
 }
 
 .row {
@@ -17,7 +26,7 @@
 }
 
 .capacity {
-  width: 360px;
+  width: 280px;
 }
 
 .units {
@@ -32,8 +41,7 @@
 
 .calculator {
   summary {
-    cursor: pointer;
-    width: fit-content;
+    @include pl.pl-summary;
     color: var(--mat-sys-primary);
   }
 

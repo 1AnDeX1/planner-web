@@ -1,4 +1,12 @@
+@use '../../../styles/tokens';
+
 @media print {
+  // The palette and the shapes of the sheet (the selectors outweigh those of the themes).
+  html:root[data-theme],
+  html:root:not([data-theme]) {
+    @include tokens.paper;
+  }
+
   // Paper is light whatever the theme of the screen is.
   html,
   html[data-theme='dark'] {
@@ -47,6 +55,54 @@
     app-analog-card,
     app-range-bar {
       break-inside: avoid;
+    }
+
+    // The bar prints as a plain one: no tiles that repeat its numbers, no rings round its marks,
+    // and a flat narrow band.
+    app-range-bar {
+      .metrics,
+      .casing,
+      .marker-p50-core,
+      .p50-over-edge,
+      .p50-over-core {
+        display: none !important;
+      }
+
+      .axis {
+        stroke: var(--mat-sys-outline-variant) !important;
+        stroke-width: 1 !important;
+      }
+
+      .band {
+        y: 26px;
+        height: 20px;
+        rx: 4px;
+        fill: var(--mat-sys-primary-container);
+        stroke: var(--mat-sys-primary) !important;
+      }
+
+      .marker-p50 {
+        stroke: var(--mat-sys-primary) !important;
+        stroke-width: 4 !important;
+      }
+
+      .marker-actual {
+        stroke: var(--mat-sys-secondary) !important;
+      }
+
+      .actual,
+      .actual .name {
+        fill: var(--mat-sys-secondary) !important;
+      }
+
+      .label .name {
+        font: var(--mat-sys-label-medium) !important;
+      }
+
+      .label .value {
+        font-size: 14px !important;
+        font-weight: 500 !important;
+      }
     }
 
     // Backgrounds carry the range band and the badges.

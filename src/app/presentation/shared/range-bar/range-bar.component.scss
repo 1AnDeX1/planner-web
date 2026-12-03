@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -8,80 +10,117 @@
   padding: 0 56px;
 }
 
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 -56px 20px;
+}
+
 .chart {
   display: block;
   overflow: visible;
 }
 
 .axis {
-  stroke: var(--mat-sys-outline-variant);
-  stroke-width: 1;
+  stroke: var(--pl-border);
+  stroke-width: 2;
 }
 
+.from {
+  stop-color: var(--pl-range-from);
+}
+
+.to {
+  stop-color: var(--pl-range-to);
+}
+
+// The outline bounds the band where the pale end of the gradient would not.
 .band {
-  fill: var(--mat-sys-primary-container);
-  stroke: var(--mat-sys-primary);
+  stroke: var(--pl-primary);
   stroke-width: 1.5;
 }
 
 .marker {
   stroke-width: 2;
-  stroke: var(--mat-sys-on-surface-variant);
+  stroke: var(--pl-text-muted);
 }
 
-.marker-p50 {
-  stroke: var(--mat-sys-primary);
+// The marks on the band stand out of every point of its gradient: P50 is a light mark with a dark
+// edge; the others lie in a ring of the surface inside a ring of the edge colour.
+.casing-edge {
+  stroke: var(--pl-mark-edge);
+  stroke-width: 9;
+}
+
+.casing-gap {
+  stroke: var(--pl-surface-solid);
+  stroke-width: 7;
+}
+
+.marker-p50,
+.p50-over-edge {
+  stroke: var(--pl-mark-edge);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.marker-p50-core,
+.p50-over-core {
+  stroke: var(--pl-range-mark);
   stroke-width: 4;
   stroke-linecap: round;
 }
 
 .marker-estimate {
-  stroke: var(--mat-sys-tertiary);
+  stroke: var(--pl-estimate);
   stroke-dasharray: 6 4;
 }
 
 .marker-actual {
-  stroke: var(--mat-sys-secondary);
+  stroke: var(--pl-success-text);
   stroke-width: 3;
 }
 
 .marker-capacity {
-  stroke: var(--mat-sys-error);
+  stroke: var(--pl-capacity);
   stroke-width: 3;
 }
 
 .label {
-  fill: var(--mat-sys-on-surface);
+  fill: var(--pl-text);
   font: var(--mat-sys-body-medium);
   // A halo keeps the text readable where a marker line crosses it.
   paint-order: stroke;
-  stroke: var(--mat-sys-surface);
+  stroke: var(--pl-surface-solid);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
 
 .label .name {
-  fill: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
+  fill: var(--pl-text-muted);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .label .value {
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .estimate,
 .estimate .name {
-  fill: var(--mat-sys-tertiary);
+  fill: var(--pl-estimate);
 }
 
 .actual,
 .actual .name {
-  fill: var(--mat-sys-secondary);
+  fill: var(--pl-success-text);
 }
 
 .capacity,
 .capacity .name {
-  fill: var(--mat-sys-error);
+  fill: var(--pl-capacity);
 }
 
 .actual .arrow {
@@ -91,15 +130,14 @@
 .table-toggle {
   margin-top: 8px;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--pl-text-muted);
 
   summary {
-    cursor: pointer;
-    width: fit-content;
+    @include pl.pl-summary;
   }
 
   summary:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--pl-primary);
     outline-offset: 2px;
   }
 

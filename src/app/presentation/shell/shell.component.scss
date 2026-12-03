@@ -1,10 +1,13 @@
 :host {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100vh;
 }
 
 .shell {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -23,10 +26,11 @@
 }
 
 .toolbar {
-  --mat-toolbar-standard-height: 72px;
-  gap: 12px;
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface);
+  --mat-toolbar-standard-height: 80px;
+  gap: 16px;
+  padding: 0 24px;
+  background: transparent;
+  color: var(--pl-text);
 }
 
 .title {
@@ -38,28 +42,128 @@
 }
 
 .project-select {
-  width: 260px;
-  margin-top: 8px;
-  font-size: 14px;
+  --mat-form-field-filled-container-color: var(--pl-surface-solid);
+  --mat-form-field-container-height: 52px;
+  --mat-form-field-filled-with-label-container-padding-top: 22px;
+  --mat-form-field-filled-with-label-container-padding-bottom: 6px;
+  width: 300px;
+  font-size: 15px;
+}
+
+.user-button {
+  --mat-button-text-container-height: 46px;
+  --mat-button-text-container-shape: var(--pl-radius-pill);
+  --mat-button-text-label-text-color: var(--pl-text);
+  --mat-button-text-label-text-weight: 500;
+  --mat-button-text-horizontal-padding: 6px;
+  border: 1px solid var(--pl-border);
+  background: var(--pl-surface-solid);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pl-radius-pill);
+  background: var(--pl-primary-grad);
+  color: var(--pl-on-primary);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .user-name {
-  margin-left: 4px;
+  margin-inline: 10px;
 }
 
 .body {
+  --mat-sidenav-content-background-color: transparent;
+  --mat-sidenav-container-divider-color: transparent;
   flex: 1;
   min-height: 0;
 }
 
+// The drawer is only the place of the menu: the card inside it is what is seen.
 .sidenav {
-  width: 260px;
+  --mat-sidenav-container-background-color: transparent;
+  --mat-sidenav-container-elevation-shadow: none;
+  --mat-sidenav-container-shape: 0;
+  box-sizing: border-box;
+  width: 288px;
+  padding: 10px 0 10px 10px;
+  border: 0;
+}
+
+// Room around the card for its halo.
+.menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100% - 12px);
+  margin: 6px;
+  padding: 20px 12px 12px;
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-card);
+  background: var(--pl-surface);
+  box-shadow: var(--pl-halo);
+}
+
+a[mat-list-item] {
+  --mat-list-active-indicator-color: transparent;
+  --mat-list-active-indicator-shape: var(--pl-radius-field);
+  --mat-list-list-item-container-shape: var(--pl-radius-field);
+  --mat-list-list-item-one-line-container-height: 44px;
+  --mat-list-list-item-label-text-size: 15px;
+  --mat-list-list-item-label-text-weight: 500;
+  --mat-list-list-item-label-text-color: var(--pl-nav-text);
+  --mat-list-list-item-hover-label-text-color: var(--pl-nav-text);
+  --mat-list-list-item-focus-label-text-color: var(--pl-nav-text);
+  --mat-list-list-item-leading-icon-color: var(--pl-nav-text);
+  --mat-list-list-item-hover-leading-icon-color: var(--pl-nav-text);
+  --mat-list-list-item-leading-icon-size: 20px;
+  --mat-list-list-item-leading-icon-start-space: 14px;
+  --mat-list-list-item-leading-icon-end-space: 12px;
+  margin-bottom: 4px;
+}
+
+a[mat-list-item].mdc-list-item--activated {
+  --mat-list-list-item-label-text-color: var(--pl-nav-active-text);
+  --mat-list-list-item-hover-label-text-color: var(--pl-nav-active-text);
+  --mat-list-list-item-focus-label-text-color: var(--pl-nav-active-text);
+  --mat-list-list-item-leading-icon-color: var(--pl-nav-active-text);
+  --mat-list-list-item-hover-leading-icon-color: var(--pl-nav-active-text);
+  background: var(--pl-nav-active-grad);
+
+  &:focus-visible {
+    outline-color: var(--pl-nav-active-text);
+  }
+}
+
+mat-divider {
+  --mat-divider-color: var(--pl-line);
+  margin: 6px 12px;
+}
+
+// "New project" and the connections stay at the foot of the menu.
+.menu > mat-divider:last-of-type {
+  margin-top: auto;
 }
 
 .nav-heading {
-  margin: 16px 16px 0;
-  font: var(--mat-sys-title-small);
-  color: var(--mat-sys-on-surface-variant);
+  margin: 8px 14px 0;
+  color: var(--pl-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.settings-links a[mat-list-item] {
+  --mat-list-list-item-label-text-size: 14px;
+  --mat-list-list-item-label-text-weight: 400;
+  margin-bottom: 0;
+  padding-inline-start: 46px;
 }
 
 .content {
@@ -72,6 +176,23 @@
 .page-container {
   max-width: 1200px;
   margin-inline: auto;
+}
+
+// With a permanent menu the top bar stands over the page column only, beside the menu.
+@media (min-width: 1024px) {
+  .toolbar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 288px;
+    z-index: 2;
+    width: auto;
+  }
+
+  .body mat-sidenav-content {
+    height: calc(100% - 80px);
+    margin-top: 80px;
+  }
 }
 
 // Below 768 px the application is not usable: only the message is shown.

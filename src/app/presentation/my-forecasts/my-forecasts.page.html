@@ -220,14 +220,14 @@
                     </td>
                     <td>
                       @if (row.range; as range) {
-                        {{ range }}
+                        {{ range | keepUnits }}
                       } @else {
                         <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
                       }
                     </td>
                     <td>
                       @if (row.estimate; as estimate) {
-                        {{ estimate }}
+                        {{ estimate | keepUnits }}
                       } @else {
                         <span class="muted">{{ 'forecasts.list.noEstimate' | transloco }}</span>
                       }

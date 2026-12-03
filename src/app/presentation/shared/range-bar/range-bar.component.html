@@ -1,4 +1,22 @@
 <figure class="range-bar">
+  @if (showMetrics()) {
+    <!-- A picture of the numbers that the label of the bar and the table already say. -->
+    <div class="metrics" aria-hidden="true">
+      <div class="pl-metric">
+        <span class="pl-metric__label">P15</span>
+        <span class="pl-metric__value">{{ p15Text() }}</span>
+      </div>
+      <div class="pl-metric pl-metric--primary">
+        <span class="pl-metric__label">P50</span>
+        <span class="pl-metric__value">{{ p50Text() }}</span>
+      </div>
+      <div class="pl-metric">
+        <span class="pl-metric__label">P85</span>
+        <span class="pl-metric__value">{{ p85Text() }}</span>
+      </div>
+    </div>
+  }
+
   <svg
     class="chart"
     role="img"
@@ -7,14 +25,22 @@
     [attr.aria-label]="ariaLabel()"
     focusable="false"
   >
+    <defs>
+      <linearGradient [attr.id]="gradientId">
+        <stop class="from" offset="0" />
+        <stop class="to" offset="1" />
+      </linearGradient>
+    </defs>
+
     <line class="axis" x1="0" x2="100%" y1="36" y2="36" />
     <rect
       class="band"
+      [attr.fill]="'url(#' + gradientId + ')'"
       [attr.x]="p15() + '%'"
       [attr.width]="p85() - p15() + '%'"
-      y="26"
-      height="20"
-      rx="4"
+      y="24"
+      height="24"
+      rx="12"
     />
 
     <line
@@ -38,6 +64,7 @@
       y1="20"
       y2="52"
     />
+    <line class="marker-p50-core" [attr.x1]="p50() + '%'" [attr.x2]="p50() + '%'" y1="20" y2="52" />
 
     <text class="label" [attr.x]="p50() + '%'" y="12" text-anchor="middle">
       <tspan class="name">P50</tspan>
@@ -54,6 +81,22 @@
     </text>
 
     @if (estimate(); as position) {
+      @if (onBand(position)) {
+        <line
+          class="casing casing-edge"
+          [attr.x1]="position + '%'"
+          [attr.x2]="position + '%'"
+          y1="22"
+          y2="50"
+        />
+        <line
+          class="casing casing-gap"
+          [attr.x1]="position + '%'"
+          [attr.x2]="position + '%'"
+          y1="22"
+          y2="50"
+        />
+      }
       <line
         class="marker marker-estimate"
         [attr.x1]="position + '%'"
@@ -74,6 +117,22 @@
 
     @if (actualText() !== null) {
       @let factPosition = actual() ?? 0;
+      @if (onBand(factPosition)) {
+        <line
+          class="casing casing-edge"
+          [attr.x1]="factPosition + '%'"
+          [attr.x2]="factPosition + '%'"
+          y1="22"
+          y2="50"
+        />
+        <line
+          class="casing casing-gap"
+          [attr.x1]="factPosition + '%'"
+          [attr.x2]="factPosition + '%'"
+          y1="22"
+          y2="50"
+        />
+      }
       <line
         class="marker marker-actual"
         [attr.x1]="factPosition + '%'"
@@ -97,6 +156,22 @@
 
     @if (capacity() !== null) {
       @let capacityPosition = capacity() ?? 0;
+      @if (onBand(capacityPosition)) {
+        <line
+          class="casing casing-edge"
+          [attr.x1]="capacityPosition + '%'"
+          [attr.x2]="capacityPosition + '%'"
+          y1="22"
+          y2="50"
+        />
+        <line
+          class="casing casing-gap"
+          [attr.x1]="capacityPosition + '%'"
+          [attr.x2]="capacityPosition + '%'"
+          y1="22"
+          y2="50"
+        />
+      }
       <line
         class="marker marker-capacity"
         [attr.x1]="capacityPosition + '%'"
@@ -113,6 +188,13 @@
         <tspan class="name">{{ 'shared.rangeBar.capacity' | transloco }}</tspan>
         <tspan class="value" dx="6">{{ capacityText() }}</tspan>
       </text>
+    }
+
+    <!-- P50 once more, over the marks that came after it: where one of them stands on it, the other
+         mark still shows below the band, down to its label. On screens only. -->
+    @if (marked()) {
+      <line class="p50-over-edge" [attr.x1]="p50() + '%'" [attr.x2]="p50() + '%'" y1="20" y2="52" />
+      <line class="p50-over-core" [attr.x1]="p50() + '%'" [attr.x2]="p50() + '%'" y1="20" y2="52" />
     }
   </svg>
 

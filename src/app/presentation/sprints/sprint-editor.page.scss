@@ -1,3 +1,5 @@
+@use '../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -13,8 +15,7 @@ app-page-header {
 }
 
 .back {
-  display: inline-flex;
-  align-items: center;
+  @include pl.pl-target;
   gap: 4px;
   width: fit-content;
   color: var(--mat-sys-primary);
@@ -34,7 +35,7 @@ app-page-header {
 
 .card {
   gap: 12px;
-  padding: 20px;
+  padding: 24px 28px;
 }
 
 h2 {
@@ -65,13 +66,11 @@ h2 {
   align-items: center;
   gap: 12px;
   margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--mat-sys-corner-medium);
+  @include pl.pl-banner(info);
 }
 
 .banner.stale {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  @include pl.pl-banner(warning);
 
   span {
     flex: 1;
@@ -80,8 +79,7 @@ h2 {
 }
 
 .banner.problem {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  @include pl.pl-banner(danger);
 }
 
 // A fixed height, so the numbers below do not jump while a preview is under way.
@@ -97,19 +95,39 @@ h2 {
   margin-top: 8px;
 }
 
-.save-bar {
+// The plate with "save" stays at the bottom right of the window. It stands on a strip of the page
+// as wide as the content, so nothing shows half hidden beside it: the page ends above the strip and
+// goes under it as a whole. `styles.scss` keeps what gets the focus above the strip.
+.save-dock {
   position: sticky;
   bottom: 0;
-  z-index: 2;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 -8px -8px;
+  padding: 8px;
+  border-top: 1px solid var(--pl-border);
+  background: var(--pl-bg-solid);
+}
+
+.save-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
+  padding: 8px;
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-pill);
+  background: var(--pl-surface-solid);
+  box-shadow:
+    var(--pl-halo),
+    0 16px 32px -16px var(--pl-glow);
+
+  span:not(:empty) {
+    padding-inline-start: 14px;
+  }
 
   button {
+    --mat-button-filled-container-shape: var(--pl-radius-pill);
     gap: 8px;
   }
 }

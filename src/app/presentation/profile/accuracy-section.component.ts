@@ -92,7 +92,7 @@ const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
     }
 
     .section {
-      padding: 16px 24px 24px;
+      padding: 24px 28px;
     }
 
     .title {
@@ -127,9 +127,9 @@ const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
       flex-direction: column;
       gap: 4px;
       min-width: 180px;
-      padding: 12px 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--mat-sys-corner-medium);
+      padding: 14px 18px;
+      border-radius: var(--pl-radius-tile);
+      background: var(--pl-surface-soft);
     }
 
     .tile-label {
@@ -138,7 +138,7 @@ const ratioFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
     }
 
     .tile-value {
-      font: var(--mat-sys-headline-small);
+      font: var(--mat-sys-headline-medium);
     }
 
     .subtitle {

@@ -1,3 +1,4 @@
+import { KeepUnitsPipe } from '../shared/keep-units.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,7 +37,7 @@ interface RefusalCells {
  */
 @Component({
   selector: 'app-data-tab',
-  imports: [AnalyticsStateComponent, TranslocoPipe],
+  imports: [KeepUnitsPipe, AnalyticsStateComponent, TranslocoPipe],
   template: `
     <div class="tab">
       <h2 class="heading">{{ 'analytics.data.heading' | transloco }}</h2>
@@ -79,8 +80,8 @@ interface RefusalCells {
                   <th scope="row">{{ row.type }}</th>
                   <td class="number">{{ row.eligible }}</td>
                   @if (row.time; as time) {
-                    <td>{{ time.median }}</td>
-                    <td>{{ time.spread }}</td>
+                    <td>{{ time.median | keepUnits }}</td>
+                    <td>{{ time.spread | keepUnits }}</td>
                   } @else {
                     <td class="words" colspan="2">{{ row.timeText }}</td>
                   }
@@ -118,16 +119,19 @@ interface RefusalCells {
 
     th,
     td {
-      padding: 8px 12px 8px 0;
+      padding: 12px 12px 12px 0;
       text-align: left;
       vertical-align: top;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      border-bottom: 1px solid var(--pl-line);
       font-weight: 400;
     }
 
     thead th {
-      font: var(--mat-sys-label-large);
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--pl-text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
     }
 
     .number {

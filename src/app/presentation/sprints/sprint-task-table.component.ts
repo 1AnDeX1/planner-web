@@ -127,4 +127,9 @@ export class SprintTaskTableComponent {
       `button[data-move="${id}-${direction}"]`,
     );
   }
+
+  /** The two halves of "from – to", the dash staying with the first one. */
+  protected rangeParts(range: string | null): readonly string[] {
+    return (range ?? '…').split(/(?<=–) /);
+  }
 }

@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -23,14 +25,11 @@
   flex-direction: column;
   gap: 12px;
   margin-bottom: 24px;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  @include pl.pl-card;
 }
 
 .form-card h2 {
-  margin: 0;
-  font: var(--mat-sys-title-medium);
+  @include pl.pl-card-title;
 }
 
 .tracker-select {
@@ -38,7 +37,10 @@
 }
 
 .table-wrap {
+  position: relative;
   overflow-x: auto;
+  @include pl.pl-card;
+  padding: 8px 20px;
 }
 
 .muted {
@@ -46,25 +48,18 @@
 }
 
 .connections {
-  width: 100%;
-  border-collapse: collapse;
+  @include pl.pl-table;
+
+  th,
+  td {
+    padding-right: 12px;
+    vertical-align: middle;
+  }
 }
 
-.connections th,
-.connections td {
-  padding: 8px 12px;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
-.connections thead th {
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
-}
-
+// A word breaks only when it alone is wider than the column.
 .address {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .status,
@@ -84,10 +79,6 @@
   color: var(--mat-sys-error);
 }
 
-.result-row td {
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
 .actions {
   white-space: nowrap;
 }
@@ -99,4 +90,21 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// Between 768 and 1279 px the table is packed closer and its actions may take two lines.
+@media (max-width: 1279px) {
+  .table-wrap {
+    padding-inline: 8px;
+  }
+
+  .connections th,
+  .connections td {
+    padding-inline: 0 8px;
+    letter-spacing: 0;
+  }
+
+  .connections .actions {
+    white-space: normal;
+  }
 }

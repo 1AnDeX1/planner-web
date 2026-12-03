@@ -1,3 +1,5 @@
+@use '../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -29,9 +31,9 @@
   gap: 8px;
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 
@@ -46,9 +48,10 @@
   flex-direction: column;
   gap: 4px;
   max-width: 420px;
-  padding: 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
+  padding: 16px 20px;
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface);
 }
 
 .tile-title {
@@ -84,8 +87,7 @@
   color: var(--mat-sys-on-surface-variant);
 
   summary {
-    cursor: pointer;
-    width: fit-content;
+    @include pl.pl-summary;
   }
 
   summary:focus-visible {
@@ -98,20 +100,19 @@
   }
 
   table {
+    @include pl.pl-table;
+    width: auto;
     margin-top: 8px;
-    border-collapse: collapse;
-  }
 
-  th,
-  td {
-    padding: 6px 16px 6px 0;
-    text-align: left;
-    font-weight: 400;
-    vertical-align: top;
-  }
+    th,
+    td {
+      padding-block: 8px;
+      vertical-align: top;
+    }
 
-  thead th {
-    font-weight: 500;
+    tbody th {
+      font-weight: 400;
+    }
   }
 
   .hidden-cell {
@@ -136,7 +137,7 @@
 
   dd {
     margin: 0;
-    font: var(--mat-sys-headline-small);
+    font: var(--mat-sys-headline-medium);
   }
 
   .tile-note {

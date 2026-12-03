@@ -10,6 +10,7 @@
     "lint:arch": "depcruise src --config .dependency-cruiser.cjs",
     "lint:arch:selftest": "node scripts/arch-selftest.mjs",
     "lint:i18n": "node scripts/check-i18n.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
     "contract:update": "node scripts/contract-update.mjs",
     "api:gen": "nswag run nswag.json && node scripts/split-generated-client.mjs",
     "screenshots": "node scripts/screenshots.mjs",

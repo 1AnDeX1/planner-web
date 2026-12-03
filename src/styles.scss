@@ -1,15 +1,17 @@
 @use '@angular/material' as mat;
-@use './styles/theme-colors' as colors;
+@use './styles/components';
+@use './styles/material';
+@use './styles/tokens';
 
-// Material 3 theme with the project's own palette. `color-scheme` makes the colours follow the
-// system setting; ThemeService overrides it through the `data-theme` attribute on <html>.
+// Material 3 theme; every colour it shows comes from the tokens (`_tokens.scss`), which also set
+// `color-scheme`: by the `data-theme` attribute that ThemeService puts on <html>.
 html {
-  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
-        primary: colors.$primary-palette,
-        tertiary: colors.$tertiary-palette,
+        // Built-in palettes, only to complete the theme: what shows is replaced by the tokens.
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
         theme-type: color-scheme,
       ),
       typography: Roboto,
@@ -18,12 +20,11 @@ html {
   );
 }
 
-html[data-theme='light'] {
-  color-scheme: light;
-}
-
-html[data-theme='dark'] {
-  color-scheme: dark;
+// The aqua style is for screens; paper keeps the plain Material shapes and headings.
+@media screen {
+  html {
+    @include material.overrides;
+  }
 }
 
 html,
@@ -66,9 +67,23 @@ summary:focus-visible,
   }
 }
 
+@include tokens.themes;
+@include components.global;
+
 body {
   margin: 0;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
+}
+
+@media screen {
+  body {
+    background: var(--pl-bg) fixed;
+    background-color: var(--pl-bg-solid);
+  }
+
+  h1 {
+    letter-spacing: -0.5px;
+  }
 }

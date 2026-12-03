@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -7,10 +9,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 16px;
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  @include pl.pl-banner(danger);
 }
 
 .message,

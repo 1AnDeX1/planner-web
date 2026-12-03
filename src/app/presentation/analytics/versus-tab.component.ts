@@ -77,9 +77,10 @@ const numberFormat = new Intl.NumberFormat('uk-UA');
       flex-direction: column;
       gap: 4px;
       width: 260px;
-      padding: 12px 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--mat-sys-corner-medium);
+      padding: 16px 20px;
+      border: 1px solid var(--pl-border);
+      border-radius: var(--pl-radius-tile);
+      background: var(--pl-surface);
     }
 
     dt {
@@ -89,7 +90,7 @@ const numberFormat = new Intl.NumberFormat('uk-UA');
 
     dd {
       margin: auto 0 0;
-      font: var(--mat-sys-headline-small);
+      font: var(--mat-sys-headline-medium);
     }
   `,
   styleUrl: './tab.scss',

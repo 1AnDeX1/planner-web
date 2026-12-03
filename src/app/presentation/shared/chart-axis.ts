@@ -12,3 +12,13 @@ export function axisName(name: string, colors: ChartColors) {
     nameTextStyle: { color: colors.onSurfaceVariant },
   };
 }
+
+/** The box of a tooltip follows the theme too (ECharts draws a white one by default). */
+export function tooltipBox(colors: ChartColors) {
+  return {
+    confine: true,
+    backgroundColor: colors.surface,
+    borderColor: colors.outline,
+    textStyle: { color: colors.onSurface },
+  };
+}

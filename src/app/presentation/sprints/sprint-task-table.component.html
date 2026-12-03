@@ -72,7 +72,14 @@
               </span>
             }
           </td>
-          <td class="number">{{ row.range ?? '…' }}</td>
+          <td class="number range">
+            @for (part of rangeParts(row.range); track $index; let first = $first) {
+              @if (!first) {
+                &ngsp;
+              }
+              <span class="range-part">{{ part }}</span>
+            }
+          </td>
           <td class="number">{{ row.p50 ?? '…' }}</td>
           <td class="number">
             @if (row.estimate) {

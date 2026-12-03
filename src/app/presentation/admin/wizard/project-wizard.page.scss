@@ -1,5 +1,13 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
+}
+
+mat-stepper {
+  display: block;
+  @include pl.pl-card;
+  padding: 8px;
 }
 
 .hint,
@@ -38,9 +46,10 @@
 
 .form-card {
   margin: 12px 0;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  padding: 16px 20px;
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-soft);
 }
 
 .form-card h3 {

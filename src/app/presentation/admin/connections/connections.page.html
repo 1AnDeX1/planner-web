@@ -75,7 +75,8 @@
               <tr>
                 <td>{{ 'trackers.' + row.connection.trackerType | transloco }}</td>
                 <th scope="row">{{ row.connection.displayName }}</th>
-                <td class="address">{{ row.connection.baseUrl }}</td>
+                <!-- prettier-ignore -->
+                <td class="address">@for (part of addressParts(row.connection.baseUrl); track $index) {{{ part }}<wbr />}</td>
                 <td>
                   @if (row.checkedText !== null) {
                     {{ 'connections.checkedAt' | transloco: { time: row.checkedText } }}

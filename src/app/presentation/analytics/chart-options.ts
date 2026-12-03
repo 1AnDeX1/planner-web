@@ -5,7 +5,7 @@ import { EstimationReport, ShownEstimationGroup } from '../../domain/analytics/e
 import { ShownTrustGroup, TrustReport } from '../../domain/analytics/trust-report';
 import { visibleGroups } from '../../domain/analytics/visible';
 import { AccuracyPoint } from '../../domain/feedback/accuracy';
-import { axisName } from '../shared/chart-axis';
+import { axisName, tooltipBox } from '../shared/chart-axis';
 import { ChartColors } from '../shared/chart-colors';
 
 /** What the bar charts of shares have in common. */
@@ -88,6 +88,9 @@ function categoryAxis(colors: ChartColors, name: string, data: readonly string[]
   };
 }
 
+/** The room right of the plot where the label of the nominal line is written. */
+const NOMINAL_ROOM = 108;
+
 /** The dashed line of the share the range is meant to hold; none when the value is not a number. */
 function nominalLine(colors: ChartColors, nominal: number, label: string) {
   return Number.isFinite(nominal)
@@ -97,19 +100,20 @@ function nominalLine(colors: ChartColors, nominal: number, label: string) {
         lineStyle: { color: colors.onSurface, type: 'dashed', width: 1.5 },
         label: {
           show: true,
-          position: 'insideEndTop',
+          position: 'end',
           color: colors.onSurfaceVariant,
-          formatter: label,
+          // Two lines at a space: ECharts would wrap Cyrillic text inside a word.
+          formatter: label.replace(' ', '\n'),
         },
         data: [{ yAxis: nominal }],
       }
     : undefined;
 }
 
-function itemTooltip<K extends string, T>(key: K, text: (item: T) => string) {
+function itemTooltip<K extends string, T>(key: K, text: (item: T) => string, colors: ChartColors) {
   return {
+    ...tooltipBox(colors),
     trigger: 'item' as const,
-    confine: true,
     formatter: (params: { data?: Partial<Record<K, T>> }) => {
       const item = params.data?.[key];
       return item === undefined ? '' : text(item as T);
@@ -134,8 +138,8 @@ function hitsOption<T extends ShareGroup>(
   return {
     animation: false,
     textStyle: { color: colors.onSurface },
-    grid: { left: 16, right: 24, top: 32, bottom: 16 },
-    tooltip: itemTooltip('group', tooltip),
+    grid: { left: 16, right: Number.isFinite(nominal) ? NOMINAL_ROOM : 24, top: 32, bottom: 16 },
+    tooltip: itemTooltip('group', tooltip, colors),
     xAxis: categoryAxis(
       colors,
       texts.axisX,
@@ -208,7 +212,7 @@ export function buildEstimationChartOption(
     animation: false,
     textStyle: { color: colors.onSurface },
     grid: { left: 16, right: 24, top: 16, bottom: 16 },
-    tooltip: itemTooltip('group', texts.tooltip),
+    tooltip: itemTooltip('group', texts.tooltip, colors),
     xAxis: percentAxis(colors, texts.percent, texts.axisX),
     yAxis: {
       ...categoryAxis(
@@ -253,7 +257,7 @@ export function buildHistogramOption(
     animation: false,
     textStyle: { color: colors.onSurface },
     grid: { left: 16, right: 24, top: 32, bottom: 16 },
-    tooltip: itemTooltip('bar', texts.tooltip),
+    tooltip: itemTooltip('bar', texts.tooltip, colors),
     xAxis: [
       { ...categories, axisLabel: { ...categories.axisLabel, rotate: 30 } },
       { type: 'value', min: 0, max: bars.length, show: false },
@@ -329,7 +333,7 @@ export function buildPointsChartOption(
     animation: false,
     textStyle: { color: colors.onSurface },
     grid: { left: 16, right: 24, top: 16, bottom: 16 },
-    tooltip: itemTooltip('point', texts.tooltip),
+    tooltip: itemTooltip('point', texts.tooltip, colors),
     xAxis: axis(texts.axisX),
     yAxis: axis(texts.axisY),
     series: [

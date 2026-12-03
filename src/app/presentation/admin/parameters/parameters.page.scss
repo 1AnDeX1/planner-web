@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -9,11 +11,8 @@
 }
 
 .engine {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  margin-bottom: 20px;
+  @include pl.pl-banner(info);
 }
 
 .engine-line,
@@ -33,12 +32,13 @@
 }
 
 .group {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+  @include pl.pl-card;
 }
 
 .group-title {
-  margin: 0 0 8px;
-  font: var(--mat-sys-title-medium);
+  margin-bottom: 8px;
+  @include pl.pl-card-title;
 }
 
 .modes {
@@ -53,6 +53,10 @@
   grid-template-columns: auto auto 1fr;
   align-items: baseline;
   gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 12px;
+  cursor: pointer;
 }
 
 .mode.disabled {
@@ -89,7 +93,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
   gap: 16px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid var(--pl-line);
+}
+
+.param:last-child {
+  border-bottom: 0;
 }
 
 .title {
@@ -99,7 +107,8 @@
 .hint {
   margin: 4px 0 0;
   max-width: 560px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--pl-text-muted);
+  font-size: 13px;
 }
 
 .control {
@@ -120,8 +129,8 @@
 .bound-hint {
   flex-basis: 100%;
   margin: 2px 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+  color: var(--pl-text-muted);
+  font-size: 13px;
 }
 
 .errors {

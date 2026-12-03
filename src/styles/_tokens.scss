@@ -1,0 +1,213 @@
+// The one source of colours, radii and shadows (plan F18). Components use only the `--pl-*`
+// variables emitted here; the contrast of both themes is checked by `theme-tokens.spec.ts`, which
+// reads this file: every entry of the maps is a quoted name and a quoted value.
+
+$light: (
+  // Page and surfaces.
+  'bg': 'linear-gradient(135deg, #eaf0f7, #dce6ef)',
+  'bg-solid': '#dce6ef',
+  'surface': '#ffffff',
+  'surface-solid': '#ffffff',
+  'surface-soft': '#f1f6fa',
+  'surface-soft-solid': '#f1f6fa',
+  'border': '#d3e1eb',
+  'line': '#e1eaf1',
+  'field-border': '#6b8093',
+  // Text.
+  'text': '#17202a',
+  'text-muted': '#5b6776',
+  'nav-text': '#2b3846',
+  // Accent.
+  'primary': '#0b6a93',
+  'primary-hover': '#084d6b',
+  'primary-grad': 'linear-gradient(120deg, #2b7fa1, #0b6a93)',
+  'on-primary': '#ffffff',
+  'nav-active-grad': 'var(--pl-primary-grad)',
+  'nav-active-text': '#ffffff',
+  'green': '#1f9d6e',
+  // Controls.
+  'track': '#e8eff5',
+  'pill': '#ffffff',
+  // States.
+  'success-bg': '#e6f5ee',
+  'success-text': '#0f6b47',
+  'info-bg': '#e3f1f8',
+  'info-text': '#084d6b',
+  'warning-bg': '#fff1e8',
+  'warning-text': '#8f300a',
+  'danger': '#b3261e',
+  'on-danger': '#ffffff',
+  'danger-bg': '#fdeceb',
+  'danger-text': '#8c1d18',
+  // Marks of ranges and charts.
+  'capacity': '#c2410c',
+  'estimate': '#5b3fb0',
+  'range-grad': 'linear-gradient(90deg, #9fd0e4, #2b7fa1)',
+  'range-from': '#9fd0e4',
+  'range-to': '#2b7fa1',
+  'range-mark': '#ffffff',
+  // The outer ring of a mark on the range: 3:1 or more against every point of the band.
+  'mark-edge': '#17202a',
+  // Decoration and depth.
+  'wave': '#9db3c8',
+  'wave-opacity': '1',
+  'halo': '0 0 0 6px rgba(190, 214, 228, 0.3)',
+  'glow': 'rgba(11, 106, 147, 0.25)',
+  'shadow-button': '0 12px 20px -10px rgba(11, 106, 147, 0.7)',
+  'shadow-pill': '0 2px 6px rgba(11, 106, 147, 0.18)',
+  // The snack bar stands against the page.
+  'inverse-surface': '#17202a',
+  'inverse-text': '#ffffff',
+  'inverse-primary': '#a6e4fa'
+);
+
+$dark: (
+  'bg':
+    'radial-gradient(900px 500px at 85% -10%, rgba(43, 159, 201, 0.22), transparent), radial-gradient(700px 500px at 0% 100%, rgba(31, 157, 110, 0.14), transparent), #08141d',
+  'bg-solid': '#08141d',
+  'surface': 'linear-gradient(180deg, #112431, #0d1d29)',
+  'surface-solid': '#0f202d',
+  'surface-soft': 'rgba(255, 255, 255, 0.05)',
+  'surface-soft-solid': '#1b2c38',
+  'border': '#20384a',
+  'line': '#20384a',
+  'field-border': '#678aa3',
+  'text': '#e8f1f6',
+  'text-muted': '#9fb4c3',
+  'nav-text': '#c9d9e4',
+  'primary': '#6fd0f2',
+  'primary-hover': '#a6e4fa',
+  'primary-grad': 'linear-gradient(120deg, #5cc2e8, #2b9fc9)',
+  'on-primary': '#04202d',
+  // Darker than the table of the plan: white on #2b9fc9 is only 3.04:1 (author, 2026-12-03).
+  'nav-active-grad': 'linear-gradient(120deg, #14658a, #1d7699)',
+  'nav-active-text': '#ffffff',
+  'green': '#3ddc97',
+  'track': '#1a3142',
+  'pill': '#24465c',
+  'success-bg': 'rgba(61, 220, 151, 0.12)',
+  'success-text': '#5be8ac',
+  'info-bg': 'rgba(111, 208, 242, 0.12)',
+  'info-text': '#a6e4fa',
+  'warning-bg': 'rgba(255, 157, 122, 0.14)',
+  'warning-text': '#ffbfa6',
+  'danger': '#ffb4ab',
+  'on-danger': '#4a0c08',
+  'danger-bg': 'rgba(255, 180, 171, 0.12)',
+  'danger-text': '#ffd2cc',
+  'capacity': '#ff9d7a',
+  'estimate': '#c9b8ff',
+  'range-grad': 'linear-gradient(90deg, #1f7fa6, #5cc2e8)',
+  'range-from': '#1f7fa6',
+  'range-to': '#5cc2e8',
+  'range-mark': '#ffffff',
+  'mark-edge': '#0f202d',
+  'wave': '#6fd0f2',
+  'wave-opacity': '0.45',
+  'halo': '0 0 0 6px rgba(92, 194, 232, 0.06)',
+  'glow': 'rgba(92, 194, 232, 0.18)',
+  'shadow-button': '0 10px 28px -10px rgba(92, 194, 232, 0.7)',
+  'shadow-pill': '0 2px 6px rgba(0, 0, 0, 0.35)',
+  'inverse-surface': '#e8f1f6',
+  'inverse-text': '#08141d',
+  'inverse-primary': '#084d6b',
+);
+
+// The sheet of a printed forecast keeps the look it had before the aqua style: the system colours
+// of that theme, and the `--pl-*` variables of its page pointing at them.
+$paper: (
+  '--mat-sys-primary': '#00658e',
+  '--mat-sys-on-primary': '#ffffff',
+  '--mat-sys-primary-container': '#c7e7ff',
+  '--mat-sys-on-primary-container': '#004c6c',
+  '--mat-sys-secondary': '#486273',
+  '--mat-sys-secondary-container': '#cbe6fb',
+  '--mat-sys-on-secondary-container': '#304a5b',
+  '--mat-sys-tertiary': '#613ede',
+  '--mat-sys-tertiary-container': '#e6deff',
+  '--mat-sys-on-tertiary-container': '#491ac6',
+  '--mat-sys-error': '#ba1a1a',
+  '--mat-sys-error-container': '#ffdad6',
+  '--mat-sys-on-error-container': '#93000a',
+  '--mat-sys-background': '#f7f9fd',
+  '--mat-sys-on-background': '#181c1f',
+  '--mat-sys-surface-tint': '#00658e',
+  '--mat-sys-surface': '#f7f9fd',
+  '--mat-sys-on-surface': '#181c1f',
+  '--mat-sys-on-surface-variant': '#40484e',
+  '--mat-sys-surface-variant': '#dbe3eb',
+  '--mat-sys-outline': '#70787f',
+  '--mat-sys-outline-variant': '#bfc7cf',
+  '--mat-sys-surface-container': '#eceef2',
+  '--mat-sys-surface-container-low': '#f1f4f8',
+  '--mat-sys-surface-container-high': '#e6e8ec',
+  '--mat-sys-surface-container-highest': '#e0e3e6',
+  '--pl-primary': 'var(--mat-sys-primary)',
+  '--pl-text': 'var(--mat-sys-on-surface)',
+  '--pl-text-muted': 'var(--mat-sys-on-surface-variant)',
+  '--pl-border': 'var(--mat-sys-outline-variant)',
+  '--pl-line': 'var(--mat-sys-outline-variant)',
+  '--pl-surface-solid': 'var(--mat-sys-surface)',
+  '--pl-surface-soft': 'var(--mat-sys-surface-container-high)',
+  '--pl-success-bg': 'var(--mat-sys-secondary-container)',
+  '--pl-success-text': 'var(--mat-sys-on-secondary-container)',
+  '--pl-info-bg': 'var(--mat-sys-secondary-container)',
+  '--pl-info-text': 'var(--mat-sys-on-secondary-container)',
+  '--pl-warning-bg': 'var(--mat-sys-secondary-container)',
+  '--pl-warning-text': 'var(--mat-sys-on-secondary-container)',
+  '--pl-danger-bg': 'var(--mat-sys-error-container)',
+  '--pl-danger-text': 'var(--mat-sys-on-error-container)',
+  '--pl-estimate': 'var(--mat-sys-tertiary)',
+  '--pl-capacity': 'var(--mat-sys-error)',
+  '--pl-radius-pill': '16px',
+  '--pl-radius-tile': '12px',
+);
+
+// The same in both themes.
+$shape: (
+  'radius-card': '24px',
+  'radius-tile': '16px',
+  'radius-field': '14px',
+  'radius-small': '8px',
+  'radius-pill': '999px',
+  'control-height': '44px',
+);
+
+@mixin _variables($map) {
+  @each $name, $value in $map {
+    --pl-#{$name}: #{$value};
+  }
+}
+
+// For the print styles of a forecast.
+@mixin paper() {
+  @each $name, $value in $paper {
+    #{$name}: #{$value};
+  }
+}
+
+// Light is the base. The dark values exist for screens only, so paper is always light. Emitted
+// once, by `styles.scss`; a component may `@use` this file without repeating any rule.
+@mixin themes() {
+  :root,
+  :root[data-theme='light'] {
+    @include _variables($shape);
+    @include _variables($light);
+    color-scheme: light;
+  }
+
+  @media screen {
+    :root[data-theme='dark'] {
+      @include _variables($dark);
+      color-scheme: dark;
+    }
+
+    // The mode "system": ThemeService leaves <html> without the attribute.
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        @include _variables($dark);
+        color-scheme: dark;
+      }
+    }
+  }
+}

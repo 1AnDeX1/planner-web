@@ -162,26 +162,28 @@
         </p>
       }
 
-      <div class="save-bar">
-        <span class="muted" role="status">
-          @if (store.dirty()) {
-            {{ 'sprints.editor.unsaved' | transloco }}
-          } @else if (!store.isNew()) {
-            {{ 'sprints.editor.allSaved' | transloco }}
-          }
-        </span>
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="store.saving() || (!store.isNew() && !store.dirty())"
-          [attr.aria-busy]="store.saving()"
-          (click)="save()"
-        >
-          @if (store.saving()) {
-            <mat-progress-spinner mode="indeterminate" diameter="20" />
-          }
-          {{ 'sprints.editor.save' | transloco }}
-        </button>
+      <div class="save-dock">
+        <div class="save-bar">
+          <span class="muted" role="status">
+            @if (store.dirty()) {
+              {{ 'sprints.editor.unsaved' | transloco }}
+            } @else if (!store.isNew()) {
+              {{ 'sprints.editor.allSaved' | transloco }}
+            }
+          </span>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="store.saving() || (!store.isNew() && !store.dirty())"
+            [attr.aria-busy]="store.saving()"
+            (click)="save()"
+          >
+            @if (store.saving()) {
+              <mat-progress-spinner mode="indeterminate" diameter="20" />
+            }
+            {{ 'sprints.editor.save' | transloco }}
+          </button>
+        </div>
       </div>
     }
   }

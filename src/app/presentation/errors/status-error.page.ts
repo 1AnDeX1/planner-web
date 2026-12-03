@@ -26,13 +26,30 @@ const STATE_MESSAGE_KEYS: readonly string[] = [
     </main>
   `,
   styles: `
+    // The margins of the card stay inside the page, so the page is no taller than the window.
+    :host {
+      display: flow-root;
+    }
+
     .status-error {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 16px;
-      padding: 96px 16px;
+      max-width: 480px;
+      margin: 96px auto;
+      padding: 40px 28px;
+      border: 1px solid var(--pl-border);
+      border-radius: var(--pl-radius-card);
+      background: var(--pl-surface);
+      box-shadow: var(--pl-halo);
       text-align: center;
+    }
+
+    @media (max-width: 543px) {
+      .status-error {
+        margin: 48px 16px;
+      }
     }
 
     mat-icon {

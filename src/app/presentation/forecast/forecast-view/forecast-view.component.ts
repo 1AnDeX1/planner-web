@@ -1,3 +1,4 @@
+import { KeepUnitsPipe } from '../../shared/keep-units.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,6 +64,7 @@ const FALLBACK_RETRY_SECONDS = 60;
 @Component({
   selector: 'app-forecast-view',
   imports: [
+    KeepUnitsPipe,
     AnalogsSectionComponent,
     ChangeChipComponent,
     ConfidenceBadgeComponent,
@@ -87,7 +89,7 @@ const FALLBACK_RETRY_SECONDS = 60;
   // The actions on the analogs belong to the forecast that is open: one set of stores per view.
   providers: [RecalcStore, AnalogDetailStore, ForecastLinkStore],
   templateUrl: './forecast-view.component.html',
-  styleUrl: './forecast-view.component.scss',
+  styleUrls: ['./forecast-view.component.scss', './forecast-view.component.screen.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForecastViewComponent {

@@ -50,7 +50,7 @@ import { describeFieldError } from '../../shared/error-message';
     }
 
     .field {
-      width: 280px;
+      width: 260px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
@@ -16,11 +17,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
  */
 @Component({
   selector: 'app-retry-countdown',
-  imports: [TranslocoPipe],
+  imports: [MatIcon, TranslocoPipe],
   template: `
-    <p class="countdown" role="timer">
-      {{ 'shared.retryCountdown.message' | transloco: { seconds: remaining() } }}
-    </p>
+    <div class="countdown">
+      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>
+      <p role="timer">
+        {{ 'shared.retryCountdown.message' | transloco: { seconds: remaining() } }}
+      </p>
+    </div>
   `,
   styles: `
     :host {
@@ -28,11 +32,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
     }
 
     .countdown {
-      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       padding: 12px 16px;
-      border-radius: var(--mat-sys-corner-medium);
-      background: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
+      border-inline-start: 4px solid var(--pl-warning-text);
+      border-radius: var(--pl-radius-field);
+      background: var(--pl-warning-bg);
+      color: var(--pl-warning-text);
+    }
+
+    p {
+      margin: 0;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

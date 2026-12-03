@@ -26,6 +26,8 @@ import { ProjectContextStore } from '../../application/projects/project-context.
 import { ThemeService } from '../../application/theme/theme.service';
 import { isTeamLead } from '../../domain/auth/membership';
 import { ThemeMode } from '../../domain/common/theme-mode';
+import { BackdropComponent } from '../shared/backdrop/backdrop.component';
+import { BrandComponent } from './brand.component';
 import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -55,6 +57,8 @@ const THEME_OPTIONS: readonly { mode: ThemeMode; labelKey: string }[] = [
 @Component({
   selector: 'app-shell',
   imports: [
+    BackdropComponent,
+    BrandComponent,
     EmptyStateComponent,
     MatButton,
     MatDivider,
@@ -110,6 +114,13 @@ export class ShellComponent {
   protected readonly themeMode = this.theme.mode;
 
   protected readonly isTeamLead = computed(() => isTeamLead(this.activeMembership()));
+
+  /** The letters of the round avatar: of the first and the last word of the name. */
+  protected readonly initials = computed(() => {
+    const words = this.user()?.displayName.split(/\s+/).filter(Boolean) ?? [];
+    const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+    return ends.map((word) => word.charAt(0).toUpperCase()).join('');
+  });
 
   /** Permanent side navigation from 1024 px, a sliding one below. */
   protected readonly desktop = toSignal(

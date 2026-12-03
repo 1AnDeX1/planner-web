@@ -29,15 +29,23 @@ const ICONS: Readonly<Record<Confidence, string>> = {
       align-items: center;
       gap: 6px;
       padding: 4px 12px 4px 8px;
-      border-radius: 16px;
+      border-radius: var(--pl-radius-pill);
       font: var(--mat-sys-label-large);
-      background: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
+    }
+
+    .level-high {
+      background: var(--pl-success-bg);
+      color: var(--pl-success-text);
+    }
+
+    .level-medium {
+      background: var(--pl-info-bg);
+      color: var(--pl-info-text);
     }
 
     .level-low {
-      background: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
+      background: var(--pl-danger-bg);
+      color: var(--pl-danger-text);
     }
 
     .badge mat-icon {

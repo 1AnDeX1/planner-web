@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -13,11 +15,13 @@ h2 {
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  font: var(--mat-sys-title-medium);
+  font: var(--mat-sys-title-large);
 }
 
 .about {
-  margin-bottom: 32px;
+  max-width: 720px;
+  margin-bottom: 28px;
+  @include pl.pl-card;
 }
 
 dl {
@@ -45,9 +49,8 @@ dd {
 
 .danger {
   max-width: 720px;
-  padding: 16px;
-  border: 1px solid var(--mat-sys-error);
-  border-radius: 12px;
+  @include pl.pl-card;
+  border-color: var(--pl-danger);
 }
 
 .danger h2 {

@@ -1,11 +1,19 @@
+@use '../../../styles/components' as pl;
+
 :host {
   display: block;
 }
 
 .page {
   max-width: 720px;
-  margin: 0 auto;
-  padding: 32px 16px;
+  margin: 32px auto;
+  @include pl.pl-card;
+}
+
+@media (max-width: 767px) {
+  .page {
+    margin: 16px;
+  }
 }
 
 h1 {
@@ -15,7 +23,7 @@ h1 {
 
 h2 {
   margin: 24px 0 8px;
-  font: var(--mat-sys-title-medium);
+  font: var(--mat-sys-title-large);
 }
 
 .facts {

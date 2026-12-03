@@ -1,12 +1,7 @@
+@use '../../../styles/components' as pl;
+
 :host {
   display: block;
-}
-
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
 }
 
 .state {
@@ -19,11 +14,8 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 16px;
-  padding: 16px 20px;
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  margin-bottom: 20px;
+  @include pl.pl-banner(info);
 
   h2 {
     margin: 0 0 8px;
@@ -38,16 +30,17 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 20px;
 }
 
 .card {
   min-width: 0;
-  padding: 20px;
+  padding: 24px 28px;
+  container-type: inline-size;
 
   h2 {
-    margin: 0 0 12px;
+    margin: 0 0 14px;
     font: var(--mat-sys-title-large);
   }
 
@@ -61,41 +54,66 @@
 }
 
 .muted {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--pl-text-muted);
 }
 
 .readiness {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  @include pl.pl-banner(success);
 
-  &[data-level='green'] mat-icon {
-    color: var(--mat-sys-primary);
+  &[data-level='yellow'] {
+    @include pl.pl-banner(warning);
   }
 
-  &[data-level='yellow'] mat-icon {
-    color: var(--mat-sys-tertiary);
+  &[data-level='red'] {
+    @include pl.pl-banner(danger);
   }
+}
 
-  &[data-level='red'] mat-icon {
-    color: var(--mat-sys-error);
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: var(--pl-radius-pill);
+  background: var(--pl-warning-bg);
+  color: var(--pl-warning-text);
+  font-size: 13px;
+  font-weight: 500;
+
+  &.ready {
+    background: var(--pl-success-bg);
+    color: var(--pl-success-text);
   }
 }
 
 .figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
   margin: 0 0 16px;
 
-  dt {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-large);
+  div {
+    @include pl.pl-figure;
   }
 
-  dd {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
+  .within dd {
+    color: var(--pl-success-text);
+  }
+
+  .waiting dd {
+    color: var(--pl-primary);
+  }
+}
+
+// Four tiles in a row where the card holds them, else two by two.
+.tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 440px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -107,50 +125,54 @@
 .more {
   align-self: flex-start;
   margin-top: auto;
+  margin-inline-start: -12px;
+  @include pl.pl-onward;
 }
 
 .plan {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-soft);
 
   a {
+    @include pl.pl-target;
+    align-self: flex-start;
     font: var(--mat-sys-title-medium);
     overflow-wrap: anywhere;
+  }
+
+  .muted {
+    font: var(--mat-sys-body-small);
   }
 }
 
 a:not([mat-button], [mat-flat-button], [mat-stroked-button]) {
-  color: var(--mat-sys-primary);
+  color: var(--pl-primary);
 }
 
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   margin-bottom: 12px;
 }
 
 table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: 8px 12px 8px 0;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-    text-align: left;
-  }
-
-  thead th {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-large);
-  }
+  @include pl.pl-table;
 
   tbody th {
-    font-weight: 400;
+    font-weight: 500;
   }
 
   .name {
     min-width: 220px;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+
+    a {
+      @include pl.pl-cell-link;
+    }
   }
 }
 

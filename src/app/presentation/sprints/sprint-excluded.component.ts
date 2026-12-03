@@ -31,7 +31,7 @@ export interface ExcludedRow extends SprintExcluded {
               @if (row.issueKey) {
                 <span class="key">{{ row.issueKey }}</span>
               }
-              <a [routerLink]="['/forecasts', row.forecastId]">{{ row.title }}</a>
+              <a class="name" [routerLink]="['/forecasts', row.forecastId]">{{ row.title }}</a>
             </span>
             @if (row.reason === 'refused') {
               <span class="reason">
@@ -93,9 +93,9 @@ export interface ExcludedRow extends SprintExcluded {
       align-items: flex-start;
       gap: 12px;
       padding: 8px 12px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--mat-sys-corner-small);
-      background: var(--mat-sys-surface-container-low);
+      border: 1px solid var(--pl-border);
+      border-radius: var(--pl-radius-field);
+      background: var(--pl-surface-soft);
     }
 
     li > mat-icon {
@@ -115,6 +115,7 @@ export interface ExcludedRow extends SprintExcluded {
     .line {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
     }
 
@@ -123,6 +124,10 @@ export interface ExcludedRow extends SprintExcluded {
     }
 
     a {
+      display: inline-flex;
+      align-items: center;
+      min-width: 44px;
+      min-height: 44px;
       color: var(--mat-sys-primary);
     }
 

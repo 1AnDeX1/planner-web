@@ -5,70 +5,72 @@
       <p class="issue-title">{{ task().title }}</p>
     </div>
     <div class="header-actions">
-      <button mat-button type="button" (click)="print()">
+      <button mat-stroked-button type="button" (click)="print()">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">print</mat-icon>
         {{ 'forecast.result.print' | transloco }}
       </button>
-      <a mat-stroked-button routerLink="/forecast">
+      <a mat-flat-button routerLink="/forecast">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
         {{ 'forecast.result.newForecast' | transloco }}
       </a>
     </div>
   </header>
 
-  <mat-expansion-panel class="task-panel">
-    <mat-expansion-panel-header>
-      <mat-panel-title>{{ 'forecast.result.task.title' | transloco }}</mat-panel-title>
-    </mat-expansion-panel-header>
-    <dl class="task">
-      <dt>{{ 'forecast.form.fields.title' | transloco }}</dt>
-      <dd>{{ task().title }}</dd>
-      @if (task().description; as description) {
-        <dt>{{ 'forecast.form.fields.description' | transloco }}</dt>
-        <dd class="multiline">{{ description }}</dd>
-      }
-      @if (task().issueType; as issueType) {
-        <dt>{{ 'forecast.form.fields.issueType' | transloco }}</dt>
-        <dd>{{ issueType }}</dd>
-      }
-      @if (task().components.length > 0) {
-        <dt>{{ 'forecast.form.fields.components' | transloco }}</dt>
-        <dd>{{ task().components.join(', ') }}</dd>
-      }
-      @if (task().labels.length > 0) {
-        <dt>{{ 'forecast.form.fields.labels' | transloco }}</dt>
-        <dd>{{ task().labels.join(', ') }}</dd>
-      }
-      @if (task().userEstimateMinutes !== null) {
-        <dt>{{ 'forecast.result.task.estimate' | transloco }}</dt>
-        <dd>{{ duration(task().userEstimateMinutes ?? 0) }}</dd>
-      }
-    </dl>
-  </mat-expansion-panel>
+  <div class="task-card">
+    <mat-expansion-panel class="task-panel">
+      <mat-expansion-panel-header>
+        <mat-panel-title>{{ 'forecast.result.task.title' | transloco }}</mat-panel-title>
+      </mat-expansion-panel-header>
+      <dl class="task">
+        <dt>{{ 'forecast.form.fields.title' | transloco }}</dt>
+        <dd>{{ task().title }}</dd>
+        @if (task().description; as description) {
+          <dt>{{ 'forecast.form.fields.description' | transloco }}</dt>
+          <dd class="multiline">{{ description }}</dd>
+        }
+        @if (task().issueType; as issueType) {
+          <dt>{{ 'forecast.form.fields.issueType' | transloco }}</dt>
+          <dd>{{ issueType }}</dd>
+        }
+        @if (task().components.length > 0) {
+          <dt>{{ 'forecast.form.fields.components' | transloco }}</dt>
+          <dd>{{ task().components.join(', ') }}</dd>
+        }
+        @if (task().labels.length > 0) {
+          <dt>{{ 'forecast.form.fields.labels' | transloco }}</dt>
+          <dd>{{ task().labels.join(', ') }}</dd>
+        }
+        @if (task().userEstimateMinutes !== null) {
+          <dt>{{ 'forecast.result.task.estimate' | transloco }}</dt>
+          <dd>{{ duration(task().userEstimateMinutes ?? 0) }}</dd>
+        }
+      </dl>
+    </mat-expansion-panel>
 
-  <div class="unit-row">
-    <mat-button-toggle-group
-      class="unit-toggle"
-      [value]="unit()"
-      [attr.aria-label]="'units.toggle.label' | transloco"
-      (change)="changeUnit($event.value)"
-    >
-      <mat-button-toggle value="hours">{{ 'units.toggle.hours' | transloco }}</mat-button-toggle>
-      <mat-button-toggle value="days">{{ 'units.toggle.days' | transloco }}</mat-button-toggle>
-    </mat-button-toggle-group>
-    @if (unit() === 'days' && workdayApproximate()) {
-      <span class="approximate" role="note">
-        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
-        {{ 'units.approximate' | transloco: { workday: workdayText() } }}
-      </span>
-    }
+    <div class="unit-row">
+      <mat-button-toggle-group
+        class="unit-toggle"
+        [value]="unit()"
+        [attr.aria-label]="'units.toggle.label' | transloco"
+        (change)="changeUnit($event.value)"
+      >
+        <mat-button-toggle value="hours">{{ 'units.toggle.hours' | transloco }}</mat-button-toggle>
+        <mat-button-toggle value="days">{{ 'units.toggle.days' | transloco }}</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (unit() === 'days' && workdayApproximate()) {
+        <span class="approximate" role="note">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
+          {{ 'units.approximate' | transloco: { workday: workdayText() } }}
+        </span>
+      }
+    </div>
+
+    <app-estimate-field
+      class="estimate-row"
+      [minutes]="recalc.state().userEstimateMinutes"
+      (changed)="recalc.setEstimate($event)"
+    />
   </div>
-
-  <app-estimate-field
-    class="estimate-row"
-    [minutes]="recalc.state().userEstimateMinutes"
-    (changed)="recalc.setEstimate($event)"
-  />
 
   <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
 
@@ -105,7 +107,7 @@
 
   @if (forecast(); as current) {
     @if (current.status === 'ok') {
-      <mat-card appearance="outlined" class="card">
+      <mat-card appearance="outlined" class="card main">
         @if (recalc.busy()) {
           <mat-progress-bar
             class="progress"
@@ -130,6 +132,7 @@
         </h2>
 
         <app-range-bar
+          showMetrics
           [range]="current.range"
           [estimateMinutes]="current.input.userEstimateMinutes"
           [actualMinutes]="actualMinutes()"
@@ -144,18 +147,19 @@
           <app-term-tooltip term="p85"><span class="term-name">P85</span></app-term-tooltip>
         </p>
 
-        <p class="summary">{{ summary() }}</p>
+        <p class="summary">{{ summary() ?? '' | keepUnits }}</p>
 
-        <p class="basis">
-          {{ basedOn() }}
-          <button mat-button type="button" (click)="scrollToAnalogs()">
-            {{ 'forecast.result.analogs.goTo' | transloco }}
-          </button>
-        </p>
-
-        @if (sourcesText(); as text) {
-          <p class="muted">{{ text }}</p>
-        }
+        <div class="footer">
+          <p class="basis">
+            {{ basedOn() }}
+            <button mat-button type="button" class="onward" (click)="scrollToAnalogs()">
+              {{ 'forecast.result.analogs.goTo' | transloco }}
+            </button>
+          </p>
+          @if (sourcesText(); as text) {
+            <p class="muted">{{ text }}</p>
+          }
+        </div>
         <p class="muted">
           @if (textModeText(); as mode) {
             {{ 'forecast.result.textMode.label' | transloco: { mode: mode.used } }}

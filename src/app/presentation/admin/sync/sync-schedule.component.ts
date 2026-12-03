@@ -94,13 +94,13 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
     }
 
     .card {
-      padding: 20px;
-      margin-bottom: 24px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
     }
 
     h2 {
       margin: 0 0 12px;
-      font: var(--mat-sys-title-medium);
+      font: var(--mat-sys-title-large);
     }
 
     .state {

@@ -1,3 +1,4 @@
+import { KeepUnitsPipe } from '../shared/keep-units.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -65,6 +66,7 @@ const SORT_COLUMNS: readonly SortColumn[] = ['date', 'range', 'result'];
 @Component({
   selector: 'app-my-forecasts-page',
   imports: [
+    KeepUnitsPipe,
     SkeletonComponent,
     EmptyStateComponent,
     ErrorStateComponent,

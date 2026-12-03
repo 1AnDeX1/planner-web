@@ -2,7 +2,7 @@ import type { EChartsCoreOption } from 'echarts/core';
 import { DurationUnit } from '../../domain/common/duration';
 import { capacityAxis, toAxisValue } from '../../domain/sprints/sprint-chart';
 import { SprintDistributionPoint } from '../../domain/sprints/sprint-plan';
-import { axisName } from '../shared/chart-axis';
+import { axisName, tooltipBox } from '../shared/chart-axis';
 import { ChartColors } from '../shared/chart-colors';
 
 const ESCAPES: Record<string, string> = {
@@ -63,8 +63,8 @@ export function buildFitCurveOption(
     // The label of the capacity line sits above the plot and may stick out to the sides.
     grid: { left: 16, right: 80, top: 32, bottom: 32 },
     tooltip: {
+      ...tooltipBox(colors),
       trigger: 'axis',
-      confine: true,
       formatter: (params: readonly { data?: { point?: SprintDistributionPoint } }[]) => {
         const point = params[0]?.data?.point;
         return point === undefined
@@ -102,11 +102,12 @@ export function buildFitCurveOption(
         markLine: {
           silent: true,
           symbol: 'none',
-          lineStyle: { color: colors.onSurface, type: 'dashed', width: 2 },
+          lineStyle: { color: colors.capacity, type: 'solid', width: 2 },
           label: {
             show: true,
             position: 'end',
-            color: colors.onSurface,
+            color: colors.capacity,
+            fontWeight: 'bold',
             formatter: texts.capacity,
           },
           data: [{ xAxis: x(capacityMinutes) }],
@@ -131,7 +132,28 @@ export interface ContributionTexts {
   readonly percent: (share: number) => string;
 }
 
-/** Horizontal bars of the share of the uncertainty each task brings, in the order of priority. */
+/** Larger than any bar is high, so the ends are round: a pill. */
+const PILL = 999;
+
+/** The gradient of a range, left to right. */
+function rangeGradient(colors: ChartColors) {
+  return {
+    type: 'linear' as const,
+    x: 0,
+    y: 0,
+    x2: 1,
+    y2: 0,
+    colorStops: [
+      { offset: 0, color: colors.rangeFrom },
+      { offset: 1, color: colors.rangeTo },
+    ],
+  };
+}
+
+/**
+ * Horizontal bars of the share of the uncertainty each task brings, in the order of priority: pills
+ * on a track, each outlined so that its pale end is not lost.
+ */
 export function buildContributionOption(
   bars: readonly ContributionBar[],
   colors: ChartColors,
@@ -142,8 +164,8 @@ export function buildContributionOption(
     textStyle: { color: colors.onSurface },
     grid: { left: 16, right: 56, top: 8, bottom: 24 },
     tooltip: {
+      ...tooltipBox(colors),
       trigger: 'item',
-      confine: true,
       formatter: (params: { data?: { bar?: ContributionBar } }) => {
         const bar = params.data?.bar;
         return bar === undefined
@@ -160,7 +182,7 @@ export function buildContributionOption(
         formatter: (value: number) => texts.percent(value),
         hideOverlap: true,
       },
-      splitLine: { lineStyle: { color: colors.outlineVariant } },
+      splitLine: { show: false },
     },
     yAxis: {
       ...axisName(texts.axisY, colors),
@@ -174,8 +196,15 @@ export function buildContributionOption(
     series: [
       {
         type: 'bar',
-        barMaxWidth: 24,
-        itemStyle: { color: colors.primary },
+        barMaxWidth: 18,
+        showBackground: true,
+        backgroundStyle: { color: colors.track, borderRadius: PILL },
+        itemStyle: {
+          color: rangeGradient(colors),
+          borderColor: colors.primary,
+          borderWidth: 1.5,
+          borderRadius: PILL,
+        },
         label: {
           show: true,
           position: 'right',

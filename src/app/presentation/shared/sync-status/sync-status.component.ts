@@ -62,9 +62,10 @@ import { SyncSchedule, noNextRun } from '../../../domain/projects/sync-schedule'
       gap: 8px 12px;
       margin-bottom: 16px;
       padding: 12px 16px;
-      border-radius: var(--mat-sys-corner-medium);
-      background: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
+      border-inline-start: 4px solid var(--pl-danger-text);
+      border-radius: var(--pl-radius-field);
+      background: var(--pl-danger-bg);
+      color: var(--pl-danger-text);
     }
 
     .banner span {
@@ -81,13 +82,13 @@ import { SyncSchedule, noNextRun } from '../../../domain/projects/sync-schedule'
     dl {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 40px;
+      gap: 12px 28px;
       margin: 0;
     }
 
     dt {
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-large);
+      color: var(--pl-text-muted);
+      font-size: 12px;
     }
 
     dd {
@@ -95,11 +96,16 @@ import { SyncSchedule, noNextRun } from '../../../domain/projects/sync-schedule'
       align-items: center;
       gap: 4px;
       margin: 2px 0 0;
-      font: var(--mat-sys-title-medium);
+      font-size: 16px;
+      font-weight: 500;
     }
 
-    dd.failed {
-      color: var(--mat-sys-error);
+    div:last-child dd {
+      color: var(--pl-success-text);
+    }
+
+    div:last-child dd.failed {
+      color: var(--pl-danger);
     }
 
     dd mat-icon {

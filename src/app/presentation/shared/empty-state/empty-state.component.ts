@@ -24,13 +24,18 @@ import { MatIcon } from '@angular/material/icon';
       gap: 16px;
       padding: 48px 16px;
       text-align: center;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--pl-text-muted);
     }
 
     .empty-state mat-icon {
-      width: 48px;
-      height: 48px;
-      font-size: 48px;
+      box-sizing: content-box;
+      width: 40px;
+      height: 40px;
+      padding: 16px;
+      border-radius: var(--pl-radius-pill);
+      background: var(--pl-surface-soft);
+      color: var(--pl-primary);
+      font-size: 40px;
     }
 
     .message {

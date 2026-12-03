@@ -7,9 +7,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-surface);
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-solid);
   cursor: pointer;
   transition: background-color 0.4s ease;
 }
@@ -67,6 +67,20 @@
   text-align: left;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+
+// The key leads to the tracker and the title opens the analog: on a screen both are targets of 44 px.
+@media screen {
+  a.key {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .title {
+    min-height: 44px;
+    padding-block: 10px;
+    margin-bottom: -8px;
+  }
 }
 
 .title:hover {

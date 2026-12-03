@@ -1,9 +1,18 @@
 <div class="answer" aria-live="polite" aria-atomic="true">
-  <p class="headline">
-    {{ 'sprints.result.fit' | transloco: { percent: fit() } }}
-    <app-term-tooltip term="sprintIndependence" />
-  </p>
-  <p class="recommendation">{{ recommendation() }}</p>
+  <!-- A picture of the number that the sentence beside it says. -->
+  <div class="pl-metric pl-metric--primary tile" aria-hidden="true">
+    <span class="pl-metric__label">{{
+      'sprints.result.curve.columns.probability' | transloco
+    }}</span>
+    <span class="pl-metric__value">{{ fit() }}</span>
+  </div>
+  <div class="words">
+    <p class="headline">
+      {{ 'sprints.result.fit' | transloco: { percent: fit() } }}
+      <app-term-tooltip term="sprintIndependence" />
+    </p>
+    <p class="recommendation">{{ recommendation() }}</p>
+  </div>
 </div>
 
 <h3>

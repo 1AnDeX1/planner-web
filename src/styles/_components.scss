@@ -1,0 +1,319 @@
+// The shared building blocks of the aqua style. Only mixins here: a component may `@use` this file
+// without repeating any rule; the global classes and the few rules over Material that its theme
+// variables cannot express (gradients, borders all round) come from `global`, in `styles.scss`.
+
+@mixin pl-card() {
+  padding: 24px 28px;
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-card);
+  background: var(--pl-surface);
+  box-shadow: var(--pl-halo);
+}
+
+@mixin pl-card-title() {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+@mixin pl-metric() {
+  padding: 14px 18px;
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-soft);
+
+  .pl-metric__label {
+    display: block;
+    color: var(--pl-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pl-metric__value {
+    display: block;
+    margin-top: 2px;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  &.pl-metric--primary {
+    background: var(--pl-primary-grad);
+    color: var(--pl-on-primary);
+
+    .pl-metric__label {
+      color: inherit;
+    }
+  }
+}
+
+// A group of `mat-button-toggle` as a pill with a raised chosen segment.
+@mixin pl-segmented() {
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--pl-radius-card);
+  background: var(--pl-track);
+
+  .mat-button-toggle {
+    border: 0;
+    border-radius: var(--pl-radius-pill);
+    font-weight: 500;
+  }
+
+  .mat-button-toggle-checked {
+    box-shadow: var(--pl-shadow-pill);
+    font-weight: 700;
+  }
+}
+
+@mixin pl-table() {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 12px 12px 12px 0;
+    text-align: left;
+  }
+
+  thead th {
+    padding-block: 8px;
+    color: var(--pl-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--pl-line);
+  }
+}
+
+// A banner: a stripe of the state's colour and (in the markup) an icon beside the text.
+@mixin pl-banner($state: info) {
+  padding: 12px 16px;
+  border-inline-start: 4px solid var(--pl-#{$state}-text);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-#{$state}-bg);
+  color: var(--pl-#{$state}-text);
+}
+
+// The control that unfolds a table or a calculator: a target of 44 px.
+@mixin pl-summary() {
+  box-sizing: border-box;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+// A figure with its caption on a soft tile (a `div` holding `dt` and `dd`).
+@mixin pl-figure() {
+  padding: 12px 16px;
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-soft);
+
+  dt {
+    color: var(--pl-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 36px;
+  }
+}
+
+// A link that names a row of a table: a target of 24 px that makes the row no taller.
+@mixin pl-cell-link() {
+  display: inline-block;
+  min-height: 24px;
+  margin-block: -2px;
+  padding-block: 2px;
+  line-height: 20px;
+}
+
+// A link that stands on its own: a target of 44 px.
+@mixin pl-target() {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+// A `mat-select` without a form field looks like the fields: a soft fill with a border all round.
+@mixin pl-select() {
+  box-sizing: border-box;
+  display: block;
+  min-height: var(--pl-control-height);
+  padding: 11px 8px 11px 14px;
+  line-height: 20px;
+  border: 1px solid var(--pl-field-border);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-surface-soft-solid);
+
+  &.mat-mdc-select-disabled {
+    border-style: dashed;
+  }
+}
+
+// The arrow after a link that leads on; it is a picture, so it has no spoken text.
+@mixin pl-onward() {
+  &::after {
+    margin-inline-start: 6px;
+    content: '\2192' / '';
+  }
+}
+
+@mixin global() {
+  .pl-card {
+    @include pl-card;
+  }
+
+  .pl-card__title {
+    @include pl-card-title;
+  }
+
+  .pl-metric {
+    @include pl-metric;
+  }
+
+  .pl-table {
+    @include pl-table;
+  }
+
+  .pl-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    @include pl-banner(info);
+  }
+
+  @each $state in success, warning, danger {
+    .pl-banner--#{$state} {
+      @include pl-banner($state);
+    }
+  }
+
+  // What goes over Material and over plain links is for screens only.
+  @media screen {
+    // A page with a strip at its bottom scrolls what gets the focus clear of the strip. A margin of
+    // the controls, not a padding of the scroller: with a padding Chromium leaves a control that is
+    // already partly in view where it is, under the strip.
+    mat-sidenav-content:has(.save-dock) :is(a, button, input, summary):not(.save-dock *) {
+      scroll-margin-bottom: 80px;
+    }
+
+    // Plain links of a text; buttons and menus carry classes of their own.
+    a:not([class]) {
+      color: var(--pl-primary);
+
+      &:hover {
+        color: var(--pl-primary-hover);
+      }
+    }
+
+    html {
+      // Cards, dialogs and floating panels.
+      .mat-mdc-card {
+        border: 1px solid var(--pl-border);
+        background: var(--pl-surface);
+        box-shadow: var(--pl-halo);
+      }
+
+      .mat-mdc-card-header {
+        padding: 24px 24px 0;
+      }
+
+      .mat-mdc-card-content {
+        padding-inline: 24px;
+
+        &:first-child {
+          padding-top: 24px;
+        }
+
+        &:last-child {
+          padding-bottom: 24px;
+        }
+      }
+
+      .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+        border: 1px solid var(--pl-border);
+        background: var(--pl-surface);
+        box-shadow:
+          var(--pl-halo),
+          0 24px 60px -12px var(--pl-glow);
+      }
+
+      .mat-mdc-dialog-title {
+        padding-top: 12px;
+      }
+
+      .mat-mdc-menu-panel,
+      div.mat-mdc-select-panel,
+      div.mat-mdc-autocomplete-panel {
+        border: 1px solid var(--pl-border);
+      }
+
+      // Buttons: the main one is the gradient, the second one a bordered surface.
+      .mat-mdc-unelevated-button:not([disabled], .mat-mdc-button-disabled) {
+        background-image: var(--pl-primary-grad);
+        box-shadow: var(--pl-shadow-button);
+      }
+
+      .mat-mdc-outlined-button:not([disabled], .mat-mdc-button-disabled) {
+        background-color: var(--pl-surface-solid);
+      }
+
+      // Filled fields: a soft fill with a border all round instead of the underline.
+      .mat-mdc-form-field .mdc-text-field--filled {
+        border: 1px solid var(--pl-field-border);
+        border-radius: var(--pl-radius-field);
+      }
+
+      .mat-mdc-form-field.mat-focused .mdc-text-field--filled {
+        border-color: var(--pl-primary);
+        box-shadow: 0 0 0 1px var(--pl-primary);
+      }
+
+      .mat-mdc-form-field.mat-form-field-invalid .mdc-text-field--filled {
+        border-color: var(--pl-danger);
+      }
+
+      .mat-mdc-form-field .mdc-text-field--filled.mdc-text-field--disabled {
+        border-style: dashed;
+      }
+
+      .mat-button-toggle-group.mat-button-toggle-group-appearance-standard {
+        @include pl-segmented;
+      }
+
+      .mat-mdc-paginator-page-size-select .mat-mdc-select {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-block: -10px;
+      }
+
+      // A header that sorts its table is a target of 24 px.
+      .mat-sort-header-container {
+        min-height: 24px;
+      }
+
+      .mat-mdc-header-cell {
+        text-transform: uppercase;
+      }
+
+      // A panel that opens is a card too (the selector outweighs Material's elevation).
+      .mat-expansion-panel.mat-expansion-panel {
+        border: 1px solid var(--pl-border);
+        background: var(--pl-surface);
+        box-shadow: var(--pl-halo);
+      }
+    }
+  }
+}

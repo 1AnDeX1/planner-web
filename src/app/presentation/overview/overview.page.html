@@ -1,6 +1,4 @@
-<app-page-header [title]="'overview.title' | transloco" [subtitle]="projectName()" />
-
-<div class="quick">
+<app-page-header [title]="'overview.title' | transloco" [subtitle]="projectName()">
   <a mat-flat-button routerLink="/forecast">
     <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">timeline</mat-icon>
     {{ 'overview.actions.newForecast' | transloco }}
@@ -9,7 +7,7 @@
     <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">event_note</mat-icon>
     {{ 'overview.actions.newPlan' | transloco }}
   </a>
-</div>
+</app-page-header>
 
 @switch (store.status()) {
   @case ('loading') {
@@ -94,12 +92,12 @@
                         <th scope="row">{{ item.type }}</th>
                         <td>{{ item.eligibleCount }}</td>
                         <td>
-                          {{
+                          <span class="chip" [class.ready]="item.forecastable">{{
                             (item.forecastable
                               ? 'overview.data.forecastable'
                               : 'overview.data.notEnough'
                             ) | transloco
-                          }}
+                          }}</span>
                         </td>
                       </tr>
                     }
@@ -133,7 +131,7 @@
 
         <mat-card appearance="outlined" class="card">
           <h2>{{ 'overview.forecasts.title' | transloco }}</h2>
-          <dl class="figures">
+          <dl class="figures tiles">
             <div>
               <dt>{{ 'overview.forecasts.total' | transloco }}</dt>
               <dd>{{ overview.forecasts.total }}</dd>
@@ -142,11 +140,11 @@
               <dt>{{ 'overview.forecasts.withFact' | transloco }}</dt>
               <dd>{{ overview.forecasts.withFact }}</dd>
             </div>
-            <div>
+            <div class="within">
               <dt>{{ 'overview.forecasts.withinRange' | transloco }}</dt>
               <dd>{{ overview.forecasts.withinRange }}</dd>
             </div>
-            <div>
+            <div class="waiting">
               <dt>{{ 'overview.forecasts.waiting' | transloco }}</dt>
               <dd>{{ overview.forecasts.waitingForFact }}</dd>
             </div>
@@ -220,7 +218,7 @@
                       </td>
                       <td>
                         @if (row.range; as range) {
-                          {{ range }}
+                          {{ range | keepUnits }}
                         } @else {
                           <span class="muted">{{ 'forecasts.list.noRange' | transloco }}</span>
                         }

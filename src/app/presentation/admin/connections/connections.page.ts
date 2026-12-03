@@ -92,6 +92,11 @@ export class ConnectionsPage {
     });
   }
 
+  /** An address in pieces that end where it may break: after a dot, a hyphen or the "//". */
+  protected addressParts(url: string): readonly string[] {
+    return url.split(/(?<=[.-]|[/]{2})/);
+  }
+
   protected reload(): void {
     void this.store.load();
   }

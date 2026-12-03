@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -17,8 +19,7 @@
   color: var(--mat-sys-on-surface-variant);
 
   summary {
-    cursor: pointer;
-    width: fit-content;
+    @include pl.pl-summary;
   }
 
   summary:focus-visible {
@@ -27,19 +28,18 @@
   }
 
   table {
+    @include pl.pl-table;
+    width: auto;
     margin-top: 8px;
-    border-collapse: collapse;
-  }
 
-  th,
-  td {
-    padding: 4px 16px 4px 0;
-    text-align: left;
-    font-weight: 400;
-  }
+    th,
+    td {
+      padding-block: 6px;
+    }
 
-  thead th {
-    font-weight: 500;
+    tbody th {
+      font-weight: 400;
+    }
   }
 }
 

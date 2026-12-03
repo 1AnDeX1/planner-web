@@ -1,39 +1,33 @@
-// Colours use light-dark(): `color-scheme` on <html> follows the OS and ThemeService's
-// `data-theme` attribute. Only the background image needs explicit selectors.
+// Every colour comes from the tokens of `_tokens.scss`, so both themes need no rules here.
 :host {
-  --bg-waves: url('/images/login-waves-light.svg');
-  --card-bg: light-dark(#fff, #18222e);
-  --card-glow: color-mix(in srgb, var(--mat-sys-primary) 25%, transparent);
-  --card-border: light-dark(color-mix(in srgb, var(--mat-sys-primary) 10%, #fff), #263444);
-  --field-fill: light-dark(#f6f8fa, #1d2733);
-  --field-border: light-dark(#d6dde5, #33445a);
-  --muted: light-dark(#5f6b7a, #9fb0c4);
-
   display: block;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
-:host-context(html[data-theme='dark']) {
-  --bg-waves: url('/images/login-waves-dark.svg');
-}
-
-@media (prefers-color-scheme: dark) {
-  :host-context(html:not([data-theme='light'])) {
-    --bg-waves: url('/images/login-waves-dark.svg');
-  }
-}
-
 .screen {
+  position: relative;
+  isolation: isolate;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: inherit;
   padding: 32px 16px;
-  background:
-    var(--bg-waves) center / cover no-repeat,
-    linear-gradient(160deg, light-dark(#e8eef4, #0d141c), light-dark(#d9e3ec, #16202c));
+  background: var(--pl-bg);
+  background-color: var(--pl-bg-solid);
+
+  // The picture gives only the shape of the waves; their colour is the token.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--pl-wave);
+    opacity: var(--pl-wave-opacity);
+    mask: url('/images/login-waves.svg') center / cover no-repeat;
+  }
 }
 
 .card {
@@ -43,13 +37,13 @@
   width: 100%;
   max-width: 384px;
   padding: 36px 36px 40px;
-  border: 1px solid var(--card-border);
-  border-radius: 24px;
-  background: var(--card-bg);
-  color: var(--mat-sys-on-surface);
+  border: 1px solid var(--pl-border);
+  border-radius: var(--pl-radius-card);
+  background: var(--pl-surface);
+  color: var(--pl-text);
   box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--card-glow) 35%, transparent),
-    0 24px 60px -12px var(--card-glow);
+    var(--pl-halo),
+    0 24px 60px -12px var(--pl-glow);
 }
 
 .logo {
@@ -58,11 +52,11 @@
 }
 
 .logo-bar {
-  fill: #1f9d6b;
+  fill: var(--pl-green);
 }
 
 .logo-chevron {
-  fill: var(--mat-sys-primary);
+  fill: var(--pl-primary);
 }
 
 h1 {
@@ -75,7 +69,7 @@ h1 {
 
 .subtitle {
   margin: 8px 0 28px;
-  color: var(--muted);
+  color: var(--pl-text-muted);
   font: var(--mat-sys-body-medium);
   text-align: center;
 }
@@ -92,7 +86,7 @@ form {
   gap: 8px;
 
   label {
-    color: var(--muted);
+    color: var(--pl-text-muted);
     font: var(--mat-sys-label-large);
   }
 }
@@ -101,10 +95,10 @@ form {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--field-border);
-  border-radius: 12px;
-  background: var(--card-bg);
+  padding: 5px 8px 5px 14px;
+  border: 1px solid var(--pl-field-border);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-surface-solid);
 
   &:focus-within {
     outline: 2px solid var(--mat-sys-primary);
@@ -116,13 +110,15 @@ form {
   }
 
   input {
+    box-sizing: border-box;
     flex: 1;
     min-width: 0;
+    min-height: 44px;
     padding: 9px 12px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--pl-radius-small);
     outline: 0;
-    background: var(--field-fill);
+    background: var(--pl-surface-soft-solid);
     color: inherit;
     font: var(--mat-sys-body-large);
   }
@@ -130,7 +126,7 @@ form {
 
 .leading {
   flex: none;
-  color: var(--muted);
+  color: var(--pl-text-muted);
 }
 
 .toggle {
@@ -138,11 +134,14 @@ form {
   flex: none;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  width: 44px;
+  height: 44px;
+  margin-block: -1px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--pl-radius-pill);
   background: transparent;
-  color: var(--muted);
+  color: var(--pl-text-muted);
   cursor: pointer;
 
   &:focus-visible {
@@ -162,7 +161,7 @@ form {
 .form-error {
   margin: 0 0 16px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--pl-radius-field);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 
@@ -195,20 +194,17 @@ app-retry-countdown {
   gap: 8px;
   width: 100%;
   max-width: 250px;
+  min-height: 44px;
   padding: 14px 24px;
   border: 0;
-  border-radius: 12px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--mat-sys-primary) 65%, #ffffff),
-    var(--mat-sys-primary)
-  );
-  color: var(--mat-sys-on-primary);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-primary-grad);
+  color: var(--pl-on-primary);
   font:
     500 15px/1 Roboto,
     sans-serif;
   cursor: pointer;
-  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
+  box-shadow: var(--pl-shadow-button);
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -221,11 +217,11 @@ app-retry-countdown {
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 14px 26px -8px color-mix(in srgb, var(--mat-sys-primary) 75%, transparent);
+    box-shadow: var(--pl-shadow-button);
   }
 
   &:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+    outline: 2px solid var(--pl-primary);
     outline-offset: 2px;
   }
 
@@ -238,10 +234,14 @@ app-retry-countdown {
 
 .switch {
   margin: 0;
-  color: var(--muted);
+  color: var(--pl-text-muted);
   text-align: center;
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
     color: var(--mat-sys-primary);
   }
 }

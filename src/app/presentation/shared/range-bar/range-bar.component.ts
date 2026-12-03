@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DurationUnit } from '../../../domain/common/duration';
 import { ForecastRange } from '../../../domain/forecasts/forecast';
 import { Outcome, outcomeLabelKey } from '../../../domain/feedback/outcome';
 import { computeScale, placeMarker, positionOf } from '../../../domain/forecasts/range-geometry';
 import { DurationText } from '../duration-text';
+
+let nextId = 0;
 
 /** The text of a marker near an end of the bar is anchored inwards so it does not leave the bar. */
 function anchorOf(position: number | null): 'start' | 'middle' | 'end' {
@@ -27,6 +36,11 @@ function anchorOf(position: number | null): 'start' | 'middle' | 'end' {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RangeBarComponent {
+  /** Unique in the document: the band of each bar is filled with its own gradient. */
+  protected readonly gradientId = `range-band-${nextId++}`;
+
+  /** Three tiles with P15, P50 and P85 over the bar. */
+  readonly showMetrics = input(false, { transform: booleanAttribute });
   private readonly durations = inject(DurationText);
   private readonly transloco = inject(TranslocoService);
 
@@ -90,6 +104,16 @@ export class RangeBarComponent {
     return minutes === null ? null : positionOf(minutes, this.scale());
   });
   protected readonly capacityAnchor = computed(() => anchorOf(this.capacity()));
+
+  /** Whether a mark besides P15, P50 and P85 is drawn. */
+  protected readonly marked = computed(
+    () => this.estimate() !== null || this.actualText() !== null || this.capacity() !== null,
+  );
+
+  /** A ring is for a mark that lies on the band: on the bare axis it would look like a second line. */
+  protected onBand(position: number): boolean {
+    return position >= this.p15() && position <= this.p85();
+  }
 
   private readonly hasEstimate = computed(() => this.estimateMinutes() !== null);
   private readonly hasActual = computed(() => this.actualMinutes() !== null);

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { formatPercent } from '../../domain/common/percent';
 
+let nextId = 0;
+
 /**
  * The share of forecasts whose actual time fell inside the range, as a bar, with the share the
  * range is meant to hold marked on it. Both values are the API's (0..1); the component only turns
@@ -12,15 +14,28 @@ import { formatPercent } from '../../domain/common/percent';
   imports: [TranslocoPipe],
   template: `
     <figure class="meter">
-      <svg role="img" width="100%" height="44" [attr.aria-label]="ariaLabel()" focusable="false">
-        <rect class="track" x="0" y="14" width="100%" height="16" rx="8" />
-        <rect class="fill" x="0" y="14" [attr.width]="fill() + '%'" height="16" rx="8" />
+      <svg role="img" width="100%" height="22" [attr.aria-label]="ariaLabel()" focusable="false">
+        <defs>
+          <linearGradient [attr.id]="gradientId">
+            <stop class="from" offset="0" />
+            <stop class="to" offset="1" />
+          </linearGradient>
+        </defs>
+        <rect class="track" x="0" y="5" width="100%" height="12" rx="6" />
+        <rect
+          [attr.fill]="'url(#' + gradientId + ')'"
+          x="0"
+          y="5"
+          [attr.width]="fill() + '%'"
+          height="12"
+          rx="6"
+        />
         <line
           class="nominal"
           [attr.x1]="nominal() + '%'"
           [attr.x2]="nominal() + '%'"
-          y1="6"
-          y2="38"
+          y1="0"
+          y2="22"
         />
       </svg>
       <details class="table-toggle">
@@ -55,17 +70,20 @@ import { formatPercent } from '../../domain/common/percent';
     }
 
     .track {
-      fill: var(--mat-sys-surface-container-highest);
+      fill: var(--pl-track);
     }
 
-    .fill {
-      fill: var(--mat-sys-primary);
+    .from {
+      stop-color: var(--pl-range-to);
+    }
+
+    .to {
+      stop-color: var(--pl-success-text);
     }
 
     .nominal {
-      stroke: var(--mat-sys-tertiary);
-      stroke-width: 3;
-      stroke-dasharray: 4 3;
+      stroke: var(--pl-text);
+      stroke-width: 2;
     }
 
     .table-toggle {
@@ -75,7 +93,14 @@ import { formatPercent } from '../../domain/common/percent';
     }
 
     .table-toggle summary {
+      // Above the target of what follows, which reaches a little beyond its own box.
+      position: relative;
+      z-index: 1;
+      box-sizing: border-box;
       width: fit-content;
+      min-height: 44px;
+      padding-block: 12px;
+      line-height: 20px;
       cursor: pointer;
     }
 
@@ -103,6 +128,9 @@ import { formatPercent } from '../../domain/common/percent';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccuracyMeterComponent {
+  /** Unique in the document: each bar is filled with its own gradient. */
+  protected readonly gradientId = `accuracy-fill-${nextId++}`;
+
   private readonly transloco = inject(TranslocoService);
 
   /** Share of forecasts inside the range, 0..1. */

@@ -1,7 +1,7 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { formatMonth } from '../../../domain/common/month-format';
 import { ChartPoint } from '../../../domain/forecasts/analog-chart';
-import { axisName } from '../../shared/chart-axis';
+import { axisName, tooltipBox } from '../../shared/chart-axis';
 import type { ChartColors } from '../../shared/chart-colors';
 
 export type { ChartColors };
@@ -56,8 +56,8 @@ export function buildAnalogsChartOptions(
     textStyle: { color: colors.onSurface },
     grid: { left: 16, right: 24, top: 24, bottom: 16 },
     tooltip: {
+      ...tooltipBox(colors),
       trigger: 'item',
-      confine: true,
       formatter: (params: { data?: { point?: ChartPoint } }) => {
         const point = params.data?.point;
         return point === undefined ? '' : texts.tooltip(point);

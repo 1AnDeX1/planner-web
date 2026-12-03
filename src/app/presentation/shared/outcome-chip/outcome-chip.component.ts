@@ -23,29 +23,31 @@ import { ResultKind, outcomeIcon, outcomeLabelKey } from '../../../domain/feedba
       align-items: center;
       gap: 6px;
       padding: 2px 10px 2px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      background: var(--mat-sys-surface-container);
-      color: var(--mat-sys-on-surface);
+      border-radius: var(--pl-radius-pill);
+      border: 1px solid var(--pl-border);
+      background: var(--pl-surface-soft);
+      color: var(--pl-text);
       font: var(--mat-sys-label-large);
       white-space: nowrap;
     }
 
     .chip[data-kind='within'] {
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
+      border-color: transparent;
+      background: var(--pl-success-bg);
+      color: var(--pl-success-text);
     }
 
     .chip[data-kind='below'],
     .chip[data-kind='above'] {
-      background: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
+      border-color: transparent;
+      background: var(--pl-info-bg);
+      color: var(--pl-info-text);
     }
 
     .chip[data-kind='noFact'],
     .chip[data-kind='noForecast'],
     .chip[data-kind='unlinked'] {
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--pl-text-muted);
     }
 
     mat-icon {

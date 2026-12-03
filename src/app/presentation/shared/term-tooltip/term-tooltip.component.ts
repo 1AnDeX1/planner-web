@@ -71,6 +71,25 @@ export type Term =
       cursor: help;
     }
 
+    // On a screen the target is larger than the picture and takes no more room in the line; in the
+    // header of a dense table 24 px is enough (WCAG 2.2).
+    @media screen {
+      .help {
+        // Above the block that follows, which would else take the lower edge of the target.
+        position: relative;
+        z-index: 1;
+        width: 44px;
+        height: 44px;
+        margin: -10px -8px;
+      }
+
+      :host-context(th) .help {
+        width: 24px;
+        height: 24px;
+        margin: 0;
+      }
+    }
+
     .help:focus-visible {
       outline: 2px solid var(--mat-sys-primary);
       outline-offset: 1px;

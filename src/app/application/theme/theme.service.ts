@@ -3,15 +3,16 @@ import { ThemeMode } from '../../domain/common/theme-mode';
 import { ThemeStoragePort } from './theme-storage.port';
 
 /**
- * Light / dark / follow-the-system theme. The mode is mirrored to the `data-theme` attribute of
- * `<html>` (absent for `system`, so `prefers-color-scheme` applies) and persisted via the port.
+ * Light / dark / follow-the-system theme, light unless a choice is stored. The mode is mirrored to
+ * the `data-theme` attribute of `<html>` (absent for `system`, so `prefers-color-scheme` applies)
+ * and persisted via the port.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly storage = inject(ThemeStoragePort);
   private readonly root = inject(DOCUMENT).documentElement;
 
-  private readonly modeState = signal<ThemeMode>(this.storage.read() ?? 'system');
+  private readonly modeState = signal<ThemeMode>(this.storage.read() ?? 'light');
   readonly mode = this.modeState.asReadonly();
 
   constructor() {

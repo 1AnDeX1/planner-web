@@ -73,6 +73,13 @@ export const EXCLUSION_REASONS: readonly ExclusionReason[] = [
       display: flex;
       flex-direction: column;
     }
+
+    /* A row as high as the target of its radio, so that neighbours do not take each other's. */
+    mat-radio-button {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

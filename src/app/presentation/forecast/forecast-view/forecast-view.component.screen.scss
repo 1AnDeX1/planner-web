@@ -1,0 +1,54 @@
+// What the aqua style changes in the view of a forecast. The rules of `forecast-view.component.scss`
+// are those of the printed sheet.
+@use '../../../../styles/components' as pl;
+
+@media screen {
+  .card {
+    padding: 24px 28px;
+
+    > p {
+      margin: 0;
+    }
+  }
+
+  .main {
+    gap: 20px;
+
+    .card-title {
+      font-size: 22px;
+    }
+  }
+
+  .summary {
+    font: 500 18px / 1.5 Roboto;
+  }
+
+  .nearest {
+    @include pl.pl-table;
+
+    td {
+      border-bottom: 0;
+    }
+
+    th {
+      font: 700 12px / 16px Roboto;
+    }
+  }
+
+  .banner {
+    @include pl.pl-banner(info);
+  }
+
+  .banner.conflict {
+    @include pl.pl-banner(warning);
+  }
+
+  .banner.problem {
+    @include pl.pl-banner(danger);
+  }
+
+  .progress {
+    margin-inline: -28px;
+    width: calc(100% + 56px);
+  }
+}

@@ -30,8 +30,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .bar {
       height: 20px;
       width: 75%;
-      border-radius: var(--mat-sys-corner-small);
-      background: var(--mat-sys-surface-container-high);
+      border-radius: var(--pl-radius-small);
+      background: var(--pl-track);
     }
 
     .short {

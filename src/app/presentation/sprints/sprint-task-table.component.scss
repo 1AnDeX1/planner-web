@@ -1,35 +1,54 @@
+@use '../../../styles/components' as pl;
+
 :host {
   display: block;
 }
 
+// `relative`: what is hidden visually inside the table stays inside the scrolled block.
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 
 .table {
-  width: 100%;
-  border-collapse: collapse;
+  @include pl.pl-table;
 
   th,
   td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-    text-align: left;
+    padding: 8px;
     vertical-align: middle;
-  }
-
-  th {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-title-small);
   }
 }
 
 tbody tr {
-  background: var(--mat-sys-surface);
+  background: var(--pl-surface-solid);
 }
 
+// Between 768 and 1279 px the range may take two lines, so that the table needs less scrolling.
+@media (max-width: 1279px) {
+  .table th,
+  .table td {
+    padding-inline: 4px;
+    letter-spacing: 0;
+  }
+
+  .table .range {
+    white-space: normal;
+  }
+
+  .table .task {
+    min-width: 150px;
+  }
+
+  .table .actions {
+    white-space: normal;
+    min-width: 80px;
+  }
+}
+
+// The line of the recommendation.
 tr.boundary td {
-  border-bottom: 3px solid var(--mat-sys-primary);
+  border-bottom: 2px solid var(--pl-primary);
 }
 
 tr.boundary.pending td {
@@ -39,11 +58,17 @@ tr.boundary.pending td {
 
 .task {
   min-width: 200px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 
   a {
+    @include pl.pl-cell-link;
     color: var(--mat-sys-primary);
   }
+}
+
+// A number never leaves its unit; a range may break after its dash only.
+.range-part {
+  white-space: nowrap;
 }
 
 .key {
@@ -54,13 +79,15 @@ tr.boundary.pending td {
 .boundary-label,
 .boundary-note {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  color: var(--mat-sys-primary);
+  color: var(--pl-primary);
   font: var(--mat-sys-label-medium);
 }
 
+// The flag keeps its size and stands by the first line when the text wraps.
 .boundary-label mat-icon {
+  flex: none;
   width: 16px;
   height: 16px;
   font-size: 16px;
@@ -108,11 +135,11 @@ tr.boundary.pending td {
   gap: 8px;
   max-width: 480px;
   padding: 8px 12px;
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--pl-radius-field);
+  background: var(--pl-surface-soft-solid);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-  box-shadow: var(--mat-sys-level3);
+  box-shadow: var(--pl-halo);
 }
 
 .cdk-drag-placeholder {

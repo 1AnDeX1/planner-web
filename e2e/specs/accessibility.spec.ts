@@ -15,6 +15,13 @@ async function showThemeAtOnce(page: Page, colorScheme: 'light' | 'dark'): Promi
     content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
   });
   await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  // The theme is the attribute on <html> (light unless chosen); the system setting alone no longer
+  // changes it, so both themes are put there for the check.
+  await page.evaluate(
+    (theme) => document.documentElement.setAttribute('data-theme', theme),
+    colorScheme,
+  );
+  await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );

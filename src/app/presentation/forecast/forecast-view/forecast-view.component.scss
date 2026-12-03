@@ -1,3 +1,5 @@
+@use '../../../../styles/components' as pl;
+
 :host {
   display: block;
 }
@@ -58,6 +60,32 @@ h1:focus-visible {
   white-space: pre-wrap;
 }
 
+// On a screen the data of the task, the unit and the estimate share one card; paper keeps them
+// as three blocks.
+@media screen {
+  .task-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 20px;
+    @include pl.pl-card;
+    padding: 12px 20px;
+
+    .task-panel.mat-expansion-panel {
+      flex: 1 1 300px;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .unit-row,
+    .estimate-row {
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+  }
+}
+
 .unit-row {
   display: flex;
   flex-wrap: wrap;
@@ -110,17 +138,6 @@ h1:focus-visible {
   font: var(--mat-sys-title-medium);
 }
 
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface-variant);
-}
-
 .metric {
   display: flex;
   flex-wrap: wrap;
@@ -137,12 +154,35 @@ h1:focus-visible {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// On paper the lines of the footer stay one under another.
+@media screen {
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--pl-line);
+  }
+}
+
+@media print {
+  .task-card,
+  .footer {
+    display: contents;
+  }
+}
+
 .basis {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0;
+}
+
+.onward {
+  @include pl.pl-onward;
 }
 
 .placeholder,
@@ -174,18 +214,18 @@ h1:focus-visible {
 .nearest {
   border-collapse: collapse;
   width: 100%;
-}
 
-.nearest th,
-.nearest td {
-  padding: 8px 16px 8px 0;
-  text-align: left;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
+  th,
+  td {
+    padding: 8px 16px 8px 0;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
 
-.nearest th {
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  th {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .estimate-row {
@@ -199,6 +239,8 @@ h1:focus-visible {
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .banner.conflict {
@@ -222,8 +264,8 @@ h1:focus-visible {
   align-items: flex-start;
   gap: 8px;
   padding: 12px 16px;
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--pl-radius-tile);
+  background: var(--pl-surface-soft);
 }
 
 .after-title {

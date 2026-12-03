@@ -2,9 +2,9 @@
 /**
  * Screenshots of the application for the diploma: `npm run screenshots`.
  *
- * Takes 36 pictures into `docs/screenshots/` (1440x900, deviceScaleFactor 2, the dark theme and
- * one picture of the light one; with `--light` all of them in the light theme, files get the suffix
- * `-light`) with stable, consecutive names:
+ * Takes 36 pictures in each theme, into `docs/screenshots/light/` and `docs/screenshots/dark/`
+ * (1440x900, deviceScaleFactor 2), in one run: every state is photographed twice, so both sets show
+ * the same data. The names are stable and consecutive:
  *   01-login 02-forecast-form 03-forecast-result 04-cluster-and-similarity 05-analogs
  *   06-exclude-dialog 07-recalc-was-now 08-abstained-small 09-my-forecasts 10-profile-accuracy
  *   11-trust 12-estimation 13-estimation-hidden-small 14-parameters-main 15-parameters-advanced
@@ -16,7 +16,7 @@
  *   35-sync-schedule 36-overview-light
  *
  * 30 is the first page, taken while the demo plan of 29 exists; 36 is the same page in the light
- * theme (not taken with `--light`). 31-35 are looked at only: nothing is saved or started on the
+ * theme in both sets (the name and the numbering are kept). 31-35 are looked at only: nothing is saved or started on the
  * synchronisation page. 31 and 32 use a taller window. Every picture after the sign-in is checked
  * to show the menu with "Огляд" and "Планування спринту".
  *
@@ -55,7 +55,7 @@
  * Language and time: the context has the locale `uk-UA` and the time zone `Europe/Kiev`; an
  * installed Chrome (else Edge) is started with `--lang=uk`, so native date fields are Ukrainian.
  *
- * Usage:  node scripts/screenshots.mjs [--light] [--base-url http://localhost:8080]
+ * Usage:  node scripts/screenshots.mjs [--base-url http://localhost:8080]
  * The default base URL is E2E_BASE_URL, else http://localhost:4200 (start it with `npm start`; the
  * backend must run on http://localhost:5080). Against the container the pictures show the
  * production build.
@@ -125,17 +125,17 @@ export const SHOT_NAMES = [
   '36-overview-light',
 ];
 
-/** The one picture of the light theme in a run of the dark one. */
+/** The two sets, each in its own folder. */
+const THEMES = ['light', 'dark'];
+/** The picture that is light in both sets. */
 const LIGHT_SHOT = '36-overview-light';
 
-/** Parses `--light` and `--base-url <url>` / `--base-url=<url>`. */
+/** Parses `--base-url <url>` / `--base-url=<url>`. */
 export function parseArgs(argv, env = process.env) {
-  const options = { light: false, baseUrl: env.E2E_BASE_URL || 'http://localhost:4200' };
+  const options = { baseUrl: env.E2E_BASE_URL || 'http://localhost:4200' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--light') {
-      options.light = true;
-    } else if (arg === '--base-url') {
+    if (arg === '--base-url') {
       const value = argv[++i];
       if (!value) {
         throw new Error('--base-url needs a value');
@@ -144,16 +144,16 @@ export function parseArgs(argv, env = process.env) {
     } else if (arg.startsWith('--base-url=')) {
       options.baseUrl = arg.slice('--base-url='.length);
     } else {
-      throw new Error(`Unknown argument: ${arg} (use --light, --base-url <url>)`);
+      throw new Error(`Unknown argument: ${arg} (use --base-url <url>)`);
     }
   }
   options.baseUrl = options.baseUrl.replace(/\/$/, '');
   return options;
 }
 
-/** The file name of a picture: stable, with `-light` for a run in the light theme. */
-export function fileNameOf(name, light) {
-  return `${name}${light ? '-light' : ''}.png`;
+/** The file of a picture inside the folder of its theme. */
+export function fileNameOf(name, theme) {
+  return join(theme, `${name}.png`);
 }
 
 // ---------------------------------------------------------------------------
@@ -244,17 +244,23 @@ async function main() {
       'E2E_PASSWORD is not set. Set it in the environment of this terminal (the password of the demo users); it is never printed or written.',
     );
   }
-  mkdirSync(OUT_DIR, { recursive: true });
+  for (const theme of THEMES) {
+    mkdirSync(join(OUT_DIR, theme), { recursive: true });
+  }
 
   const browser = await launchBrowser();
-  const newContext = () =>
-    browser.newContext({
+  const newContext = async () => {
+    const created = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 2,
-      colorScheme: options.light ? 'light' : 'dark',
+      colorScheme: 'light',
       locale: 'uk-UA',
       timezoneId: 'Europe/Kiev',
     });
+    // Each picture sets the theme itself; this is only what the page starts with.
+    await created.addInitScript(() => localStorage.setItem('planner.theme', 'light'));
+    return created;
+  };
   const context = await newContext();
   let page = await context.newPage();
   page.setDefaultTimeout(20_000);
@@ -289,19 +295,34 @@ async function main() {
     }
   }
 
-  /** One picture. `emptyReason()` returns a text when the page is empty for lack of data. */
+  /** The theme changes at once, without a reload; the charts are painted again. */
+  const showTheme = async (theme) => {
+    await page.evaluate(
+      (value) => document.documentElement.setAttribute('data-theme', value),
+      theme,
+    );
+    await page.waitForTimeout(700);
+  };
+
+  /**
+   * One state in both themes. `emptyReason()` returns a text when the page is empty for lack of
+   * data.
+   */
   async function shot(name, prepare, emptyReason = async () => null) {
-    const file = fileNameOf(name, options.light);
     try {
+      await showTheme('light');
       await prepare();
       await assertReady();
       const empty = await emptyReason();
-      await page.screenshot({ path: join(OUT_DIR, file) });
-      results.push({ name, file, problem: null, empty });
+      for (const theme of THEMES) {
+        await showTheme(name === LIGHT_SHOT ? 'light' : theme);
+        await page.screenshot({ path: join(OUT_DIR, fileNameOf(name, theme)) });
+      }
+      results.push({ name, done: true, problem: null, empty });
     } catch (error) {
       results.push({
         name,
-        file: null,
+        done: false,
         problem: error instanceof Error ? error.message.split('\n')[0] : String(error),
         empty: null,
       });
@@ -783,18 +804,15 @@ async function main() {
       await scrollToTop();
     };
     await shot('30-overview', openOverview);
-    if (!options.light) {
-      await shot(LIGHT_SHOT, async () => {
-        await page.emulateMedia({ colorScheme: 'light' });
-        await openOverview();
-      });
-      await page.emulateMedia({ colorScheme: 'dark' });
-    }
+    await shot(LIGHT_SHOT, openOverview);
 
-    await deletePlan().catch((error) => {
-      const reason = String(error.message ?? error).split('\n')[0];
-      console.warn(`WARNING: the demo sprint plan was not deleted: ${reason}`);
-    });
+    // The plan is deleted from the list of the plans, which has to be open for that.
+    await openPlans()
+      .then(deletePlan)
+      .catch((error) => {
+        const reason = String(error.message ?? error).split('\n')[0];
+        console.warn(`WARNING: the demo sprint plan was not deleted: ${reason}`);
+      });
 
     // 31-34: the other tabs of the analytics (DEMO, looked at only).
     const openTab = async (name) => {
@@ -894,19 +912,19 @@ async function main() {
   }
 
   // The summary, in the order of the plan.
-  const ordered = SHOT_NAMES.filter((name) => !(options.light && name === LIGHT_SHOT)).map(
+  const ordered = SHOT_NAMES.map(
     (name) =>
       results.find((r) => r.name === name) ?? {
         name,
-        file: null,
+        done: false,
         problem: 'not reached (an earlier step failed)',
         empty: null,
       },
   );
-  console.log(`\nScreenshots (${options.light ? 'light' : 'dark'} theme) in docs/screenshots/:`);
+  console.log(`\nScreenshots in docs/screenshots/{${THEMES.join(',')}}/:`);
   for (const r of ordered) {
     console.log(
-      `  ${r.file ? 'ok     ' : 'FAILED '} ${r.name}${r.problem ? `  - ${r.problem}` : ''}`,
+      `  ${r.done ? 'ok     ' : 'FAILED '} ${r.name}${r.problem ? `  - ${r.problem}` : ''}`,
     );
   }
   const empties = ordered.filter((r) => r.empty);
@@ -918,7 +936,7 @@ async function main() {
       console.log(`  ${r.name}: ${r.empty}`);
     }
   }
-  const failed = ordered.filter((r) => !r.file);
+  const failed = ordered.filter((r) => !r.done);
   if (failed.length > 0) {
     console.log(`\n${failed.length} picture(s) were not taken.`);
     process.exitCode = 1;
